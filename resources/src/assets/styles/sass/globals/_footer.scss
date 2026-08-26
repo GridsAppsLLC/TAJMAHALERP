@@ -1,0 +1,19 @@
+.app-footer {
+    margin-top: 2rem;
+    background: #3b3a3e ;
+    padding: 1.25rem;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+    color: #fff;
+    margin: 0 -60px;
+
+    .footer-bottom {
+        width: 100%;
+
+        .logo {
+            width: 60px;
+            height: 60px;
+            margin: 4px;
+        }
+    }
+}

@@ -1,0 +1,7 @@
+[06-Feb-2023 17:29:38 America/New_York] PHP Warning:  require(/home/tripplestock/public_html/public/../vendor/autoload.php): Failed to open stream: No such file or directory in /home/tripplestock/public_html/public/index.php on line 24
+[06-Feb-2023 17:29:38 America/New_York] PHP Fatal error:  Uncaught Error: Failed opening required '/home/tripplestock/public_html/public/../vendor/autoload.php' (include_path='.:/opt/alt/php80/usr/share/pear:/opt/alt/php80/usr/share/php:/usr/share/pear:/usr/share/php') in /home/tripplestock/public_html/public/index.php:24
+Stack trace:
+#0 /home/tripplestock/public_html/server.php(21): require_once()
+#1 {main}
+  thrown in /home/tripplestock/public_html/public/index.php on line 24
+[06-Feb-2023 17:34:35 America/New_York] PHP Fatal error:  Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.1.0". You are running 8.0.26. in /home/tripplestock/public_html/vendor/composer/platform_check.php on line 24
