@@ -75,8 +75,7 @@
                     <!--          </li>-->
 
                     <li
-                        v-show="currentUserPermissions && (currentUserPermissions.includes('expense_view')
-              || currentUserPermissions.includes('expense_add'))"
+                        v-show="currentUserPermissions && currentUserPermissions.includes('expense_view')"
                         @mouseenter="toggleSubMenu"
                         class="nav-item"
                         :class="{ active: selectedParentMenu == 'expenses' }"
@@ -92,7 +91,8 @@
 
                     <li
                         v-show="currentUserPermissions && (currentUserPermissions.includes('take_view')
-              || currentUserPermissions.includes('take_add'))"
+              || currentUserPermissions.includes('take_add')
+              || currentUserPermissions.includes('cash_additions_admin'))"
                         @mouseenter="toggleSubMenu"
                         class="nav-item"
                         :class="{ active: selectedParentMenu == 'takes' }"
@@ -104,6 +104,47 @@
                             <span class="nav-text">{{$t('Takes')}}</span>
                         </a>
                         <div class="triangle"></div>
+                    </li>
+
+                    <li
+                        v-show="currentUserPermissions && currentUserPermissions.includes('cash_additions_admin')"
+                        class="nav-item"
+                        :class="{ active: $route.path == '/app/cash-additions' }"
+                    >
+                        <router-link tag="a" class="nav-item-hold" to="/app/cash-additions">
+                            <i class="nav-icon i-Money-2"></i>
+                            <span class="nav-text">إضافة كاش</span>
+                        </router-link>
+                    </li>
+                    <li
+                        v-show="canManageCashierDiscrepancies"
+                        class="nav-item"
+                        :class="{ active: $route.path == '/app/cashier-discrepancies' }"
+                    >
+                        <router-link tag="a" class="nav-item-hold" to="/app/cashier-discrepancies">
+                            <i class="nav-icon i-Danger"></i>
+                            <span class="nav-text">خلل كاشير</span>
+                        </router-link>
+                    </li>
+                    <li
+                        v-show="canManageEmployeeWages"
+                        class="nav-item"
+                        :class="{ active: $route.path == '/app/employee-wages' }"
+                    >
+                        <router-link tag="a" class="nav-item-hold" to="/app/employee-wages">
+                            <i class="nav-icon i-Money-Bag"></i>
+                            <span class="nav-text">أجور العمال</span>
+                        </router-link>
+                    </li>
+                    <li
+                        v-show="currentUserPermissions && currentUserPermissions.includes('reservation_deposits_admin')"
+                        class="nav-item"
+                        :class="{ active: $route.path == '/app/reservation-deposits' }"
+                    >
+                        <router-link tag="a" class="nav-item-hold" to="/app/reservation-deposits">
+                            <i class="nav-icon i-Cash-register2"></i>
+                            <span class="nav-text">العربونات</span>
+                        </router-link>
                     </li>
 
                     <li
@@ -137,8 +178,27 @@
                         <div class="triangle"></div>
                     </li>
                     <li
+                        v-show="currentUserPermissions && (currentUserPermissions.includes('turkey_shipments_admin')
+                        || currentUserPermissions.includes('china_containers_admin')
+                        || currentUserPermissions.includes('jordan_shipments_admin'))"
+                        @mouseenter="toggleSubMenu"
+                        class="nav-item"
+                        :class="{ active: selectedParentMenu == 'shipping' }"
+                        data-item="shipping"
+                        :data-submenu="true"
+                    >
+                        <a class="nav-item-hold" href="#">
+                            <i class="nav-icon i-Truck"></i>
+                            <span class="nav-text">الشحن</span>
+                        </a>
+                        <div class="triangle"></div>
+                    </li>
+                    <li
                         v-show="currentUserPermissions && (currentUserPermissions.includes('Sales_view')
-                        || currentUserPermissions.includes('Sales_add'))"
+                        || currentUserPermissions.includes('Sales_add')
+                        || currentUserPermissions.includes('employee_purchases_view')
+                        || currentUserPermissions.includes('reservation_deposits_admin')
+                        || currentUserPermissions.includes('reservations_admin'))"
                         class="nav-item"
                         @mouseenter="toggleSubMenu"
                         :class="{ active: selectedParentMenu == 'sales' }"
@@ -226,6 +286,7 @@
                      || currentUserPermissions.includes('Reports_purchase')
                      || currentUserPermissions.includes('Reports_quantity_alerts')
                      || currentUserPermissions.includes('Reports_sales')
+                     || currentUserPermissions.includes('employee_purchases_report')
                      || currentUserPermissions.includes('Reports_suppliers')
                      || currentUserPermissions.includes('Reports_customers')
                      || currentUserPermissions.includes('Item_report'))"
@@ -342,7 +403,7 @@
                 >
                     <li
                         class="nav-item"
-                        v-if="currentUserPermissions && currentUserPermissions.includes('expense_add')"
+                        v-if="currentUserPermissions && currentUserPermissions.includes('expense_view') && currentUserPermissions.includes('expense_add')"
                     >
                         <router-link tag="a" class to="/app/expenses/store">
                             <i class="nav-icon i-Wallet"></i>
@@ -391,7 +452,15 @@
                             <span class="item-name">{{$t('ListTakes')}}</span>
                         </router-link>
                     </li>
-
+                    <li
+                        class="nav-item"
+                        v-if="currentUserPermissions && currentUserPermissions.includes('take_view')"
+                    >
+                        <router-link tag="a" class to="/app/takes/categories">
+                            <i class="nav-icon i-Coin"></i>
+                            <span class="item-name">{{$t('Take_Categories')}}</span>
+                        </router-link>
+                    </li>
                 </ul>
 
                 <ul
@@ -467,6 +536,24 @@
                             <span class="item-name">{{$t('ListSales')}}</span>
                         </router-link>
                     </li>
+                    <li
+                        class="nav-item"
+                        v-if="currentUserPermissions && currentUserPermissions.includes('Sales_view')"
+                    >
+                        <router-link tag="a" class to="/app/sales/reservations">
+                            <i class="nav-icon i-Tag"></i>
+                            <span class="item-name">الحجوزات</span>
+                        </router-link>
+                    </li>
+                    <li
+                        class="nav-item"
+                        v-if="currentUserPermissions && currentUserPermissions.includes('employee_purchases_view')"
+                    >
+                        <router-link tag="a" class to="/app/sales/employee-purchases">
+                            <i class="nav-icon i-Receipt-4"></i>
+                            <span class="item-name">مشتريات الموظفات</span>
+                        </router-link>
+                    </li>
                 </ul>
 
                 <ul
@@ -521,6 +608,40 @@
 
                 <ul
                     class="childNav d-none"
+                    data-parent="shipping"
+                    :class="{ 'd-block': selectedParentMenu == 'shipping' }"
+                >
+                    <li
+                        class="nav-item"
+                        v-if="currentUserPermissions && currentUserPermissions.includes('turkey_shipments_admin')"
+                    >
+                        <router-link tag="a" class to="/app/shipping/turkey">
+                            <i class="nav-icon i-Ship"></i>
+                            <span class="item-name">تركيا</span>
+                        </router-link>
+                    </li>
+                    <li
+                        class="nav-item"
+                        v-if="currentUserPermissions && currentUserPermissions.includes('china_containers_admin')"
+                    >
+                        <router-link tag="a" class to="/app/shipping/china">
+                            <i class="nav-icon i-Ship-2"></i>
+                            <span class="item-name">الصين</span>
+                        </router-link>
+                    </li>
+                    <li
+                        class="nav-item"
+                        v-if="currentUserPermissions && currentUserPermissions.includes('jordan_shipments_admin')"
+                    >
+                        <router-link tag="a" class to="/app/shipping/jordan">
+                            <i class="nav-icon i-Map-Marker"></i>
+                            <span class="item-name">الأردن</span>
+                        </router-link>
+                    </li>
+                </ul>
+
+                <ul
+                    class="childNav d-none"
                     data-parent="People"
                     :class="{ 'd-block': selectedParentMenu == 'People' }"
                 >
@@ -531,6 +652,15 @@
                         <router-link tag="a" class to="/app/People/Customers">
                             <i class="nav-icon i-Business-ManWoman"></i>
                             <span class="item-name">{{$t('Customers')}}</span>
+                        </router-link>
+                    </li>
+                    <li
+                        class="nav-item"
+                        v-if="currentUserPermissions && currentUserPermissions.includes('Customers_view')"
+                    >
+                        <router-link tag="a" class to="/app/People/CustomerPoints">
+                            <i class="nav-icon i-Coins"></i>
+                            <span class="item-name">نقاط الزبائن</span>
                         </router-link>
                     </li>
                     <li
@@ -806,6 +936,15 @@
                             <span class="item-name">{{$t('PurchasesReport')}}</span>
                         </router-link>
                     </li>
+                    <li
+                        class="nav-item"
+                        v-if="currentUserPermissions && currentUserPermissions.includes('employee_purchases_report')"
+                    >
+                        <router-link tag="a" class to="/app/reports/employee-purchases">
+                            <i class="nav-icon i-Bar-Chart-2"></i>
+                            <span class="item-name">تقرير مشتريات الموظفات</span>
+                        </router-link>
+                    </li>
 
                     <li
                         class="nav-item"
@@ -814,6 +953,15 @@
                         <router-link tag="a" class to="/app/reports/customers_report">
                             <i class="nav-icon i-Bar-Chart"></i>
                             <span class="item-name">{{$t('CustomersReport')}}</span>
+                        </router-link>
+                    </li>
+                    <li
+                        class="nav-item"
+                        v-if="currentUserPermissions && currentUserPermissions.includes('Reports_customers')"
+                    >
+                        <router-link tag="a" class to="/app/reports/customer_exchanges">
+                            <i class="nav-icon i-Repeat-3"></i>
+                            <span class="item-name">الزبائن الأكثر تبديلًا</span>
                         </router-link>
                     </li>
                     <li
@@ -870,7 +1018,15 @@
         },
 
         computed: {
-            ...mapGetters(["getSideBarToggleProperties", "currentUserPermissions"])
+            ...mapGetters(["getSideBarToggleProperties", "currentUserPermissions", "currentUser"]),
+            canManageCashierDiscrepancies() {
+                const permissions = this.currentUserPermissions || [];
+                return permissions.includes("cashier_discrepancies_admin");
+            },
+            canManageEmployeeWages() {
+                const permissions = this.currentUserPermissions || [];
+                return permissions.includes("employee_wages_admin");
+            }
         },
 
         methods: {

@@ -273,29 +273,6 @@
                                 <!--                  </validation-provider>-->
                                 <!--                </b-col>-->
 
-                                <!-- Status  -->
-                                <b-col lg="4" md="4" sm="12" class="mb-3">
-                                    <validation-provider name="Status" :rules="{ required: true}">
-                                        <b-form-group slot-scope="{ valid, errors }" :label="$t('Status')">
-                                            <v-select
-                                                :class="{'is-invalid': !!errors.length}"
-                                                :state="errors[0] ? false : (valid ? true : null)"
-                                                v-model="purchase.statut"
-                                                :reduce="label => label.value"
-                                                :placeholder="$t('Choose_Status')"
-                                                :options="
-                            [
-                              {label: 'received', value: 'received'},
-                              {label: 'pending', value: 'pending'},
-                               {label: 'ordered', value: 'ordered'}
-                            ]"
-                                            ></v-select>
-                                            <b-form-invalid-feedback>{{ errors[0] }}</b-form-invalid-feedback>
-                                        </b-form-group>
-                                    </validation-provider>
-                                </b-col>
-
-
                                 <b-col md="12">
                                     <b-form-group :label="$t('Note')">
                     <textarea
@@ -944,7 +921,7 @@
                             date: this.purchase.date,
                             supplier_id: this.purchase.supplier_id,
                             warehouse_id: this.purchase.warehouse_id,
-                            statut: this.purchase.statut,
+                            statut: "received",
                             notes: this.purchase.notes,
                             tax_rate: this.purchase.tax_rate,
                             TaxNet: this.purchase.TaxNet,

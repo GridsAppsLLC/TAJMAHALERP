@@ -797,12 +797,6 @@
                         thClass: "text-left"
                     },
                     {
-                        label: this.$t("Type_Sale"),
-                        field: "type_sale",
-                        tdClass: "text-left",
-                        thClass: "text-left"
-                    },
-                    {
                         label: this.$t("Customer"),
                         field: "client_name",
                         tdClass: "text-left",
@@ -1177,11 +1171,9 @@
                 let columns = [
                     {title: "Ref", dataKey: "Ref"},
                     {title: "Client", dataKey: "client_name"},
-                    {title: "Status", dataKey: "statut"},
                     {title: "Total", dataKey: "GrandTotal"},
                     {title: "Paid", dataKey: "paid_amount"},
                     {title: "Due", dataKey: "due"},
-                    {title: "Status Payment", dataKey: "payment_status"}
                 ];
                 pdf.autoTable(columns, self.sales_return);
                 pdf.text("Sales Return List", 40, 25);

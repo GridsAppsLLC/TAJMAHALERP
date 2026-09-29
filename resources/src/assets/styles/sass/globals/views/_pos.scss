@@ -110,7 +110,8 @@
     font-family: sans-serif;
     text-transform: capitalize;
 
-    max-width: 400px;
+    width: 72mm;
+    max-width: 72mm;
 }
 
 
@@ -121,11 +122,27 @@
     }
     #invoice-POS {
         visibility: visible;
-        font-size: 12px;
-        line-height: 20px;
+        width: 72mm;
+        max-width: 72mm;
+        margin: 0 auto;
+        padding: 0 1mm;
+        font-size: 10px;
+        line-height: 13px;
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+    #invoice-POS > div {
+        width: 72mm !important;
+        max-width: 72mm !important;
+    }
+    #invoice-POS img {
+        width: 120px !important;
+        height: 90px !important;
+        object-fit: contain;
     }
 
     @page {
+        size: 72mm auto;
         margin: 0;
     }
 }

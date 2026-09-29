@@ -5,8 +5,10 @@
     align-items: center;
     min-height: 100vh;
     background-size: cover;
-    //background: url('./../../../images/photo-wide-4.jpg');
-    background-color: #3b3a3e;
+    background:
+        radial-gradient(circle at 50% 18%, rgba(213, 183, 47, 0.13), transparent 32rem),
+        linear-gradient(135deg, #000 0%, #111 46%, #050505 100%);
+    color: #f8f1d8;
     .auth-content {
         min-width: 340px;
         margin: auto;
@@ -39,7 +41,8 @@
     .auth-layout-wrap {
         .auth-content {
             padding: 15px;
-            min-width: 320px;
+            min-width: 100%;
+            width: 100%;
         }
     }
     .auth-right {

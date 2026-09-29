@@ -64,18 +64,6 @@
             <b-col lg="4" md="4" sm="12" class="mb-4">
               <h5 class="font-weight-bold">{{$t('Purchase_Info')}}</h5>
               <div>{{$t('Reference')}} : {{purchase.Ref}}</div>
-              <div>
-                {{$t('Status')}} :
-                <span
-                  v-if="purchase.statut == 'received'"
-                  class="badge badge-outline-success"
-                >{{$t('Received')}}</span>
-                <span
-                  v-else-if="purchase.statut == 'pending'"
-                  class="badge badge-outline-info"
-                >{{$t('Pending')}}</span>
-                <span v-else class="badge badge-outline-warning">{{$t('Ordered')}}</span>
-              </div>
               <div>{{$t('warehouse')}} : {{purchase.warehouse}}</div>
               <div>
                 {{$t('PaymentStatus')}} :

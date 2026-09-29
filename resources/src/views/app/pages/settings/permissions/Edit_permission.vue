@@ -1900,6 +1900,20 @@
                                                             </label>
                                                         </b-col>
 
+                                                        <!--home_card_end_capital System -->
+                                                        <b-col md="6">
+                                                            <label class="checkbox checkbox-outline-primary">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked
+                                                                    v-model="permissions"
+                                                                    value="home_card_end_capital"
+                                                                >
+                                                                <span>{{$t('home_card_end_capital')}}</span>
+                                                                <span class="checkmark"></span>
+                                                            </label>
+                                                        </b-col>
+
                                                         <!--home_card_takes System -->
                                                         <b-col md="6">
                                                             <label class="checkbox checkbox-outline-primary">
@@ -1910,6 +1924,20 @@
                                                                     value="home_card_takes"
                                                                 >
                                                                 <span>{{$t('home_card_takes')}}</span>
+                                                                <span class="checkmark"></span>
+                                                            </label>
+                                                        </b-col>
+
+                                                        <!--home_card_cash_additions System -->
+                                                        <b-col md="6">
+                                                            <label class="checkbox checkbox-outline-primary">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked
+                                                                    v-model="permissions"
+                                                                    value="home_card_cash_additions"
+                                                                >
+                                                                <span>كارت إضافة كاش في الصفحة الرئيسية</span>
                                                                 <span class="checkmark"></span>
                                                             </label>
                                                         </b-col>
@@ -2142,6 +2170,82 @@
         },
 
         methods: {
+            addExtraPermissionControls() {
+                if (this.isLoading || document.getElementById("extra-permissions-card")) {
+                    return;
+                }
+
+                const row = this.$el.querySelector(".row.mt-4");
+                if (!row) {
+                    return;
+                }
+
+                const groups = [
+                    {
+                        title: "ميزات جديدة",
+                        items: [
+                            ["employee_purchases_view", "مشتريات الموظفات - عرض"],
+                            ["employee_purchases_add", "مشتريات الموظفات - إضافة"],
+                            ["employee_purchases_edit", "مشتريات الموظفات - تعديل"],
+                            ["employee_purchases_delete", "مشتريات الموظفات - حذف"],
+                            ["employee_purchases_approve", "مشتريات الموظفات - اعتماد"],
+                            ["employee_purchases_report", "تقرير مشتريات الموظفات"],
+                            ["employee_wages_admin", "أجور الموظفات"],
+                            ["cashier_discrepancies_admin", "خلل الكاشير"],
+                            ["cash_additions_admin", "إضافة كاش"],
+                            ["reservation_deposits_admin", "العربونات"],
+                            ["reservations_admin", "الحجوزات"],
+                            ["turkey_shipments_admin", "شحن تركيا"],
+                            ["china_containers_admin", "شحن الصين"],
+                            ["jordan_shipments_admin", "شحن الأردن"],
+                        ],
+                    },
+                ];
+
+                const col = document.createElement("div");
+                col.className = "col-md-4";
+                col.id = "extra-permissions-card";
+                col.innerHTML = `
+                    <div class="card ul-card__border-radius">
+                        <header class="card-header p-1" style="background:#000;border-color:#000;">
+                            <button type="button" class="btn btn-block card-title mb-0" style="background:#000;color:#fff;border:0;font-weight:700;">${groups[0].title}</button>
+                        </header>
+                        <div class="collapse show">
+                            <div class="card-body">
+                                <div class="card-text">
+                                    <div class="row extra-permissions-items"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+
+                const items = col.querySelector(".extra-permissions-items");
+                groups[0].items.forEach(([value, label]) => {
+                    const item = document.createElement("div");
+                    item.className = "col-md-12";
+                    item.innerHTML = `
+                        <label class="checkbox checkbox-outline-primary">
+                            <input type="checkbox" value="${value}">
+                            <span>${label}</span>
+                            <span class="checkmark"></span>
+                        </label>`;
+
+                    const checkbox = item.querySelector("input");
+                    checkbox.checked = this.permissions.includes(value);
+                    checkbox.addEventListener("change", () => {
+                        const index = this.permissions.indexOf(value);
+                        if (checkbox.checked && index === -1) {
+                            this.permissions.push(value);
+                        } else if (!checkbox.checked && index !== -1) {
+                            this.permissions.splice(index, 1);
+                        }
+                    });
+                    items.appendChild(item);
+                });
+
+                row.appendChild(col);
+            },
+
             //------------- Submit Validation Update Permissions
             Submit_Permission() {
                 this.$refs.Edit_Permission.validate().then(success => {
@@ -2221,6 +2325,10 @@
 
         created: function () {
             this.GetElements();
+        },
+
+        updated: function () {
+            this.addExtraPermissionControls();
         }
     };
 </script>

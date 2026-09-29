@@ -137,8 +137,9 @@ tfoot tr th:first-child {text-align: left;}
 }
 
 #invoice-POS{
-  max-width:400px;
-  margin:0px auto;
+  width:72mm;
+  max-width:72mm;
+  margin:0 auto;
 }
 
 @media print {
@@ -147,14 +148,53 @@ tfoot tr th:first-child {text-align: left;}
     font-size: 10px!important;
   }
 
+  html,
+  body {
+    width: 72mm;
+    margin: 0;
+    padding: 0;
+  }
+
   * {
-    font-size: 12px;
-    line-height: 18px;
+    font-size: 10px;
+    line-height: 13px;
+    box-sizing: border-box;
   }
 
   body{
-    margin: 0.5cm;
-    margin-bottom:1.6cm;
+    direction: rtl;
+  }
+
+  #invoice-POS {
+    width: 72mm;
+    max-width: 72mm;
+    margin: 0 auto;
+    padding: 0 1mm;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  #invoice-POS > div {
+    max-width: 72mm !important;
+    width: 72mm !important;
+  }
+
+  #invoice-POS img {
+    width: 120px !important;
+    height: 90px !important;
+    object-fit: contain;
+  }
+
+  #invoice-POS p,
+  #invoice-POS h6,
+  #legalcopy {
+    margin: 0 0 2px !important;
+  }
+
+  #invoice-POS table {
+    margin-top: 4px !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
 
   td,th {padding: 1px 0;}
@@ -169,16 +209,8 @@ tfoot tr th:first-child {text-align: left;}
 
 
   @page {
+    size: 72mm auto;
     margin: 0;
-    }
-
-  tbody::after {
-    content: '';
-    display: block;
-    page-break-after: always;
-    page-break-inside: always;
-    page-break-before: avoid;
-
   }
 }
 

@@ -4,6 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Exports\ClientsExport;
 use App\Models\Client;
+use App\Models\RewardPointTransaction;
+use App\Models\RewardSetting;
+use App\Models\Sale;
+use App\Services\RewardsService;
 use App\utils\helpers;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Validator;
@@ -70,6 +74,7 @@ class ClientController extends BaseController
             'adresse' => 'nullable',
             'phone' => 'required',
             'phone2' => 'nullable',
+            'reward_status' => 'nullable|in:active,blocked',
             'email' => 'nullable|unique:clients',
             'email' => ['nullable',Rule::unique('clients')->where(function ($query) {
                 return $query->where('deleted_at', '=', null);
@@ -89,6 +94,8 @@ class ClientController extends BaseController
             'email' => $request['email'],
             'country' => $request['country'],
             'city' => $request['city'],
+            'registered_at' => Carbon::now(),
+            'reward_status' => $request->input('reward_status', 'active'),
         ]);
         return response()->json(['success' => true]);
     }
@@ -114,6 +121,7 @@ class ClientController extends BaseController
             'adresse' => 'nullable',
             'phone' => 'required',
             'phone2' => 'nullable',
+            'reward_status' => 'nullable|in:active,blocked',
             'country' => 'nullable',
             'city' => 'nullable',
         ], [
@@ -128,6 +136,7 @@ class ClientController extends BaseController
             'email' => $request['email'],
             'country' => $request['country'],
             'city' => $request['city'],
+            'reward_status' => $request->input('reward_status', 'active'),
         ]);
         return response()->json(['success' => true]);
 
@@ -187,8 +196,190 @@ class ClientController extends BaseController
 
     public function Get_Clients_Without_Paginate()
     {
-        $clients = Client::where('deleted_at', '=', null)->get(['id', 'name']);
+        $clients = Client::where('deleted_at', '=', null)->get(['id', 'name', 'code', 'phone', 'reward_points']);
         return response()->json($clients);
+    }
+
+    public function rewardsProfile(Request $request, $id)
+    {
+        $this->authorizeForUser($request->user('api'), 'view', Client::class);
+
+        $client = Client::where('deleted_at', '=', null)->findOrFail($id);
+        $rewards = app(RewardsService::class);
+        $transactions = RewardPointTransaction::with('sale:id,Ref,date,GrandTotal', 'saleReturn:id,Ref,date,GrandTotal')
+            ->where('client_id', $client->id)
+            ->latest()
+            ->limit(100)
+            ->get();
+        $lastSales = Sale::where('client_id', $client->id)
+            ->where('deleted_at', '=', null)
+            ->latest('date')
+            ->limit(10)
+            ->get(['id', 'date', 'Ref', 'GrandTotal', 'paid_amount', 'payment_statut']);
+
+        return response()->json([
+            'client' => $client,
+            'points_value' => $rewards->currencyValue($client->reward_points),
+            'last_sales' => $lastSales,
+            'transactions' => $transactions,
+        ]);
+    }
+
+    public function rewardsSearch(Request $request)
+    {
+        $this->authorizeForUser($request->user('api'), 'view', Client::class);
+
+        $search = trim((string) $request->get('search', ''));
+        $normalizedSearch = preg_replace('/\D+/', '', $search);
+
+        $clients = Client::where('deleted_at', '=', null);
+
+        if ($search !== '') {
+            $like = "%{$search}%";
+            $startsWith = "{$search}%";
+            $normalizedLike = "%{$normalizedSearch}%";
+            $normalizedStartsWith = "{$normalizedSearch}%";
+            $phoneExpr = "REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), ' ', ''), '-', ''), '/', ''), '+', '')";
+            $phone2Expr = "REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(phone2, ''), ' ', ''), '-', ''), '/', ''), '+', '')";
+            $codeExpr = "CAST(COALESCE(code, '') AS CHAR)";
+
+            $clients->where(function ($query) use ($like, $normalizedLike, $normalizedSearch, $phoneExpr, $phone2Expr, $codeExpr) {
+                $query->where('name', 'LIKE', $like)
+                    ->orWhere('phone', 'LIKE', $like)
+                    ->orWhere('phone2', 'LIKE', $like)
+                    ->orWhere('code', 'LIKE', $like);
+
+                if ($normalizedSearch !== '') {
+                    $query->orWhereRaw("{$phoneExpr} LIKE ?", [$normalizedLike])
+                        ->orWhereRaw("{$phone2Expr} LIKE ?", [$normalizedLike])
+                        ->orWhereRaw("{$codeExpr} LIKE ?", [$normalizedLike]);
+                }
+            });
+
+            $clients->orderByRaw(
+                "CASE
+                    WHEN {$phoneExpr} = ? OR {$phone2Expr} = ? OR {$codeExpr} = ? OR name = ? THEN 0
+                    WHEN {$phoneExpr} LIKE ? OR {$phone2Expr} LIKE ? OR {$codeExpr} LIKE ? THEN 1
+                    WHEN name LIKE ? THEN 2
+                    WHEN {$phoneExpr} LIKE ? OR {$phone2Expr} LIKE ? OR {$codeExpr} LIKE ? THEN 3
+                    WHEN name LIKE ? THEN 4
+                    ELSE 5
+                END",
+                [
+                    $normalizedSearch,
+                    $normalizedSearch,
+                    $normalizedSearch,
+                    $search,
+                    $normalizedStartsWith,
+                    $normalizedStartsWith,
+                    $normalizedStartsWith,
+                    $startsWith,
+                    $normalizedLike,
+                    $normalizedLike,
+                    $normalizedLike,
+                    $like,
+                ]
+            );
+        }
+
+        $clients = $clients
+            ->orderBy('reward_points', 'desc')
+            ->orderBy('name')
+            ->limit(20)
+            ->get(['id', 'name', 'code', 'phone', 'phone2', 'reward_points', 'reward_status']);
+
+        return response()->json($clients);
+    }
+
+    public function rewardsManualAdjust(Request $request, $id)
+    {
+        $this->authorizeForUser($request->user('api'), 'update', Client::class);
+
+        $this->validate($request, [
+            'points' => 'required|integer|min:1',
+            'type' => 'required|in:manual_add,manual_deduct',
+            'description' => 'nullable|string',
+        ]);
+
+        $client = Client::where('deleted_at', '=', null)->findOrFail($id);
+        $transaction = app(RewardsService::class)->manualAdjust(
+            $client,
+            $request->points,
+            $request->type,
+            $request->description,
+            $request->user('api')->id
+        );
+
+        return response()->json(['success' => true, 'transaction' => $transaction]);
+    }
+
+    public function rewardsSettings(Request $request)
+    {
+        $this->authorizeForUser($request->user('api'), 'view', Client::class);
+
+        return response()->json(app(RewardsService::class)->settings());
+    }
+
+    public function updateRewardsSettings(Request $request)
+    {
+        $this->authorizeForUser($request->user('api'), 'update', Client::class);
+
+        $this->validate($request, [
+            'is_enabled' => 'required|boolean',
+            'points_per_currency' => 'required|numeric|min:0',
+            'points_per_discount_currency' => 'required|integer|min:1',
+            'minimum_redeem_points' => 'required|integer|min:1',
+            'earn_after_discount' => 'required|boolean',
+            'include_shipping' => 'required|boolean',
+            'points_expiry_days' => 'nullable|integer|min:1',
+            'allow_redeem_during_promotions' => 'required|boolean',
+        ]);
+
+        $settings = RewardSetting::firstOrCreate([]);
+        $settings->update($request->only([
+            'is_enabled',
+            'points_per_currency',
+            'points_per_discount_currency',
+            'minimum_redeem_points',
+            'earn_after_discount',
+            'include_shipping',
+            'points_expiry_days',
+            'allow_redeem_during_promotions',
+        ]));
+
+        return response()->json(['success' => true, 'settings' => $settings]);
+    }
+
+    public function rewardsReport(Request $request)
+    {
+        $this->authorizeForUser($request->user('api'), 'view', Client::class);
+
+        $query = RewardPointTransaction::query();
+        if ($request->date_from && $request->date_to) {
+            $query->whereBetween('created_at', [$request->date_from, $request->date_to]);
+        }
+
+        $issued = (clone $query)->where('points', '>', 0)->sum('points');
+        $used = abs((clone $query)->where('type', RewardPointTransaction::TYPE_REDEEM)->sum('points'));
+        $returnDeducted = abs((clone $query)->where('type', RewardPointTransaction::TYPE_RETURN_DEDUCT)->sum('points'));
+        $settings = app(RewardsService::class)->settings();
+        $outstandingPoints = Client::where('deleted_at', '=', null)->sum('reward_points');
+        $liabilityValue = $settings->points_per_discount_currency
+            ? floor($outstandingPoints / $settings->points_per_discount_currency)
+            : 0;
+        $topClients = Client::where('deleted_at', '=', null)
+            ->orderBy('reward_points', 'desc')
+            ->limit(10)
+            ->get(['id', 'name', 'phone', 'code', 'reward_points']);
+
+        return response()->json([
+            'issued_points' => $issued,
+            'redeemed_points' => $used,
+            'return_deducted_points' => $returnDeducted,
+            'outstanding_points' => $outstandingPoints,
+            'liability_value' => $liabilityValue,
+            'top_clients' => $topClients,
+        ]);
     }
 
     // import clients

@@ -33,6 +33,7 @@ class Kernel extends HttpKernel
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
         \App\Http\Middleware\TrimStrings::class,
         \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
+        \App\Http\Middleware\ApiV1Cors::class,
 
     ];
 
@@ -55,6 +56,14 @@ class Kernel extends HttpKernel
 
         'api' => [
             // 'throttle:api',
+            \Illuminate\Routing\Middleware\SubstituteBindings::class,
+        ],
+
+        // Public API for the online store and mobile app (routes/api_v1.php)
+        'api_v1' => [
+            \App\Http\Middleware\ApiV1ForceJson::class,
+            \App\Http\Middleware\ApiV1RequestLog::class,
+            'throttle:api_v1',
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
         ],
     ];

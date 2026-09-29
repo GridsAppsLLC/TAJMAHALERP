@@ -182,8 +182,63 @@ const routes = [
                         path: "edit/:id",
                         component: () =>
                             import(/* webpackChunkName: "edit_take" */"./views/app/pages/take/Edit_take")
+                    },
+                    {
+                        name: "take_categories",
+                        path: "categories",
+                        component: () =>
+                            import(/* webpackChunkName: "take_categories" */"./views/app/pages/take/take_categories")
+                    },
+                    {
+                        name: "cash_additions",
+                        path: "cash-additions",
+                        component: () =>
+                            import(/* webpackChunkName: "cash_additions" */"./views/app/pages/take/cash_additions")
                     }
                 ]
+            },
+
+            {
+                name: "cash_additions_standalone",
+                path: "/app/cash-additions",
+                component: () =>
+                    import(/* webpackChunkName: "cash_additions" */"./views/app/pages/take/cash_additions")
+            },
+            {
+                name: "cashier_discrepancies",
+                path: "/app/cashier-discrepancies",
+                component: () =>
+                    import(/* webpackChunkName: "cashier_discrepancies" */"./views/app/pages/take/cashier_discrepancies")
+            },
+            {
+                name: "employee_wages",
+                path: "/app/employee-wages",
+                component: () =>
+                    import(/* webpackChunkName: "employee_wages" */"./views/app/pages/take/employee_wages")
+            },
+            {
+                name: "reservation_deposits",
+                path: "/app/reservation-deposits",
+                component: () =>
+                    import(/* webpackChunkName: "reservation_deposits" */"./views/app/pages/sales/reservation_deposits")
+            },
+            {
+                name: "shipping_turkey",
+                path: "/app/shipping/turkey",
+                component: () =>
+                    import(/* webpackChunkName: "shipping_turkey" */"./views/app/pages/shipping/turkey")
+            },
+            {
+                name: "shipping_china",
+                path: "/app/shipping/china",
+                component: () =>
+                    import(/* webpackChunkName: "shipping_china" */"./views/app/pages/shipping/china")
+            },
+            {
+                name: "shipping_jordan",
+                path: "/app/shipping/jordan",
+                component: () =>
+                    import(/* webpackChunkName: "shipping_jordan" */"./views/app/pages/shipping/jordan")
             },
 
             //Quotation
@@ -299,6 +354,18 @@ const routes = [
                         path: "detail/:id",
                         component: () =>
                             import(/* webpackChunkName: "detail_sale" */"./views/app/pages/sales/detail_sale")
+                    },
+                    {
+                        name: "reservations",
+                        path: "reservations",
+                        component: () =>
+                            import(/* webpackChunkName: "reservations" */"./views/app/pages/sales/reservations")
+                    },
+                    {
+                        name: "employee_purchases",
+                        path: "employee-purchases",
+                        component: () =>
+                            import(/* webpackChunkName: "employee_purchases" */"./views/app/pages/sales/employee_purchases")
                     }
                 ]
             },
@@ -397,6 +464,12 @@ const routes = [
                         path: "Customers",
                         component: () =>
                             import(/* webpackChunkName: "Customers" */"./views/app/pages/people/customers")
+                    },
+                    {
+                        name: "CustomerPoints",
+                        path: "CustomerPoints",
+                        component: () =>
+                            import(/* webpackChunkName: "CustomerPoints" */"./views/app/pages/people/customer_points")
                     },
 
                     // Suppliers
@@ -667,6 +740,22 @@ const routes = [
                         component: () =>
                             import(/* webpackChunkName: "customers_report" */
                                 "./views/app/pages/reports/customers_report"
+                            )
+                    },
+                    {
+                        name: "customer_exchanges_report",
+                        path: "customer_exchanges",
+                        component: () =>
+                            import(/* webpackChunkName: "customer_exchanges_report" */
+                                "./views/app/pages/reports/customer_exchanges_report"
+                            )
+                    },
+                    {
+                        name: "employee_purchases_report",
+                        path: "employee-purchases",
+                        component: () =>
+                            import(/* webpackChunkName: "employee_purchases" */
+                                "./views/app/pages/sales/employee_purchases"
                             )
                     },
                     {

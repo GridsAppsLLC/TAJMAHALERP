@@ -47,7 +47,7 @@
     <div id="app">
     </div>
 
-    <script src="/js/main.min.js?v=3.3.2"></script>
+    <script src="/js/main.min.js?v=20260920-0005"></script>
     <script>
         (function () {
             function useGoldLogo() {

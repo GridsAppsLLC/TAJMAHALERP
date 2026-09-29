@@ -271,49 +271,6 @@
                                     </validation-provider>
                                 </b-col>
 
-                                <!-- Status  -->
-                                <b-col lg="4" md="4" sm="12" class="mb-3">
-                                    <validation-provider name="Status" :rules="{ required: true}">
-                                        <b-form-group slot-scope="{ valid, errors }" :label="$t('Status')">
-                                            <v-select
-                                                :class="{'is-invalid': !!errors.length}"
-                                                :state="errors[0] ? false : (valid ? true : null)"
-                                                v-model="sale_return.statut"
-                                                :reduce="label => label.value"
-                                                :placeholder="$t('Choose_Status')"
-                                                :options="
-                                [
-                                  {label: 'Received', value: 'received'},
-                                  {label: 'Pending', value: 'pending'}
-                                ]"
-                                            ></v-select>
-                                            <b-form-invalid-feedback>{{ errors[0] }}</b-form-invalid-feedback>
-                                        </b-form-group>
-                                    </validation-provider>
-                                </b-col>
-
-                                <!-- Type_Sale  -->
-                                <b-col lg="4" md="4" sm="12" class="mb-3">
-                                    <validation-provider name="type_sale" :rules="{ required: true}">
-                                        <b-form-group slot-scope="{ valid, errors }" :label="$t('Type_Sale')">
-                                            <v-select
-                                                :class="{'is-invalid': !!errors.length}"
-                                                :readonly="true"
-                                                :state="errors[0] ? false : (valid ? true : null)"
-                                                v-model="sale_return.type_sale"
-                                                :reduce="label => label.value"
-                                                :placeholder="$t('Choose_Type')"
-                                                :options="
-                                [
-                                  {label: 'Online', value: 'online'},
-                                  {label: 'Offline', value: 'offline'}
-                                ]"
-                                            ></v-select>
-                                            <b-form-invalid-feedback>{{ errors[0] }}</b-form-invalid-feedback>
-                                        </b-form-group>
-                                    </validation-provider>
-                                </b-col>
-
                                 <b-col md="12">
                                     <b-form-group :label="$t('Note')">
                     <textarea

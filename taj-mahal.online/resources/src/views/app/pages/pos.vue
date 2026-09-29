@@ -54,7 +54,9 @@
                                                 toggle-class="text-decoration-none"
                                                 no-caret variant="link" right>
                                         <template slot="button-content">
-                                            <img :src="'/images/avatar/' + currentUser.avatar" id="userDropdown" alt
+                                            <img :src="currentUser.avatar ? '/images/avatar/' + currentUser.avatar : '/images/avatar/no_avatar.png'"
+                                                 @error="$event.target.src = '/images/avatar/no_avatar.png'"
+                                                 id="userDropdown" alt
                                                  data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                         </template>
 
@@ -1173,7 +1175,7 @@
                                 <b-col md="6" sm="12">
                                                                 <validation-provider
                                                                     name="Email customer"
-                                                                    :rules="{ required: true}"
+                                                                    :rules="{ email: true }"
                                                                     v-slot="validationContext"
                                                                 >
                                                                     <b-form-group :label="$t('Email')">
@@ -2777,6 +2779,130 @@
 </script>
 
 <style>
+    .pos_page {
+        --taj-black: #000;
+        --taj-panel: #050505;
+        --taj-soft-black: #111;
+        --taj-gold: #d5b72f;
+        --taj-border: rgba(213, 183, 47, 0.45);
+        --taj-muted: #000;
+        background: #fff;
+        color: #070707;
+    }
+
+    .pos_page .main-header {
+        background: var(--taj-black);
+        border-bottom: 1px solid var(--taj-border);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+    }
+
+    .pos_page .main-header .header-icon {
+        color: #fff;
+    }
+
+    .pos_page .main-header .header-icon:hover {
+        color: var(--taj-gold);
+    }
+
+    .pos_page .card-order,
+    .pos_page .list-grid {
+        border: 0;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .pos_page .btn-primary,
+    .pos_page .btn-info,
+    .pos_page .btn-success,
+    .pos_page .dropdown-toggle.btn-primary,
+    .pos_page .dropdown-toggle.btn-info,
+    .pos_page .dropdown-toggle.btn-success {
+        background: var(--taj-muted) !important;
+        border-color: var(--taj-muted) !important;
+        color: #fff !important;
+    }
+
+    .pos_page .btn-primary:hover,
+    .pos_page .btn-info:hover,
+    .pos_page .btn-success:hover,
+    .pos_page .dropdown-toggle.btn-primary:hover,
+    .pos_page .dropdown-toggle.btn-info:hover,
+    .pos_page .dropdown-toggle.btn-success:hover {
+        background: var(--taj-black) !important;
+        border-color: var(--taj-gold) !important;
+        color: var(--taj-gold) !important;
+    }
+
+    .pos_page .grandtotal,
+    .pos_page .pos-detail .table thead,
+    .pos_page .pos-detail .table thead th {
+        background: #000 !important;
+        color: #fff !important;
+    }
+
+    .pos_page .grandtotal {
+        border: 1px solid #000 !important;
+        font-weight: 700;
+    }
+
+    .pos_page .pos-detail .table thead th {
+        border-color: var(--taj-muted);
+    }
+
+    .pos_page .pos-detail .table td {
+        border-color: #e7e7e7;
+    }
+
+    .pos_page .pos-detail .table-striped tbody tr:nth-of-type(odd) {
+        background-color: #f4f4f4;
+    }
+
+    .pos_page .list-grid > .card-body {
+        background: #fff;
+    }
+
+    .pos_page .list-grid .list-item > .card {
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 8px;
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.08);
+        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .pos_page .list-grid .list-item > .card:hover {
+        border-color: var(--taj-border);
+        box-shadow: 0 14px 30px rgba(0, 0, 0, 0.14);
+        transform: translateY(-2px);
+    }
+
+    .pos_page .list-grid .item-badges .badge,
+    .pos_page .list-grid .badge-primary {
+        background: var(--taj-muted) !important;
+        color: #fff !important;
+    }
+
+    .pos_page .list-grid .card:hover .badge-primary {
+        background: var(--taj-black) !important;
+        color: var(--taj-gold) !important;
+    }
+
+    .pos_page .pagination .page-item.active .page-link {
+        background: var(--taj-muted);
+        border-color: var(--taj-muted);
+        color: #fff;
+    }
+
+    .pos_page .pagination .page-link {
+        color: var(--taj-muted);
+    }
+
+    .pos_page .input-group-append .btn,
+    .pos_page .input-group-prepend .btn,
+    .pos_page .input-group-append .input-group-text,
+    .pos_page .input-group-prepend .input-group-text {
+        background: #000 !important;
+        border-color: #000 !important;
+        color: #fff !important;
+    }
+
     .total {
         font-weight: bold;
         font-size: 14px;

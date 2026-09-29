@@ -714,5 +714,7 @@ export default {
   "username": "اسم المستخدم",
   "warehouse": "المستودع",
   "you_are_not_authorized": "آسف! أنك غير مخول.",
-  "your_app_is_up_to_date": "النظام جاهز للتحديث"
+  "your_app_is_up_to_date": "النظام جاهز للتحديث",
+  "ProductEarnsRewardPoints": "\u0647\u0630\u0627 \u0627\u0644\u0645\u0646\u062a\u062c \u064a\u0639\u0637\u064a \u0646\u0642\u0627\u0637 \u0644\u0644\u0632\u0628\u0648\u0646",
+  "RewardPoints": "\u0646\u0642\u0627\u0637 \u0627\u0644\u0632\u0628\u0648\u0646"
 };

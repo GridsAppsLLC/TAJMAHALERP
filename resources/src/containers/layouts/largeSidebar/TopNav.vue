@@ -201,9 +201,7 @@
             ]),
 
             currentUserAvatar() {
-                return this.currentUser && this.currentUser.avatar
-                    ? "/images/avatar/" + this.currentUser.avatar
-                    : "/images/27428942tajmahallogo.png";
+                return "/images/27428942tajmahallogo.png";
             },
 
         },

@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Intervention\Image\ImageManagerStatic as Image;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -91,6 +92,30 @@ class UserController extends BaseController
         $user['footer'] = Setting::first()->footer;
         $user['developed_by'] = Setting::first()->developed_by;
         $permissions = Auth::user()->roles()->first()->permissions->pluck('name');
+        if (Auth::user()->hasEmployeePurchaseAccess()) {
+            $permissions = $permissions->merge([
+                'employee_purchases_view',
+                'employee_purchases_add',
+                'employee_purchases_edit',
+                'employee_purchases_delete',
+                'employee_purchases_approve',
+                'employee_purchases_report',
+                'cashier_discrepancies_admin',
+                'cash_additions_admin',
+                'home_card_cash_additions',
+                'home_card_sales',
+                'home_card_purchases',
+                'home_card_end_capital',
+                'home_card_expenses',
+                'home_card_takes',
+                'home_card_profit',
+                'reservation_deposits_admin',
+                'employee_wages_admin',
+                'turkey_shipments_admin',
+                'china_containers_admin',
+                'jordan_shipments_admin',
+            ])->unique()->values();
+        }
         $products_alerts = product_warehouse::join('products', 'product_warehouse.product_id', '=', 'products.id')
             ->whereRaw('qte <= stock_alert')
             ->where('product_warehouse.deleted_at', null)
@@ -255,6 +280,65 @@ class UserController extends BaseController
         return Excel::download(new UsersExport, 'Users.xlsx');
     }
 
+    //------------- DELETE USER ---------\\
+
+    public function destroy(Request $request, $id)
+    {
+        $this->authorizeForUser($request->user('api'), 'delete', User::class);
+        $currentUserId = $request->user('api')->id;
+
+        if ((int) $id === (int) $currentUserId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Cannot delete the current user.',
+            ], 422);
+        }
+
+        try {
+            DB::transaction(function () use ($id, $currentUserId) {
+                $user = User::find($id);
+
+                if (!$user) {
+                    return;
+                }
+
+                $userReferences = DB::select("
+                    select table_name as table_name_value,
+                           column_name as column_name_value
+                    from information_schema.key_column_usage
+                    where referenced_table_schema = database()
+                      and referenced_table_name = 'users'
+                ");
+
+                foreach ($userReferences as $reference) {
+                    $table = $reference->table_name_value;
+                    $column = $reference->column_name_value;
+
+                    if (!Schema::hasTable($table) || !Schema::hasColumn($table, $column)) {
+                        continue;
+                    }
+
+                    if ($table === 'role_user') {
+                        DB::table($table)->where($column, $user->id)->delete();
+                    } else {
+                        DB::table($table)
+                            ->where($column, $user->id)
+                            ->update([$column => $currentUserId]);
+                    }
+                }
+
+                $user->delete();
+            }, 10);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
+        return response()->json(['success' => true]);
+    }
+
     //------------- UPDATE PROFILE ---------\\
 
     public function updateProfile(Request $request)
@@ -342,6 +426,33 @@ class UserController extends BaseController
                 $item[$permission->name]['slug'] = $permission->name;
                 $item[$permission->name]['id'] = $permission->id;
 
+            }
+            if (Auth::user()->hasEmployeePurchaseAccess()) {
+                foreach ([
+                    'employee_purchases_view',
+                    'employee_purchases_add',
+                    'employee_purchases_edit',
+                    'employee_purchases_delete',
+                    'employee_purchases_approve',
+                    'employee_purchases_report',
+                    'cashier_discrepancies_admin',
+                    'cash_additions_admin',
+                    'home_card_cash_additions',
+                    'home_card_sales',
+                    'home_card_purchases',
+                    'home_card_end_capital',
+                    'home_card_expenses',
+                    'home_card_takes',
+                    'home_card_profit',
+                    'reservation_deposits_admin',
+                    'employee_wages_admin',
+                    'turkey_shipments_admin',
+                    'china_containers_admin',
+                    'jordan_shipments_admin',
+                ] as $permissionName) {
+                    $item[$permissionName]['slug'] = $permissionName;
+                    $item[$permissionName]['id'] = 0;
+                }
             }
             $data[] = $item;
         }

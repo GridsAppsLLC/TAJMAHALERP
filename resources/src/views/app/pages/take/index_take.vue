@@ -136,6 +136,17 @@
                         </b-form-group>
                     </b-col>
 
+                    <b-col md="12">
+                        <b-form-group :label="$t('Take_Category')">
+                            <v-select
+                                :reduce="label => label.value"
+                                :placeholder="$t('Choose_Take_Category')"
+                                v-model="Filter_take_category"
+                                :options="take_categories.map(category => ({label: category.name, value: category.id}))"
+                            />
+                        </b-form-group>
+                    </b-col>
+
 
 
                     <b-col md="6" sm="12">
@@ -192,8 +203,10 @@
                 Filter_date_to: "",
                 Filter_Ref: "",
                 Filter_warehouse: "",
+                Filter_take_category: "",
                 takes: [],
-                warehouses: []
+                warehouses: [],
+                take_categories: []
             };
         },
 
@@ -216,6 +229,12 @@
                     {
                         label: this.$t("Details"),
                         field: "details",
+                        tdClass: "text-left",
+                        thClass: "text-left"
+                    },
+                    {
+                        label: this.$t("Take_Category"),
+                        field: "take_category_name",
                         tdClass: "text-left",
                         thClass: "text-left"
                     },
@@ -267,6 +286,7 @@
                 let columns = [
                     {title: "Date", dataKey: "date"},
                     {title: "Reference", dataKey: "Ref"},
+                    {title: "Category", dataKey: "take_category_name"},
                     {title: "Amount", dataKey: "amount"},
                     {title: "Warehouse", dataKey: "warehouse_name"}
                 ];
@@ -338,6 +358,8 @@
                 let field = "";
                 if (params[0].field == "warehouse_name") {
                     field = "warehouse_id";
+                } else if (params[0].field == "take_category_name") {
+                    field = "take_category_id";
                 }  else {
                     field = params[0].field;
                 }
@@ -363,6 +385,7 @@
                 this.Filter_date_to = "";
                 this.Filter_Ref = "";
                 this.Filter_warehouse = "";
+                this.Filter_take_category = "";
                 this.Get_Takes(this.serverParams.page);
             },
 
@@ -370,6 +393,9 @@
             setToStrings() {
                 if (this.Filter_warehouse === null) {
                     this.Filter_warehouse = "";
+                }
+                if (this.Filter_take_category === null) {
+                    this.Filter_take_category = "";
                 }
             },
 
@@ -387,6 +413,8 @@
                         this.Filter_Ref +
                         "&warehouse_id=" +
                         this.Filter_warehouse +
+                        "&take_category_id=" +
+                        this.Filter_take_category +
                         "&date_from=" +
                         this.Filter_date_from +
                         "&date_to=" +
@@ -403,6 +431,7 @@
                     .then(response => {
                         this.takes = response.data.takes;
                         this.warehouses = response.data.warehouses;
+                        this.take_categories = response.data.take_categories;
                         this.totalRows = response.data.totalRows;
                         this.total_amount = response.data.total_amount;
 

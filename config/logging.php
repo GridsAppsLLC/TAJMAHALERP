@@ -54,6 +54,13 @@ return [
             'days' => 14,
         ],
 
+        'api_v1' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/api-v1.log'),
+            'level' => 'info',
+            'days' => 30,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),

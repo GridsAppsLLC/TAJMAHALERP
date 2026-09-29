@@ -15,6 +15,7 @@ use App\Models\SaleReturn;
 use App\Models\SaleReturnDetails;
 use App\Models\Setting;
 use App\Models\Warehouse;
+use App\Services\RewardsService;
 use App\utils\helpers;
 use Carbon\Carbon;
 use Twilio\Rest\Client as Client_Twilio;
@@ -385,6 +386,8 @@ class SalesReturnController extends BaseController
             ]);
 
             /*End payment*/
+
+            app(RewardsService::class)->deductForSaleReturn($SaleReturn->fresh(), Auth::user()->id);
 
 
         }, 10);

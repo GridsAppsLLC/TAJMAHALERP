@@ -21,6 +21,8 @@ use App\Models\SaleDetail;
 use App\Models\OnlineEmployee;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\RewardsService;
+use App\Services\ReservationsService;
 use App\utils\helpers;
 use Carbon\Carbon;
 use DB;
@@ -35,7 +37,7 @@ class PosController extends BaseController
 
     //------------ Create New  POS --------------\\
 
-    public function CreatePOS(Request $request)
+    public function CreatePOS(Request $request, ReservationsService $reservations)
     {
 
         $this->authorizeForUser($request->user('api'), 'Sales_pos', Sale::class);
@@ -52,7 +54,7 @@ class PosController extends BaseController
             ]);
         }
 
-        $item = \DB::transaction(function () use ($request) {
+        $item = \DB::transaction(function () use ($request, $reservations) {
             $helpers = new helpers();
             $role = Auth::user()->roles()->first();
             $view_records = Role::findOrFail($role->id)->inRole('record_view');
@@ -95,9 +97,26 @@ class PosController extends BaseController
 
             $order->save();
 
+            $redeemTransaction = app(RewardsService::class)->redeemForSale(
+                $order,
+                $request->input('reward_points_to_redeem', 0),
+                $order->user_id
+            );
+
+            // Apply the redeemed points value as a discount on the invoice total.
+            if ($redeemTransaction) {
+                $redeemValue = (float) $redeemTransaction->currency_value;
+                if ($redeemValue > 0) {
+                    $order->GrandTotal = max(0, (float) $order->GrandTotal - $redeemValue);
+                    $order->save();
+                }
+            }
+            $order->refresh();
+
             $data = $request['details'];
             $productQuantityReportIds = [];
             foreach ($data as $key => $value) {
+                $reservations->assertAvailable($order->warehouse_id, $value);
 
                 $unit = Unit::where('id', $value['sale_unit_id'])
                     ->first();
@@ -123,7 +142,7 @@ class PosController extends BaseController
                         ->where('product_id', $value['product_id'])->where('product_variant_id', $value['product_variant_id'])
                         ->first();
                     // check qty
-                    if(!($product_warehouse->qte > 0 && $value['quantity']<=$product_warehouse->qte)) {
+                    if(!$product_warehouse || !($product_warehouse->qte > 0)) {
                         \DB::rollback();
                         throw ValidationException::withMessages(['الكمية تتجاوز الكمية المتوفرة في المخزون للمنتج : '.$value['name'].' ( '.$value['code'].' ) ']);
                     }
@@ -141,7 +160,7 @@ class PosController extends BaseController
                         ->where('product_id', $value['product_id'])
                         ->first();
                     // check qty
-                    if (!($product_warehouse->qte > 0 && $value['quantity']<=$product_warehouse->qte)) {
+                    if (!$product_warehouse || !($product_warehouse->qte > 0)) {
                         \DB::rollback();
                         throw ValidationException::withMessages(['الكمية تتجاوز الكمية المتوفرة في المخزون للمنتج : '.$value['name'].' ( '.$value['code'].' ) ']);
                     }
@@ -177,7 +196,14 @@ class PosController extends BaseController
 
             try {
 
-                $total_paid = $sale->paid_amount + $request->payment['amount'];
+                $requestedPaymentAmount = (float) $request->payment['amount'];
+                $paymentAmount = max(0, min($requestedPaymentAmount, (float) $sale->GrandTotal));
+                $receivedAmount = isset($request->payment['received_amount'])
+                    ? (float) $request->payment['received_amount']
+                    : $paymentAmount;
+                $paymentChange = number_format(max(0, $receivedAmount - $paymentAmount), 2, '.', '');
+
+                $total_paid = (float) $sale->paid_amount + $paymentAmount;
                 $due = $sale->GrandTotal - $total_paid;
 
                 if ($due === 0.0 || $due < 0.0) {
@@ -188,7 +214,7 @@ class PosController extends BaseController
                     $payment_statut = 'unpaid';
                 }
 
-                if ($request->payment['amount'] > 0) {
+                if ($paymentAmount > 0) {
                     if ($request->payment['Reglement'] == 'credit card') {
                         $Client = Client::whereId($request->client_id)->first();
                         Stripe\Stripe::setApiKey(config('app.STRIPE_SECRET'));
@@ -203,7 +229,7 @@ class PosController extends BaseController
 
                             // Charge the Customer instead of the card:
                             $charge = \Stripe\Charge::create([
-                                'amount' => $request->payment['amount'] * 100,
+                                'amount' => $paymentAmount * 100,
                                 'currency' => 'usd',
                                 'customer' => $customer->id,
                             ]);
@@ -212,7 +238,7 @@ class PosController extends BaseController
                         } else {
                             $customer_id = $PaymentWithCreditCard->customer_stripe_id;
                             $charge = \Stripe\Charge::create([
-                                'amount' => $request->payment['amount'] * 100,
+                                'amount' => $paymentAmount * 100,
                                 'currency' => 'usd',
                                 'customer' => $customer_id,
                             ]);
@@ -224,8 +250,8 @@ class PosController extends BaseController
                         $PaymentSale->Ref = app('App\Http\Controllers\PaymentSalesController')->getNumberOrder();
                         $PaymentSale->date = Carbon::now();
                         $PaymentSale->Reglement = $request->payment['Reglement'];
-                        $PaymentSale->montant = $request->payment['amount'];
-                        $PaymentSale->change = $request['change'];
+                        $PaymentSale->montant = $paymentAmount;
+                        $PaymentSale->change = $paymentChange;
                         $PaymentSale->notes = $request->payment['notes'];
                         $PaymentSale->user_id = $order->user_id;
                         $PaymentSale->save();
@@ -248,8 +274,8 @@ class PosController extends BaseController
                             'Ref' => app('App\Http\Controllers\PaymentSalesController')->getNumberOrder(),
                             'date' => Carbon::now(),
                             'Reglement' => $request->payment['Reglement'],
-                            'montant' => $request->payment['amount'],
-                            'change' => $request['change'],
+                            'montant' => $paymentAmount,
+                            'change' => $paymentChange,
                             'notes' => $request->payment['notes'],
                             'user_id' => $order->user_id,
                         ]);
@@ -259,13 +285,20 @@ class PosController extends BaseController
                             'payment_statut' => $payment_statut,
                         ]);
                     }
+                } else if ((float) $sale->GrandTotal <= 0) {
+                    $sale->update([
+                        'paid_amount' => 0,
+                        'payment_statut' => 'paid',
+                    ]);
                 }
 
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
                 return response()->json(['message' => $e->getMessage()], 500);
             }
 
 //            dd($order,$orderDetails,Carbon::now());
+
+            app(RewardsService::class)->earnFromSale($order->fresh(), $order->user_id);
 
             return $order->id;
 
@@ -278,7 +311,7 @@ class PosController extends BaseController
 
     //------------ Get Products--------------\\
 
-    public function GetProductsByParametre(request $request)
+    public function GetProductsByParametre(request $request, ReservationsService $reservations)
     {
         $this->authorizeForUser($request->user('api'), 'Sales_pos', Sale::class);
         // How many items do you want to display.
@@ -296,8 +329,10 @@ class PosController extends BaseController
 
         $product_warehouse_data = product_warehouse::where('warehouse_id', $request->warehouse_id)
             ->with(['product', 'product.unitSale','product.upsales'])
-            ->whereHas('product', function ($q) {
-                $q->where('name', 'like', '%' . \request('query') . '%');
+            ->whereHas('product', function ($q) use ($request) {
+                $search = trim($request->input('query', ''));
+                $q->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('code', 'like', '%' . $search . '%');
             })
             ->where('deleted_at', '=', null)
             ->where(function ($query) use ($request) {
@@ -377,11 +412,25 @@ class PosController extends BaseController
             $item['image'] = $firstimage[0];
 
             if ($product_warehouse['product']['unitSale']->operator == '/') {
-                $item['qte_sale'] = $product_warehouse->qte * $product_warehouse['product']['unitSale']->operator_value;
+                $available_base = $reservations->availableBaseQuantity(
+                    $request->warehouse_id,
+                    $product_warehouse->product_id,
+                    $product_warehouse->product_variant_id
+                );
+                $reserved_base = max(0, (float) $product_warehouse->qte - $available_base);
+                $item['qte_sale'] = $available_base * $product_warehouse['product']['unitSale']->operator_value;
+                $item['reserved_qte'] = $reserved_base * $product_warehouse['product']['unitSale']->operator_value;
                 $price = $product_warehouse['product']->price / $product_warehouse['product']['unitSale']->operator_value;
 
             } else {
-                $item['qte_sale'] = $product_warehouse->qte / $product_warehouse['product']['unitSale']->operator_value;
+                $available_base = $reservations->availableBaseQuantity(
+                    $request->warehouse_id,
+                    $product_warehouse->product_id,
+                    $product_warehouse->product_variant_id
+                );
+                $reserved_base = max(0, (float) $product_warehouse->qte - $available_base);
+                $item['qte_sale'] = $available_base / $product_warehouse['product']['unitSale']->operator_value;
+                $item['reserved_qte'] = $reserved_base / $product_warehouse['product']['unitSale']->operator_value;
                 $price = $product_warehouse['product']->price * $product_warehouse['product']['unitSale']->operator_value;
 
             }
@@ -442,7 +491,7 @@ class PosController extends BaseController
         $this->authorizeForUser($request->user('api'), 'Sales_pos', Sale::class);
 
         $warehouses = Warehouse::where('deleted_at', '=', null)->get(['id', 'name']);
-        $clients = Client::where('deleted_at', '=', null)->get(['id', 'name']);
+        $clients = Client::where('deleted_at', '=', null)->get(['id', 'name', 'code', 'phone', 'reward_points']);
         $onlineEmployeeNames = [
             'هدى قاسم',
             'بتول ابو سمري',

@@ -34,7 +34,7 @@
                                             <div class="input-group">
                                                 <b-form-input :class="{ 'is-invalid': !!errors.length }"
                                                               :state="errors[0] ? false : (valid ? true : null)"
-                                                              aria-describedby="CodeProduct-feedback" :readonly="true"
+                                                              aria-describedby="CodeProduct-feedback"
                                                               type="text"
                                                               v-model="product.code"></b-form-input>
                                                 <!-- <div class="input-group-append">
@@ -179,6 +179,17 @@
                                             </b-form-invalid-feedback>
                                         </b-form-group>
                                     </validation-provider>
+                                </b-col>
+
+                                <!-- Reward Points -->
+                                <b-col md="6" class="mb-2">
+                                    <b-form-group :label="$t('RewardPoints')">
+                                        <label class="checkbox checkbox-outline-primary mt-2">
+                                            <input type="checkbox" v-model="product.reward_points_enabled">
+                                            <span>{{ $t('ProductEarnsRewardPoints') }}</span>
+                                            <span class="checkmark"></span>
+                                        </label>
+                                    </b-form-group>
                                 </b-col>
 
                                 <!-- Product Cost -->
@@ -509,7 +520,8 @@
                     stock_alert: "0",
                     image: "",
                     note: "",
-                    is_variant: false
+                    is_variant: false,
+                    reward_points_enabled: true
                 },
                 code_exist: ""
             };

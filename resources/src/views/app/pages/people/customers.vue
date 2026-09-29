@@ -309,9 +309,9 @@
         </validation-observer>
 
         <!-- Modal Show Customer Details -->
-        <b-modal ok-only size="md" id="showDetails" :title="$t('CustomerDetails')">
+        <b-modal ok-only size="lg" id="showDetails" :title="$t('CustomerDetails')">
             <b-row>
-                <b-col lg="12" md="12" sm="12" class="mt-3">
+                <b-col lg="5" md="12" sm="12" class="mt-3">
                     <table class="table table-striped table-md">
                         <tbody>
                         <tr>
@@ -354,8 +354,100 @@
                             <td>{{$t('Adress')}}</td>
                             <th>{{client.adresse}}</th>
                         </tr>
+                        <tr>
+                            <td>رصيد النقاط</td>
+                            <th>{{rewardProfile.client.reward_points || 0}}</th>
+                        </tr>
+                        <tr>
+                            <td>قيمة النقاط</td>
+                            <th>{{rewardProfile.points_value || 0}} شيكل</th>
+                        </tr>
+                        <tr>
+                            <td>حالة الحساب</td>
+                            <th>{{rewardProfile.client.reward_status == 'blocked' ? 'موقوف' : 'فعال'}}</th>
+                        </tr>
                         </tbody>
                     </table>
+                </b-col>
+                <b-col lg="7" md="12" sm="12" class="mt-3">
+                    <div v-if="rewardLoading" class="spinner spinner-primary mr-3"></div>
+                    <div v-else>
+                        <h5 class="mb-2">ملخص النقاط</h5>
+                        <div class="row mb-3">
+                            <div class="col-md-4 col-sm-12 mb-2">
+                                <div class="reward-summary-box">
+                                    <small>الحالي</small>
+                                    <strong>{{rewardProfile.client.reward_points || 0}}</strong>
+                                </div>
+                            </div>
+                            <div class="col-md-4 col-sm-12 mb-2">
+                                <div class="reward-summary-box">
+                                    <small>المكتسبة</small>
+                                    <strong>{{rewardProfile.client.reward_points_earned || 0}}</strong>
+                                </div>
+                            </div>
+                            <div class="col-md-4 col-sm-12 mb-2">
+                                <div class="reward-summary-box">
+                                    <small>المستخدمة</small>
+                                    <strong>{{rewardProfile.client.reward_points_redeemed || 0}}</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h5 class="mb-2">عمليات النقاط</h5>
+                        <div class="table-responsive reward-scroll mb-3">
+                            <table class="table table-sm table-bordered">
+                                <thead>
+                                <tr>
+                                    <th>التاريخ</th>
+                                    <th>النوع</th>
+                                    <th>النقاط</th>
+                                    <th>الرصيد</th>
+                                    <th>المرجع</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr v-if="!rewardProfile.transactions.length">
+                                    <td colspan="5" class="text-center">لا يوجد عمليات نقاط</td>
+                                </tr>
+                                <tr v-for="transaction in rewardProfile.transactions" :key="transaction.id">
+                                    <td>{{formatDate(transaction.created_at)}}</td>
+                                    <td>{{rewardTypeLabel(transaction.type)}}</td>
+                                    <td :class="transaction.points >= 0 ? 'text-success' : 'text-danger'">
+                                        {{transaction.points}}
+                                    </td>
+                                    <td>{{transaction.balance_after}}</td>
+                                    <td>{{transaction.sale ? transaction.sale.Ref : (transaction.sale_return ? transaction.sale_return.Ref : '-')}}</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h5 class="mb-2">آخر مشتريات</h5>
+                        <div class="table-responsive reward-scroll">
+                            <table class="table table-sm table-bordered">
+                                <thead>
+                                <tr>
+                                    <th>التاريخ</th>
+                                    <th>الفاتورة</th>
+                                    <th>المبلغ</th>
+                                    <th>الدفع</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr v-if="!rewardProfile.last_sales.length">
+                                    <td colspan="4" class="text-center">لا يوجد مشتريات</td>
+                                </tr>
+                                <tr v-for="sale in rewardProfile.last_sales" :key="sale.id">
+                                    <td>{{formatDate(sale.date)}}</td>
+                                    <td>{{sale.Ref}}</td>
+                                    <td>{{sale.GrandTotal}}</td>
+                                    <td>{{sale.payment_statut}}</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </b-col>
             </b-row>
         </b-modal>
@@ -495,7 +587,18 @@
                     phone2: "",
                     country: "",
                     city: "",
-                    adresse: ""
+                    adresse: "",
+                    reward_points: 0,
+                    reward_points_earned: 0,
+                    reward_points_redeemed: 0,
+                    reward_status: "active"
+                },
+                rewardLoading: false,
+                rewardProfile: {
+                    client: {},
+                    points_value: 0,
+                    transactions: [],
+                    last_sales: []
                 }
             };
         },
@@ -531,6 +634,13 @@
                     {
                         label: this.$t("Email"),
                         field: "email",
+                        tdClass: "text-left",
+                        thClass: "text-left"
+                    },
+                    {
+                        label: "النقاط",
+                        field: "reward_points",
+                        type: "number",
                         tdClass: "text-left",
                         thClass: "text-left"
                     },
@@ -813,7 +923,45 @@
                 NProgress.start();
                 NProgress.set(0.1);
                 this.client = client;
-                Fire.$emit("Get_Details_customers");
+                this.rewardLoading = true;
+                this.rewardProfile = {
+                    client: client,
+                    points_value: 0,
+                    transactions: [],
+                    last_sales: []
+                };
+                axios
+                    .get("clients/" + client.id + "/rewards")
+                    .then(response => {
+                        this.rewardProfile = response.data;
+                        Fire.$emit("Get_Details_customers");
+                    })
+                    .catch(() => {
+                        Fire.$emit("Get_Details_customers");
+                        this.makeToast("danger", "تعذر تحميل عمليات النقاط", this.$t("Failed"));
+                    })
+                    .finally(() => {
+                        this.rewardLoading = false;
+                    });
+            },
+
+            formatDate(date) {
+                if (!date) {
+                    return "-";
+                }
+                return String(date).substring(0, 10);
+            },
+
+            rewardTypeLabel(type) {
+                const labels = {
+                    earn: "اكتساب",
+                    redeem: "استخدام",
+                    return_deduct: "خصم مرتجع",
+                    manual_add: "إضافة يدوية",
+                    manual_deduct: "خصم يدوي",
+                    expire: "انتهاء صلاحية"
+                };
+                return labels[type] || type;
             },
 
             //------------------------------ Show Modal (create Client) -------------------------------\\
@@ -901,12 +1049,17 @@
                 this.client = {
                     id: "",
                     name: "",
+                    code: "",
                     email: "",
                     phone: "",
                     phone2: "",
                     country: "",
                     city: "",
-                    adresse: ""
+                    adresse: "",
+                    reward_points: 0,
+                    reward_points_earned: 0,
+                    reward_points_redeemed: 0,
+                    reward_status: "active"
                 };
             },
 
@@ -1021,3 +1174,29 @@
         }
     };
 </script>
+
+<style scoped>
+.reward-summary-box {
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 10px 12px;
+    background: #fff;
+}
+
+.reward-summary-box small {
+    display: block;
+    color: #70657b;
+    margin-bottom: 4px;
+}
+
+.reward-summary-box strong {
+    display: block;
+    font-size: 18px;
+    line-height: 1.2;
+}
+
+.reward-scroll {
+    max-height: 220px;
+    overflow: auto;
+}
+</style>

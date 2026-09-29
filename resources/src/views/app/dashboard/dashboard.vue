@@ -2,127 +2,104 @@
     <!-- ============ Body content start ============= -->
     <div class="main-content">
         <b-row>
-            <!-- ICON BG -->
-            <b-col v-if="currentUserPermissions && currentUserPermissions.includes('home_card_sales')" lg="3" md="6" sm="12">
+            <!-- Income statement cards: same numbers as report/IncomeListReport -->
+            <b-col v-if="canSeeCard('home_card_sales')" lg="3" md="6" sm="12">
                 <b-card class="card-icon-bg card-icon-bg-primary o-hidden mb-30 text-center">
-                    <router-link tag="a" class="nav-item-hold" to="/app/sales/list"
+                    <router-link tag="a" class="nav-item-hold" to="/app/reports/income_list_report"
                         style="display: flex;justify-content: space-between;width: 100%;">
                         <i class="i-Full-Bag"></i>
                         <div class="content">
-                            <p class="text-primary mt-2 mb-0">{{ $t('Sales') }}</p>
+                            <p class="text-primary mt-2 mb-0">{{ $t('Net_Sales') }}</p>
                             <p class="text-primary text-24 line-height-1 mb-2">{{ currentUser.currency }}
-                                {{ formatNumber((report_today.today_sales ? report_today.today_sales : 0), 2)}}</p>
+                                {{ formatIncomeNumber(income_cards.net_sales, 2) }}</p>
                         </div>
                     </router-link>
                 </b-card>
             </b-col>
 
-            <b-col v-if="currentUserPermissions && currentUserPermissions.includes('home_card_purchases')" lg="3" md="6"
-                sm="12">
+            <b-col v-if="canSeeCard('home_card_purchases')" lg="3" md="6" sm="12">
                 <b-card class="card-icon-bg card-icon-bg-primary o-hidden mb-30 text-center">
-                    <router-link tag="a" class="nav-item-hold" to="/app/purchases/list"
+                    <router-link tag="a" class="nav-item-hold" to="/app/reports/income_list_report"
                         style="display: flex;justify-content: space-between;width: 100%;">
-
                         <i class="i-Full-Cart"></i>
                         <div class="content">
-                            <p class="text-primary mt-2 mb-0">{{ $t('Purchases') }}</p>
+                            <p class="text-primary mt-2 mb-0">{{ $t('Net_Purchases') }}</p>
                             <p class="text-primary text-24 line-height-1 mb-2">{{ currentUser.currency }}
-                                {{ formatNumber((report_today.today_purchases ? report_today.today_purchases : 0), 2)}}
-                            </p>
+                                {{ formatIncomeNumber(income_cards.net_purchases, 2) }}</p>
                         </div>
                     </router-link>
                 </b-card>
             </b-col>
 
-            <b-col v-if="currentUserPermissions && currentUserPermissions.includes('home_card_return_sales')" lg="3"
-                md="6" sm="12">
+            <b-col v-if="canSeeCard('home_card_end_capital')" lg="3" md="6" sm="12">
                 <b-card class="card-icon-bg card-icon-bg-primary o-hidden mb-30 text-center">
-                    <router-link tag="a" class="nav-item-hold" to="/app/sale_return/list"
+                    <router-link tag="a" class="nav-item-hold" to="/app/reports/income_list_report"
                         style="display: flex;justify-content: space-between;width: 100%;">
-                        <i class="i-Right-4"></i>
+                        <i class="i-Coins"></i>
                         <div class="content">
-                            <p class="text-primary mt-2 mb-0">{{ $t('SalesReturn') }}</p>
+                            <p class="text-primary mt-2 mb-0">بضاعة آخر المدة</p>
                             <p class="text-primary text-24 line-height-1 mb-2">{{ currentUser.currency }}
-                                {{ formatNumber((report_today.return_sales ? report_today.return_sales : 0), 2)}}</p>
+                                {{ formatIncomeNumber(income_cards.end_capital, 2) }}</p>
                         </div>
                     </router-link>
                 </b-card>
             </b-col>
 
-            <b-col  v-if="currentUserPermissions && currentUserPermissions.includes('home_card_return_purchases')" lg="3" md="6" sm="12">
-                <b-card class="card-icon-bg card-icon-bg-primary o-hidden mb-30 text-center">
-                    <router-link tag="a" class="nav-item-hold" to="/app/purchase_return/list"
-                        style="display: flex;justify-content: space-between;width: 100%;">
-                        <i class="i-Left-4"></i>
-                        <div class="content">
-                            <p class="text-primary mt-2 mb-0">{{ $t('PurchasesReturn') }}</p>
-                            <p class="text-primary text-24 line-height-1 mb-2">{{ currentUser.currency }}
-                                {{ formatNumber((report_today.purchases_return ? report_today.purchases_return : 0),
-                                2)}}
-                            </p>
-                        </div>
-                    </router-link>
-                </b-card>
-            </b-col>
-
-            <b-col  v-if="currentUserPermissions && currentUserPermissions.includes('home_card_expenses')" lg="3" md="6" sm="12">
+            <b-col v-if="canSeeCard('home_card_expenses')" lg="3" md="6" sm="12">
                 <b-card class="card-icon-bg card-icon-bg-primary o-hidden mb-30 text-center">
                     <router-link tag="a" class="nav-item-hold" to="/app/expenses/list"
                         style="display: flex;justify-content: space-between;width: 100%;">
                         <i class="i-Wallet-2"></i>
                         <div class="content">
-                            <p class="text-primary mt-2 mb-0">{{ $t('Expenses') }}</p>
+                            <p class="text-primary mt-2 mb-0">مجموع المصاريف</p>
                             <p class="text-primary text-24 line-height-1 mb-2">{{ currentUser.currency }}
-                                {{ formatNumber((report_today.expenses ? report_today.expenses : 0), 2)}}</p>
+                                {{ formatIncomeNumber(income_cards.expenses, 2) }}</p>
                         </div>
                     </router-link>
                 </b-card>
             </b-col>
 
-            <b-col v-if="currentUserPermissions && currentUserPermissions.includes('home_card_takes')" lg="3" md="6" sm="12">
+            <b-col v-if="canSeeCard('home_card_takes')" lg="3" md="6" sm="12">
                 <b-card class="card-icon-bg card-icon-bg-primary o-hidden mb-30 text-center">
                     <router-link tag="a" class="nav-item-hold" to="/app/takes/list"
                         style="display: flex;justify-content: space-between;width: 100%;">
                         <i class="i-Coins-3"></i>
                         <div class="content">
-                            <p class="text-primary mt-2 mb-0">{{ $t('Takes') }}</p>
+                            <p class="text-primary mt-2 mb-0">مجموع المأخوذات</p>
                             <p class="text-primary text-24 line-height-1 mb-2">{{ currentUser.currency }}
-                                {{ formatNumber((report_today.takes ? report_today.takes : 0), 2)}}</p>
+                                {{ formatIncomeNumber(income_cards.takes, 2) }}</p>
                         </div>
                     </router-link>
                 </b-card>
             </b-col>
 
-            <b-col v-if="currentUserPermissions && currentUserPermissions.includes('home_card_revenue')" lg="3" md="6"
-                sm="12">
+            <b-col v-if="canSeeCard('home_card_cash_additions')" lg="3" md="6" sm="12">
                 <b-card class="card-icon-bg card-icon-bg-primary o-hidden mb-30 text-center">
-                    <router-link tag="a" class="nav-item-hold" to="/app/reports/profit_and_loss"
+                    <router-link tag="a" class="nav-item-hold" to="/app/cash-additions"
                         style="display: flex;justify-content: space-between;width: 100%;">
-                        <i class="i-Coins"></i>
+                        <i class="i-Money-2"></i>
                         <div class="content">
-                            <p class="text-primary mt-2 mb-0">{{ $t('Revenue') }}</p>
+                            <p class="text-primary mt-2 mb-0">مجموع كاش إضافي</p>
                             <p class="text-primary text-24 line-height-1 mb-2">{{ currentUser.currency }}
-                                {{ formatNumber((report_today.revenue ? report_today.revenue : 0), 2)}}</p>
+                                {{ formatIncomeNumber(income_cards.cash_additions, 2) }}</p>
                         </div>
                     </router-link>
                 </b-card>
             </b-col>
 
-            <b-col v-if="currentUserPermissions && currentUserPermissions.includes('home_card_profit')" lg="3" md="6"
-                sm="12">
+            <b-col v-if="canSeeCard('home_card_profit')" lg="3" md="6" sm="12">
                 <b-card class="card-icon-bg card-icon-bg-primary o-hidden mb-30 text-center">
-                    <router-link tag="a" class="nav-item-hold" to="/app/reports/profit_and_loss"
+                    <router-link tag="a" class="nav-item-hold" to="/app/reports/income_list_report"
                         style="display: flex;justify-content: space-between;width: 100%;">
                         <i class="i-Money-Bag"></i>
                         <div class="content">
-                            <p class="text-primary mt-2 mb-0">{{ $t('Profit') }}</p>
+                            <p class="text-primary mt-2 mb-0">{{ $t('Net_Profit') }}</p>
                             <p class="text-primary text-24 line-height-1 mb-2">{{ currentUser.currency }}
-                                {{ formatNumber((report_today.profit ? report_today.profit : 0), 2)}}</p>
+                                {{ formatIncomeNumber(income_cards.net_profit, 2) }}</p>
                         </div>
                     </router-link>
                 </b-card>
             </b-col>
-
         </b-row>
 
         <b-row>
@@ -418,6 +395,7 @@ export default {
             sales: [],
             purchases: [],
             stock_alerts: [],
+            income_cards: {},
             report_today: {
                 revenue: 0,
                 today_purchases: 0,
@@ -426,6 +404,7 @@ export default {
                 profit: 0,
                 expenses: 0,
                 takes: 0,
+                cash_additions: 0,
                 stocks: 0,
             },
             products: [],
@@ -635,6 +614,30 @@ export default {
         }
     },
     methods: {
+        canSeeCard(permission) {
+            return !!(this.currentUserPermissions && this.currentUserPermissions.includes(permission));
+        },
+
+        // Same formatting as income_list_report.vue so the numbers match exactly
+        formatIncomeNumber(number, dec) {
+            const value = Number(number);
+            if (Number.isNaN(value)) {
+                return Number(0).toFixed(dec);
+            }
+            return value.toFixed(dec);
+        },
+
+        // Same date range as the default load of income_list_report.vue (today -> today)
+        getIncomeCards() {
+            const today = new Date().toJSON().slice(0, 10);
+            axios
+                .get("report/dashboard_income_cards?to=" + today + "&from=" + today)
+                .then(response => {
+                    this.income_cards = response.data.data || {};
+                })
+                .catch(() => {});
+        },
+
         //---------------------------------- Report Dashboard With Echart
         report_with_echart() {
             axios
@@ -1349,6 +1352,7 @@ export default {
         }
     },
     async mounted() {
+        this.getIncomeCards();
         await this.report_with_echart();
         this.GetMonth();
     }

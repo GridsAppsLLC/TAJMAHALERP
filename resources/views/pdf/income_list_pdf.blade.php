@@ -135,6 +135,10 @@
                 <td>Takes</td>
                 <th>{{$symbol}} {{number_format(($item['takes']['sum']?$item['takes']['sum']:0),2)}}</th>
             </tr>
+            <tr>
+                <td>Cash Additions</td>
+                <th>{{$symbol}} {{number_format(($item['cash_additions']['sum']?$item['cash_additions']['sum']:0),2)}}</th>
+            </tr>
 
             <tr>
                 <td>Profit</td>

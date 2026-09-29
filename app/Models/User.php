@@ -63,4 +63,22 @@ class User extends Authenticatable
         return !!$role->intersect($this->roles)->count();
     }
 
+    public function hasAdminFeatureAccess()
+    {
+        $usernames = ['support', 'admin', 'superadmin', 'super_admin'];
+        if (in_array(strtolower((string) $this->username), $usernames)) {
+            return true;
+        }
+
+        $roles = ['Owner', 'Admin', 'Super Admin', 'SuperAdmin', 'administrator'];
+        return $this->roles->contains(function ($role) use ($roles) {
+            return in_array($role->name, $roles) || in_array($role->label, $roles);
+        });
+    }
+
+    public function hasEmployeePurchaseAccess()
+    {
+        return $this->hasAdminFeatureAccess();
+    }
+
 }

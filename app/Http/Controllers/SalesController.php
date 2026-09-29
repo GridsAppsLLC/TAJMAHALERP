@@ -17,6 +17,7 @@ use App\Models\Sale;
 use App\Models\SaleDetail;
 use App\Models\Setting;
 use App\Models\Warehouse;
+use App\Services\RewardsService;
 use App\utils\helpers;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -293,6 +294,21 @@ class SalesController extends BaseController
 
             $order->save();
 
+            $redeemTransaction = app(RewardsService::class)->redeemForSale(
+                $order,
+                $request->input('reward_points_to_redeem', 0),
+                Auth::user()->id
+            );
+
+            // Apply the redeemed points value as a discount on the invoice total.
+            if ($redeemTransaction) {
+                $redeemValue = (float) $redeemTransaction->currency_value;
+                if ($redeemValue > 0) {
+                    $order->GrandTotal = max(0, (float) $order->GrandTotal - $redeemValue);
+                    $order->save();
+                }
+            }
+
             $data = $request['details'];
             foreach ($data as $key => $value) {
                 $unit = Unit::where('id', $value['sale_unit_id'])
@@ -450,6 +466,8 @@ class SalesController extends BaseController
                 }
 
             }
+
+            app(RewardsService::class)->earnFromSale($order->fresh(), Auth::user()->id);
 
         }, 10);
 

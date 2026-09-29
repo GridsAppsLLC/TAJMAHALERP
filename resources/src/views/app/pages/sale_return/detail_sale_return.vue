@@ -79,14 +79,6 @@
                 <span v-else class="badge badge-outline-warning">{{$t('Unpaid')}}</span>
               </div>
               <div>{{$t('warehouse')}} : {{sale_return.warehouse}}</div>
-              <div>
-                {{$t('Status')}} :
-                <span
-                  v-if="sale_return.statut == 'received'"
-                  class="badge badge-outline-success"
-                >{{$t('Received')}}</span>
-                <span v-else class="badge badge-outline-info">{{$t('Pending')}}</span>
-              </div>
             </b-col>
           </b-row>
           <b-row class="mt-3">

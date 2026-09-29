@@ -650,6 +650,7 @@ export default {
   "home_card_hot_selling_year": "__MISSING_TRANSLATION__",
   "home_card_payment_sender_recipient": "__MISSING_TRANSLATION__",
   "home_card_profit": "__MISSING_TRANSLATION__",
+  "home_card_end_capital": "__MISSING_TRANSLATION__",
   "home_card_purchases": "__MISSING_TRANSLATION__",
   "home_card_recent_purchases": "__MISSING_TRANSLATION__",
   "home_card_recent_sales": "__MISSING_TRANSLATION__",

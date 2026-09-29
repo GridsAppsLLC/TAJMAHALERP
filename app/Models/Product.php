@@ -12,7 +12,7 @@ class Product extends Model
     protected $fillable = [
         'code', 'Type_barcode', 'name', 'cost', 'price', 'unit_id', 'unit_sale_id', 'unit_purchase_id',
         'stock_alert', 'category_id', 'sub_category_id', 'sub_sub_category_id', 'is_variant',
-        'tax_method', 'image', 'brand_id', 'is_active', 'note',
+        'tax_method', 'image', 'brand_id', 'is_active', 'note', 'reward_points_enabled',
     ];
 
     protected $casts = [
@@ -23,6 +23,7 @@ class Product extends Model
         'unit_sale_id' => 'integer',
         'unit_purchase_id' => 'integer',
         'is_variant' => 'integer',
+        'reward_points_enabled' => 'boolean',
         'brand_id' => 'integer',
         'is_active' => 'integer',
         'cost' => 'double',

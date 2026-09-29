@@ -23,7 +23,7 @@ class TakeExport implements FromArray, WithHeadings, ShouldAutoSize, WithEvents
         $view_records = Role::findOrFail($role->id)->inRole('record_view');
 
         // Check If User Has Permission View  All Records
-        $Takes = Take::with('warehouse')
+        $Takes = Take::with('warehouse', 'take_category')
             ->where('deleted_at', '=', null)
             ->where(function ($query) use ($view_records) {
                 if (!$view_records) {
@@ -38,6 +38,7 @@ class TakeExport implements FromArray, WithHeadings, ShouldAutoSize, WithEvents
                 $item['date'] = $Take->date;
                 $item['Ref'] = $Take->Ref;
                 $item['details'] = substr($Take->details, 0, 30);
+                $item['category'] = $Take['take_category'] ? $Take['take_category']->name : '';
                 $item['amount'] = $Take->amount;
                 $item['warehouse_name'] = $Take['warehouse']->name;
 
@@ -81,6 +82,7 @@ class TakeExport implements FromArray, WithHeadings, ShouldAutoSize, WithEvents
             'Date',
             'Ref',
             'Details',
+            'Category',
             'Amount',
             'Warehouse'
         ];

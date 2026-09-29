@@ -47,6 +47,23 @@
                   </validation-provider>
                 </b-col>
 
+                <!-- category -->
+                <b-col lg="4" md="4" sm="12">
+                  <validation-provider name="category" :rules="{ required: true}">
+                    <b-form-group slot-scope="{ valid, errors }" :label="$t('Take_Category')">
+                      <v-select
+                        :class="{'is-invalid': !!errors.length}"
+                        :state="errors[0] ? false : (valid ? true : null)"
+                        v-model="take.take_category_id"
+                        :reduce="label => label.value"
+                        :placeholder="$t('Choose_Take_Category')"
+                        :options="take_categories.map(category => ({label: category.name, value: category.id}))"
+                      />
+                      <b-form-invalid-feedback>{{ errors[0] }}</b-form-invalid-feedback>
+                    </b-form-group>
+                  </validation-provider>
+                </b-col>
+
                 <!-- Amount  -->
                 <b-col lg="4" md="4" sm="12">
                   <validation-provider
@@ -70,7 +87,7 @@
                 </b-col>
 
                 <!-- Details -->
-                <b-col lg="8" md="8" sm="12">
+                <b-col lg="4" md="4" sm="12">
                   <validation-provider name="Details" :rules="{ required: true}">
                     <b-form-group slot-scope="{ valid, errors }" :label="$t('Details')">
                       <textarea
@@ -115,9 +132,11 @@ export default {
       isLoading: true,
       SubmitProcessing:false,
       warehouses: [],
+      take_categories: [],
       take: {
         date: "",
         warehouse_id: "",
+        take_category_id: "",
         details: "",
         amount: ""
       }
@@ -192,6 +211,7 @@ export default {
         .then(response => {
           this.take = response.data.take;
           this.warehouses = response.data.warehouses;
+          this.take_categories = response.data.take_categories;
           this.isLoading = false;
         })
         .catch(response => {

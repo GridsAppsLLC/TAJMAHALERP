@@ -41,29 +41,6 @@
 
                 <div class>
                     <div class="card-header">
-                        <p class="mb-0">Links</p>
-                    </div>
-
-                    <div class="card-body">
-                        <div class="row">
-                            <div class="col-lg-6">
-                                <router-link tag="a" class to="/app/sale_return/store">
-                                    <i class="nav-icon i-Add-File"></i>
-                                    <span class="item-name">{{$t('AddReturn')}}</span>
-                                </router-link>
-                            </div>
-                            <div class="col-lg-6">
-                                <router-link tag="a" class to="/app/purchase_return/store">
-                                    <i class="nav-icon i-Add-File"></i>
-                                    <span class="item-name">{{$t('AddReturn')}}</span>
-                                </router-link>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class>
-                    <div class="card-header">
                         <p class="mb-0">Language</p>
                     </div>
 

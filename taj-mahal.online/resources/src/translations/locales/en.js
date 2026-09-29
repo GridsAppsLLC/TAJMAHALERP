@@ -712,5 +712,7 @@ export default {
   "username": "Username",
   "warehouse": "Warehouse",
   "you_are_not_authorized": "Sorry! you are not authorized.",
-  "your_app_is_up_to_date": "__MISSING_TRANSLATION__"
+  "your_app_is_up_to_date": "__MISSING_TRANSLATION__",
+  "ProductEarnsRewardPoints": "This product earns customer points",
+  "RewardPoints": "Reward Points"
 }; 

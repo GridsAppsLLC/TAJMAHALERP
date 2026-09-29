@@ -47,7 +47,6 @@
                                                         aria-describedby="CodeProduct-feedback"
                                                         type="text"
                                                         class="form-control"
-                                                        :readonly="true"
                                                         v-model="product.code"
                                                     >
 
@@ -236,6 +235,17 @@
                                                 </b-form-invalid-feedback>
                                             </b-form-group>
                                         </validation-provider>
+                                    </b-col>
+
+                                    <!-- Reward Points -->
+                                    <b-col md="6" class="mb-2">
+                                        <b-form-group :label="$t('RewardPoints')">
+                                            <label class="checkbox checkbox-outline-primary mt-2">
+                                                <input type="checkbox" v-model="product.reward_points_enabled">
+                                                <span>{{ $t('ProductEarnsRewardPoints') }}</span>
+                                                <span class="checkmark"></span>
+                                            </label>
+                                        </b-form-group>
                                     </b-col>
 
                                     <!-- Unit Product -->
@@ -526,7 +536,8 @@
                     stock_alert: "",
                     image: "",
                     note: "",
-                    is_variant: false
+                    is_variant: false,
+                    reward_points_enabled: true
                 },
                 code_exist: ""
             };

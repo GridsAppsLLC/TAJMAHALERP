@@ -17,6 +17,7 @@ use App\Models\Sale;
 use App\Models\Unit;
 use App\Models\SaleDetail;
 use App\Models\Warehouse;
+use App\Services\ReservationsService;
 use App\utils\helpers;
 use Carbon\Carbon;
 use DB;
@@ -30,7 +31,7 @@ class PosController extends BaseController
 
     //------------ Create New  POS --------------\\
 
-    public function CreatePOS(Request $request)
+    public function CreatePOS(Request $request, ReservationsService $reservations)
     {
 
         $this->authorizeForUser($request->user('api'), 'Sales_pos', Sale::class);
@@ -67,6 +68,7 @@ class PosController extends BaseController
 
             $data = $request['details'];
             foreach ($data as $key => $value) {
+                $reservations->assertAvailable($order->warehouse_id, $value);
 
                 $unit = Unit::where('id', $value['sale_unit_id'])
                     ->first();
@@ -235,7 +237,7 @@ class PosController extends BaseController
     }
 
     //------------ Get Products--------------\\
-    public function GetProductsByParametre(request $request)
+    public function GetProductsByParametre(request $request, ReservationsService $reservations)
     {
         // How many items do you want to display.
         $perPage = 8;
@@ -313,16 +315,33 @@ class PosController extends BaseController
             $item['image'] = asset('images/products/' . $firstimage[0]);
 
             if ($product_warehouse['product']['unitSale']->operator == '/') {
-                $item['qte_sale'] = $product_warehouse->qte * $product_warehouse['product']['unitSale']->operator_value;
+                $available_base = $reservations->availableBaseQuantity(
+                    $request->warehouse_id,
+                    $product_warehouse->product_id,
+                    $product_warehouse->product_variant_id
+                );
+                $reserved_base = max(0, (float) $product_warehouse->qte - $available_base);
+                $item['qte_sale'] = $available_base * $product_warehouse['product']['unitSale']->operator_value;
+                $item['reserved_qte'] = $reserved_base * $product_warehouse['product']['unitSale']->operator_value;
                 $price = $product_warehouse['product']->price / $product_warehouse['product']['unitSale']->operator_value;
 
             } else {
-                $item['qte_sale'] = $product_warehouse->qte / $product_warehouse['product']['unitSale']->operator_value;
+                $available_base = $reservations->availableBaseQuantity(
+                    $request->warehouse_id,
+                    $product_warehouse->product_id,
+                    $product_warehouse->product_variant_id
+                );
+                $reserved_base = max(0, (float) $product_warehouse->qte - $available_base);
+                $item['qte_sale'] = $available_base / $product_warehouse['product']['unitSale']->operator_value;
+                $item['reserved_qte'] = $reserved_base / $product_warehouse['product']['unitSale']->operator_value;
                 $price = $product_warehouse['product']->price * $product_warehouse['product']['unitSale']->operator_value;
 
             }
             $item['unitSale'] = $product_warehouse['product']['unitSale']->ShortName;
+            $item['sale_unit_id'] = $product_warehouse['product']['unitSale']->id;
             $item['qte'] = $product_warehouse->qte;
+            $item['tax_method'] = $product_warehouse['product']->tax_method;
+            $item['TaxNet'] = $product_warehouse['product']->TaxNet;
 
 
             if ($product_warehouse['product']->TaxNet !== 0.0) {

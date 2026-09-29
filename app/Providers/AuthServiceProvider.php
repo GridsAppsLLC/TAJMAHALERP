@@ -40,6 +40,7 @@ class AuthServiceProvider extends ServiceProvider
         'App\Models\Transfer' => 'App\Policies\TransferPolicy',
         'App\Models\Unit' => 'App\Policies\UnitPolicy',
         'App\Models\Sale' => 'App\Policies\SalePolicy',
+        'App\Models\EmployeePurchaseAccount' => 'App\Policies\EmployeePurchaseAccountPolicy',
         'App\Models\User' => 'App\Policies\UserPolicy',
 
     ];

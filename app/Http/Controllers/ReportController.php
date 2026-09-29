@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\CashAddition;
+use App\Models\ReservationDeposit;
 use App\Models\Client;
 use App\Models\Expense;
 use App\Models\PaymentPurchase;
@@ -1067,6 +1069,20 @@ class ReportController extends BaseController
             ->get(DB::raw('SUM(amount)  As sum'))
             ->first()->sum;
 
+        $data['cash_additions'] = CashAddition::where('deleted_at', '=', null)
+            ->where('status', CashAddition::STATUS_ACTIVE)
+            ->whereBetween('date', [
+                $start_day_date,
+                $end_day_date,
+            ])
+            ->where(function ($query) use ($view_records) {
+                if (!$view_records) {
+                    return $query->where('user_id', '=', Auth::user()->id);
+                }
+            })
+            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'deduction' THEN -amount ELSE amount END), 0) as total")
+            ->value('total');
+
 
         $data['today_sales'] = Sale::where('deleted_at', '=', null)
             //            ->where('date', \Carbon\Carbon::today())
@@ -2022,18 +2038,75 @@ class ReportController extends BaseController
             )
             ->whereNull('deleted_at');
 
+        $cashSalesSub = DB::table('payment_sales')
+            ->join('sales', 'payment_sales.sale_id', '=', 'sales.id')
+            ->select(
+                'payment_sales.user_id',
+                DB::raw('COALESCE(SUM(payment_sales.montant), 0) as cash_sales_total')
+            )
+            ->whereNull('payment_sales.deleted_at')
+            ->whereNull('sales.deleted_at')
+            ->where('payment_sales.Reglement', 'Cash');
+
+        $cashAdditionsSub = DB::table('cash_additions')
+            ->select(
+                'user_id',
+                DB::raw("COALESCE(SUM(CASE WHEN type = 'deduction' THEN -amount ELSE amount END), 0) as cash_additions_total")
+            )
+            ->whereNull('deleted_at')
+            ->where('status', CashAddition::STATUS_ACTIVE);
+
+        $depositsReceivedSub = DB::table('reservation_deposits')
+            ->select(
+                'received_by as user_id',
+                DB::raw('COALESCE(SUM(amount), 0) as deposits_received_total')
+            )
+            ->whereNull('deleted_at')
+            ->whereIn('status', [ReservationDeposit::STATUS_ACTIVE, ReservationDeposit::STATUS_USED]);
+
+        $depositsRefundedSub = DB::table('reservation_deposits')
+            ->select(
+                'refunded_by as user_id',
+                DB::raw('COALESCE(SUM(amount), 0) as deposits_refunded_total')
+            )
+            ->whereNull('deleted_at')
+            ->where('status', ReservationDeposit::STATUS_REFUNDED)
+            ->whereNotNull('refunded_by');
+
+        $takesSub = DB::table('takes')
+            ->select(
+                'user_id',
+                DB::raw('COALESCE(SUM(amount), 0) as takes_total')
+            )
+            ->whereNull('deleted_at');
+
         if ($date_from && $date_to) {
             $salesSub->whereBetween('date', [$date_from, $date_to]);
             $returnsSub->whereBetween('date', [$date_from, $date_to]);
+            $cashSalesSub->whereBetween('payment_sales.date', [$date_from, $date_to]);
+            $cashAdditionsSub->whereBetween('date', [$date_from, $date_to]);
+            $depositsReceivedSub->whereBetween('paid_at', [$date_from, $date_to]);
+            $depositsRefundedSub->whereBetween('refunded_at', [$date_from, $date_to]);
+            $takesSub->whereBetween('date', [$date_from, $date_to]);
         }
 
         if (!$view_records) {
             $salesSub->where('user_id', Auth::user()->id);
             $returnsSub->where('user_id', Auth::user()->id);
+            $cashSalesSub->where('payment_sales.user_id', Auth::user()->id);
+            $cashAdditionsSub->where('user_id', Auth::user()->id);
+            $depositsReceivedSub->where('received_by', Auth::user()->id);
+            $depositsRefundedSub->where('refunded_by', Auth::user()->id);
+            $takesSub->where('user_id', Auth::user()->id);
         }
 
         $salesSub->groupBy('user_id');
         $returnsSub->groupBy('user_id');
+        $cashSalesSub->groupBy('payment_sales.user_id');
+        $cashAdditionsSub->groupBy('user_id');
+        $depositsReceivedSub->groupBy('received_by');
+        $depositsRefundedSub->groupBy('refunded_by');
+        $takesSub->groupBy('user_id');
 
         $query = User::query()
             ->select(
@@ -2045,14 +2118,35 @@ class ReportController extends BaseController
                 DB::raw('COALESCE(cashier_sales.sales_total, 0) as sales_total'),
                 DB::raw('COALESCE(cashier_returns.returns_count, 0) as returns_count'),
                 DB::raw('COALESCE(cashier_returns.returns_total, 0) as returns_total'),
+                DB::raw('COALESCE(cashier_cash_sales.cash_sales_total, 0) as cash_sales_total'),
+                DB::raw('COALESCE(cashier_cash_additions.cash_additions_total, 0) as cash_additions_total'),
+                DB::raw('COALESCE(cashier_deposits_received.deposits_received_total, 0) as deposits_received_total'),
+                DB::raw('COALESCE(cashier_deposits_refunded.deposits_refunded_total, 0) as deposits_refunded_total'),
+                DB::raw('COALESCE(cashier_takes.takes_total, 0) as takes_total'),
                 DB::raw('COALESCE(cashier_sales.sales_discount, 0) as discounts_total'),
-                DB::raw('(COALESCE(cashier_sales.sales_total, 0) - COALESCE(cashier_returns.returns_total, 0) - COALESCE(cashier_sales.sales_discount, 0)) as net_total')
+                DB::raw('(COALESCE(cashier_sales.sales_total, 0) - COALESCE(cashier_returns.returns_total, 0) - COALESCE(cashier_sales.sales_discount, 0)) as net_total'),
+                DB::raw('(COALESCE(cashier_cash_sales.cash_sales_total, 0) + COALESCE(cashier_cash_additions.cash_additions_total, 0) + COALESCE(cashier_deposits_received.deposits_received_total, 0) - COALESCE(cashier_deposits_refunded.deposits_refunded_total, 0) - COALESCE(cashier_takes.takes_total, 0)) as expected_cash_total')
             )
             ->leftJoinSub($salesSub, 'cashier_sales', function ($join) {
                 $join->on('users.id', '=', 'cashier_sales.user_id');
             })
             ->leftJoinSub($returnsSub, 'cashier_returns', function ($join) {
                 $join->on('users.id', '=', 'cashier_returns.user_id');
+            })
+            ->leftJoinSub($cashSalesSub, 'cashier_cash_sales', function ($join) {
+                $join->on('users.id', '=', 'cashier_cash_sales.user_id');
+            })
+            ->leftJoinSub($cashAdditionsSub, 'cashier_cash_additions', function ($join) {
+                $join->on('users.id', '=', 'cashier_cash_additions.user_id');
+            })
+            ->leftJoinSub($depositsReceivedSub, 'cashier_deposits_received', function ($join) {
+                $join->on('users.id', '=', 'cashier_deposits_received.user_id');
+            })
+            ->leftJoinSub($depositsRefundedSub, 'cashier_deposits_refunded', function ($join) {
+                $join->on('users.id', '=', 'cashier_deposits_refunded.user_id');
+            })
+            ->leftJoinSub($takesSub, 'cashier_takes', function ($join) {
+                $join->on('users.id', '=', 'cashier_takes.user_id');
             })
             ->whereNull('users.deleted_at');
 
@@ -2071,7 +2165,11 @@ class ReportController extends BaseController
 
         $query->where(function ($query) {
             $query->whereNotNull('cashier_sales.user_id')
-                ->orWhereNotNull('cashier_returns.user_id');
+                ->orWhereNotNull('cashier_returns.user_id')
+                ->orWhereNotNull('cashier_cash_additions.user_id')
+                ->orWhereNotNull('cashier_deposits_received.user_id')
+                ->orWhereNotNull('cashier_deposits_refunded.user_id')
+                ->orWhereNotNull('cashier_takes.user_id');
         });
 
         $sortable = [
@@ -2080,6 +2178,12 @@ class ReportController extends BaseController
             'sales_total' => 'sales_total',
             'returns_count' => 'returns_count',
             'returns_total' => 'returns_total',
+            'cash_sales_total' => 'cash_sales_total',
+            'cash_additions_total' => 'cash_additions_total',
+            'deposits_received_total' => 'deposits_received_total',
+            'deposits_refunded_total' => 'deposits_refunded_total',
+            'takes_total' => 'takes_total',
+            'expected_cash_total' => 'expected_cash_total',
             'discounts_total' => 'discounts_total',
             'net_total' => 'net_total',
         ];
@@ -2101,8 +2205,14 @@ class ReportController extends BaseController
                 'sales_total' => number_format((float) $row->sales_total, 2, '.', ''),
                 'returns_count' => (int) $row->returns_count,
                 'returns_total' => number_format((float) $row->returns_total, 2, '.', ''),
+                'cash_sales_total' => number_format((float) $row->cash_sales_total, 2, '.', ''),
+                'cash_additions_total' => number_format((float) $row->cash_additions_total, 2, '.', ''),
+                'deposits_received_total' => number_format((float) $row->deposits_received_total, 2, '.', ''),
+                'deposits_refunded_total' => number_format((float) $row->deposits_refunded_total, 2, '.', ''),
+                'takes_total' => number_format((float) $row->takes_total, 2, '.', ''),
                 'discounts_total' => number_format((float) $row->discounts_total, 2, '.', ''),
                 'net_total' => number_format((float) $row->net_total, 2, '.', ''),
+                'expected_cash_total' => number_format((float) $row->expected_cash_total, 2, '.', ''),
             ];
         }
 
@@ -3220,7 +3330,6 @@ class ReportController extends BaseController
                 DB::raw('SUM(amount) AS sum')
             )->first();
 
-
         $item['return_sales'] = SaleReturn::where('deleted_at', '=', null)
             ->whereBetween('date', array($from, $to))
             ->where(function ($query) use ($view_records) {
@@ -3319,6 +3428,53 @@ class ReportController extends BaseController
 
         $this->authorizeForUser($request->user('api'), 'Reports_profit', Client::class);
 
+        return response()->json(['data' => $this->buildIncomeList($request)]);
+    }
+
+    //-----------------Dashboard cards (same numbers as IncomeListReport) ---------------------------\\
+    public function DashboardIncomeCards(request $request)
+    {
+        $user = Auth::user();
+        $isAdmin = $user->hasAdminFeatureAccess();
+        $permissions = $user->roles()->first()->permissions->pluck('name');
+        $can = function ($permission) use ($isAdmin, $permissions) {
+            return $isAdmin || $permissions->contains($permission);
+        };
+
+        $cards = [
+            'net_sales' => 'home_card_sales',
+            'net_purchases' => 'home_card_purchases',
+            'end_capital' => 'home_card_end_capital',
+            'expenses' => 'home_card_expenses',
+            'takes' => 'home_card_takes',
+            'cash_additions' => 'home_card_cash_additions',
+            'net_profit' => 'home_card_profit',
+        ];
+
+        $allowed = array_filter($cards, $can);
+        if (empty($allowed)) {
+            return response()->json(['data' => []]);
+        }
+
+        // 'filter' only bounds cash additions to the from/to range (same as the filtered income statement)
+        $request->merge(['filter' => 'true']);
+        $item = $this->buildIncomeList($request);
+
+        $values = [
+            'net_sales' => $item['net_sales'],
+            'net_purchases' => $item['net_purchases'],
+            'end_capital' => $item['end_capital'],
+            'expenses' => $item['expenses']['sum'],
+            'takes' => $item['takes']['sum'],
+            'cash_additions' => $item['cash_additions']['sum'],
+            'net_profit' => $item['net_profit'],
+        ];
+
+        return response()->json(['data' => array_intersect_key($values, $allowed)]);
+    }
+
+    private function buildIncomeList(request $request)
+    {
         $role = Auth::user()->roles()->first();
         $view_records = Role::findOrFail($role->id)->inRole('record_view');
 
@@ -3400,6 +3556,23 @@ class ReportController extends BaseController
             ->select(
                 DB::raw('SUM(amount) AS sum')
             )->first();
+
+        $cash_additions = CashAddition::where('deleted_at', '=', null)
+            ->where('status', CashAddition::STATUS_ACTIVE)
+            ->where(function ($query) use ($view_records) {
+                if (!$view_records) {
+                    return $query->where('user_id', '=', Auth::user()->id);
+                }
+            });
+
+        if ($request->has('filter')) {
+            $cash_additions->whereBetween('date', array($from, $to));
+        }
+
+        $item['cash_additions'] = $cash_additions->select(
+            DB::raw("SUM(CASE WHEN type = 'deduction' THEN -amount ELSE amount END) AS sum"),
+            DB::raw("count(*) as nmbr")
+        )->first();
 
 
         $item['return_sales'] = SaleReturn::where('deleted_at', '=', null)
@@ -3560,6 +3733,7 @@ class ReportController extends BaseController
         /* start info message*/
         $item['footer_card']['expenses'] = "مجموع المصروف";
         $item['footer_card']['takes'] = "مجموع الماخوذ";
+        $item['footer_card']['cash_additions'] = "صافي حركات الكاش";
         $item['footer_card']['cost_of_goods_sold'] = "تكلفة البضاعة المباعة = تكلفة المنتجات (" . number_format($product_cost, 2) . ") - تكلفة مردود المبيعات (" . number_format($product_cost_return, 2) . ")";
 
         $item['footer_card']['profit'] = "الربح الإجمالي = صافي المبيعات (" . number_format($item['net_sales'], 2) . ") - تكلفة البضاعة المباعة (" . number_format($item['cost_of_goods_sold'], 2) . ")";
@@ -3581,7 +3755,7 @@ class ReportController extends BaseController
         /* end info message*/
 
 
-        return response()->json(['data' => $item]);
+        return $item;
     }
 
     //-----------------IncomeListPDFReport ---------------------------\\
@@ -3673,6 +3847,23 @@ class ReportController extends BaseController
             ->select(
                 DB::raw('SUM(amount) AS sum')
             )->first();
+
+        $cash_additions = CashAddition::where('deleted_at', '=', null)
+            ->where('status', CashAddition::STATUS_ACTIVE)
+            ->where(function ($query) use ($view_records) {
+                if (!$view_records) {
+                    return $query->where('user_id', '=', Auth::user()->id);
+                }
+            });
+
+        if ($request->from && $request->to) {
+            $cash_additions->whereBetween('date', array($from, $to));
+        }
+
+        $item['cash_additions'] = $cash_additions->select(
+            DB::raw("SUM(CASE WHEN type = 'deduction' THEN -amount ELSE amount END) AS sum"),
+            DB::raw("count(*) as nmbr")
+        )->first();
 
 
         $item['return_sales'] = SaleReturn::where('deleted_at', '=', null)

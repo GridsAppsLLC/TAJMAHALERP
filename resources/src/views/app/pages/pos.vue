@@ -54,7 +54,8 @@
                                                 toggle-class="text-decoration-none"
                                                 no-caret variant="link" right>
                                         <template slot="button-content">
-                                            <img :src="'/images/avatar/' + currentUser.avatar" id="userDropdown" alt
+                                            <img src="/images/27428942tajmahallogo.png"
+                                                 id="userDropdown" alt="Taj Mahal"
                                                  data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                         </template>
 
@@ -89,7 +90,9 @@
                                                               :state="errors[0] ? false : (valid ? true : null)"
                                                               v-model="sale.client_id" :reduce="label => label.value"
                                                               :placeholder="$t('Choose_Customer')" class="w-100"
-                                                              :options="clients.map(clients => ({ label: clients.name, value: clients.id }))"/>
+                                                              :filter-by="filterCustomers"
+                                                              @search="onCustomerSearch"
+                                                              :options="customerOptions"/>
                                                     <b-input-group-append>
                                                         <b-button variant="primary" @click="New_Client()">
                                                             <span>
@@ -153,6 +156,8 @@
                                                 </b-dropdown-item>
 
                                                 <b-dropdown-item href="/app/takes/store">{{ $t('CreateTakes') }}
+                                                </b-dropdown-item>
+                                                <b-dropdown-item href="/app/cash-additions">إضافة كاش
                                                 </b-dropdown-item>
 
                                             </b-dropdown>
@@ -556,7 +561,8 @@
 
                             <div class="col-md-12 d-flex flex-row flex-wrap bd-highlight list-item mt-2">
                                 <div @click="Check_Product_Exist(product, product.id)" v-for="product in products"
-                                     class="card o-hidden bd-highlight m-1">
+                                     class="card o-hidden bd-highlight m-1"
+                                     :class="{ 'pos-product-out': availableSaleQty(product) <= 0 }">
                                     <div class="list-thumb d-flex" style="padding-top: 20px;">
                                         <img alt :src="'/images/products/' + product.image">
                                     </div>
@@ -1109,6 +1115,35 @@
                                                                  max-rows="6"></b-form-textarea>
                                             </b-form-group>
                                         </b-col>
+
+                                        <!-- Redeem Reward Points -->
+                                        <b-col lg="12" md="12" sm="12" class="mt-2" v-if="canRedeemPoints">
+                                            <b-form-group>
+                                                <label>
+                                                    استخدام نقاط المكافآت
+                                                    <small class="text-muted">
+                                                        (المتاح: {{ availableRewardPoints }} نقطة)
+                                                    </small>
+                                                </label>
+                                                <b-form-input type="number" min="0"
+                                                              :max="availableRewardPoints"
+                                                              v-model.number="sale.reward_points_to_redeem"
+                                                              placeholder="0"></b-form-input>
+                                                <small class="text-success"
+                                                       v-if="sale.reward_points_to_redeem > 0">
+                                                    قيمة الخصم: {{ currentUser.currency }} {{ rewardRedeemValue }}
+                                                </small>
+                                                <small class="text-danger d-block"
+                                                       v-if="sale.reward_points_to_redeem > 0 &&
+                                                             sale.reward_points_to_redeem < rewardSettings.minimum_redeem_points">
+                                                    الحد الأدنى للاستخدام {{ rewardSettings.minimum_redeem_points }} نقطة
+                                                </small>
+                                                <small class="text-danger d-block"
+                                                       v-if="sale.reward_points_to_redeem > availableRewardPoints">
+                                                    النقاط المطلوبة أكبر من رصيد الزبون
+                                                </small>
+                                            </b-form-group>
+                                        </b-col>
                                     </b-row>
                                 </b-col>
 
@@ -1141,11 +1176,18 @@
                                                     {{ formatNumber(sale.shipping, 2) }}</span>
                                             </b-list-group-item>
 
+                                            <b-list-group-item v-if="rewardRedeemValue > 0"
+                                                class="d-flex justify-content-between align-items-center">
+                                                خصم النقاط ({{ sale.reward_points_to_redeem }} نقطة)
+                                                <span class="font-weight-bold text-success">- {{ currentUser.currency }}
+                                                    {{ formatNumber(rewardRedeemValue,2) }}</span>
+                                            </b-list-group-item>
+
                                             <b-list-group-item
                                                 class="d-flex justify-content-between align-items-center">
                                                 {{ $t('Total') }}
                                                 <span class="font-weight-bold">{{ currentUser.currency }}
-                                                    {{ formatNumber(GrandTotal,2) }}</span>
+                                                    {{ formatNumber(netPayable,2) }}</span>
                                             </b-list-group-item>
                                         </b-list-group>
                                     </b-card>
@@ -1189,7 +1231,7 @@
                                 <b-col md="6" sm="12">
                                                                 <validation-provider
                                                                     name="Email customer"
-                                                                    :rules="{ required: true}"
+                                                                    :rules="{ email: true }"
                                                                     v-slot="validationContext"
                                                                 >
                                                                     <b-form-group :label="$t('Email')">
@@ -1367,6 +1409,8 @@
                 SearchProduct: "",
                 SearchBarcode: "",
                 clients: [],
+                customerSearchTimeout: null,
+                exchangeAlert: null,
                 online_users: [],
                 units: [],
                 warehouses: [],
@@ -1428,7 +1472,13 @@
                     tax_rate: 0,
                     shipping: 0,
                     discount: 0,
-                    TaxNet: 0
+                    TaxNet: 0,
+                    reward_points_to_redeem: 0
+                },
+                rewardSettings: {
+                    is_enabled: false,
+                    minimum_redeem_points: 0,
+                    points_per_discount_currency: 100
                 },
                 client: {
                     id: "",
@@ -1498,12 +1548,60 @@
             },
             isOnlineEmployeeRequired() {
                 return this.isOnlineUser && !this.sale.online_user_id;
+            },
+            customerOptions() {
+                return this.clients.map(client => ({
+                    label: this.customerLabel(client),
+                    value: client.id,
+                    name: client.name || "",
+                    phone: client.phone || "",
+                    phone2: client.phone2 || "",
+                    code: client.code || "",
+                    reward_points: client.reward_points || 0
+                }));
+            },
+            selectedCustomer() {
+                return this.customerOptions.find(
+                    option => option.value === this.sale.client_id
+                ) || null;
+            },
+            availableRewardPoints() {
+                return this.selectedCustomer
+                    ? parseInt(this.selectedCustomer.reward_points) || 0
+                    : 0;
+            },
+            canRedeemPoints() {
+                return this.rewardSettings.is_enabled && this.availableRewardPoints > 0;
+            },
+            rewardRedeemValue() {
+                const rate = parseInt(this.rewardSettings.points_per_discount_currency) || 0;
+                if (!rate) {
+                    return 0;
+                }
+                return Math.floor((parseInt(this.sale.reward_points_to_redeem) || 0) / rate);
+            },
+            netPayable() {
+                return Math.max(0, parseFloat(this.GrandTotal || 0) - this.rewardRedeemValue);
+            },
+            formattedNetPayable() {
+                return this.formatNumber(this.netPayable, 2);
+            }
+        },
+
+        watch: {
+            "sale.client_id"(clientId) {
+                this.checkCustomerExchangeAlert(clientId);
+            },
+            "sale.reward_points_to_redeem"() {
+                // Keep the amount due in sync with the points discount.
+                this.syncPaymentWithNetPayable();
             }
         },
 
         mounted() {
             this.changeSidebarProperties();
             this.paginate_products(this.product_perPage, 0);
+            this.Get_Reward_Settings();
         },
 
         methods: {
@@ -1534,6 +1632,68 @@
             changeTypePosProductFilterSort(value) {
                 this.typePosProductFilterSort = value;
                 this.getProducts(1);
+            },
+            customerLabel(client) {
+                let parts = [client.name];
+                if (client.phone) {
+                    parts.push(client.phone);
+                }
+                if (client.phone2) {
+                    parts.push(client.phone2);
+                }
+                if (client.code) {
+                    parts.push("بطاقة " + client.code);
+                }
+                if (client.reward_points) {
+                    parts.push(client.reward_points + " نقطة");
+                }
+                return parts.filter(Boolean).join(" - ");
+            },
+            filterCustomers(option, label, search) {
+                const keyword = (search || "").toString().toLowerCase().replace(/\s+/g, "");
+                const haystack = [
+                    label,
+                    option.name,
+                    option.phone,
+                    option.phone2,
+                    option.code
+                ].join(" ").toLowerCase().replace(/\s+/g, "");
+
+                return haystack.indexOf(keyword) > -1;
+            },
+            onCustomerSearch(search) {
+                clearTimeout(this.customerSearchTimeout);
+                this.customerSearchTimeout = setTimeout(() => {
+                    const keyword = (search || "").trim();
+                    if (keyword.length < 2) {
+                        this.Get_Client_Without_Paginate();
+                        return;
+                    }
+
+                    axios
+                        .get("clients/rewards/search?search=" + encodeURIComponent(keyword))
+                        .then(({data}) => {
+                            this.clients = data;
+                        });
+                }, 250);
+            },
+            checkCustomerExchangeAlert(clientId) {
+                this.exchangeAlert = null;
+                if (!clientId) {
+                    return;
+                }
+                axios
+                    .get("clients/" + clientId + "/exchanges/alert")
+                    .then(({data}) => {
+                        this.exchangeAlert = data;
+                        if (data && data.message) {
+                            this.$bvToast && this.$bvToast.toast(data.message, {
+                                title: "تنبيه تبديلات الزبون",
+                                variant: "warning",
+                                solid: true
+                            });
+                        }
+                    });
             },
             async loadStripe_payment() {
                 this.stripe = await loadStripe(`${this.stripe_key}`);
@@ -1740,7 +1900,7 @@
                             );
                             this.payment.received_amount = 0;
                             NProgress.done();
-                        } else if (this.payment.amount > this.GrandTotal) {
+                        } else if (this.payment.amount > this.netPayable) {
                             this.makeToast(
                                 "warning",
                                 this.$t("Paying_amount_is_greater_than_Grand_Total"),
@@ -1859,6 +2019,11 @@
                 });
             },
 
+            syncPaymentWithNetPayable() {
+                this.payment.amount = this.formattedNetPayable;
+                this.payment.received_amount = this.formattedNetPayable;
+            },
+
             //---------------------- Event Select Warehouse ------------------------------\\
             Selected_Warehouse(value) {
                 this.Get_Products_By_Warehouse(value);
@@ -1878,10 +2043,35 @@
             },
 
             //----------------------------------------- Add Detail of Sale -------------------------\\
+            availableSaleQty(product) {
+                if (!product) {
+                    return 0;
+                }
+                const qty = product.qte_sale !== undefined && product.qte_sale !== null
+                    ? product.qte_sale
+                    : product.current;
+                const available = Number(qty);
+                return isNaN(available) ? 0 : available;
+            },
+
             hasAvailableStock(product) {
-                if (!product || Number(product.qte_sale || product.current || 0) <= 0) {
+                if (this.availableSaleQty(product) <= 0) {
                     this.makeToast("warning", this.$t("LowStock"), this.$t("Warning"));
                     NProgress.done();
+                    return false;
+                }
+                return true;
+            },
+
+            canSetDetailQuantity(detail, quantity) {
+                const requested = Number(quantity);
+                const available = this.availableSaleQty(detail);
+                if (isNaN(requested) || requested < 1) {
+                    this.makeToast("warning", this.$t("AddQuantity"), this.$t("Warning"));
+                    return false;
+                }
+                if (requested > available) {
+                    this.makeToast("warning", this.$t("LowStock"), this.$t("Warning"));
                     return false;
                 }
                 return true;
@@ -2105,7 +2295,7 @@
                             <meta charset="UTF-8">
                             <meta name="viewport" content="width=device-width, initial-scale=1.0">
                             <meta http-equiv="X-UA-Compatible" content="ie=edge">
-                            <link rel="stylesheet" href="/css/pos_print.css">
+                            <link rel="stylesheet" href="/css/pos_print.css?v=20260908-1155">
                             <style>
                                 @media print {
                                     body {
@@ -2177,6 +2367,7 @@
                             GrandTotal: this.GrandTotal,
                             payment: this.payment,
                             change: parseFloat(this.payment.received_amount - this.payment.amount).toFixed(2),
+                            reward_points_to_redeem: this.sale.reward_points_to_redeem || 0,
                             token: token.id
                         })
                         .then(response => {
@@ -2237,6 +2428,7 @@
                                 GrandTotal: this.GrandTotal,
                                 payment: this.payment,
                                 change: parseFloat(this.payment.received_amount - this.payment.amount).toFixed(2),
+                                reward_points_to_redeem: this.sale.reward_points_to_redeem || 0,
                             })
                             .then(response => {
                                 if (response.data.success === true) {
@@ -2270,6 +2462,7 @@
                             GrandTotal: this.GrandTotal,
                             payment: this.payment,
                             change: parseFloat(this.payment.received_amount - this.payment.amount).toFixed(2),
+                            reward_points_to_redeem: this.sale.reward_points_to_redeem || 0,
                         }
                         this.addOrder(order)
                     }
@@ -2290,7 +2483,8 @@
                             details: order.details,
                             GrandTotal: order.GrandTotal,
                             payment: order.payment,
-                            change: order.change
+                            change: order.change,
+                            reward_points_to_redeem: order.reward_points_to_redeem || 0
                         }).then(response => {
                         if (response.data.success === true) {
                             // Complete the animation of theprogress bar.
@@ -2397,18 +2591,19 @@
                 this.GrandTotal = parseFloat(
                     total_without_discount + this.sale.TaxNet + this.sale.shipping
                 );
+                this.syncPaymentWithNetPayable();
             },
 
             //-------Verified QTY
             Verified_Qty(detail, id) {
                 for (var i = 0; i < this.details.length; i++) {
                     if (this.details[i].detail_id === id) {
-                        if (isNaN(detail.quantity)) {
-                            this.details[i].quantity = detail.current;
-                        }
-                        if (detail.quantity > detail.current) {
+                        const available = this.availableSaleQty(detail);
+                        if (isNaN(detail.quantity) || detail.quantity < 1) {
+                            this.details[i].quantity = available > 0 ? 1 : 0;
+                        } else if (detail.quantity > available) {
                             this.makeToast("warning", this.$t("LowStock"), this.$t("Warning"));
-                            this.details[i].quantity = detail.current;
+                            this.details[i].quantity = available;
                         } else {
                             this.details[i].quantity = detail.quantity;
                         }
@@ -2441,9 +2636,7 @@
             increment_qty_scanner: function (code) {
                 for (var i = 0; i < this.details.length; i++) {
                     if (this.details[i].code === code) {
-                        if (this.details[i].quantity + 1 > this.details[i].current) {
-                            this.makeToast("warning", this.$t("LowStock"), this.$t("Warning"));
-                        } else {
+                        if (this.canSetDetailQuantity(this.details[i], this.details[i].quantity + 1)) {
                             this.details[i].quantity++;
                         }
                         this.GetExtraDiscountDynamic(this.details[i].product_id, this.details[i].quantity);//to update extra_discount_dynamic
@@ -2458,9 +2651,7 @@
                 console.log(id);
                 for (var i = 0; i < this.details.length; i++) {
                     if (this.details[i].detail_id == id) {
-                        if (this.details[i].quantity + 1 > this.details[i].current) {
-                            this.makeToast("warning", this.$t("LowStock"), this.$t("Warning"));
-                        } else {
+                        if (this.canSetDetailQuantity(this.details[i], this.details[i].quantity + 1)) {
                             this.details[i].quantity++;
                         }
                         this.GetExtraDiscountDynamic(this.details[i].product_id, this.details[i].quantity);//to update extra_discount_dynamic
@@ -2577,7 +2768,7 @@
                             this.$t("Warning")
                         );
                         this.payment.amount = 0;
-                    } else if (this.payment.amount > this.GrandTotal) {
+                    } else if (this.payment.amount > this.netPayable) {
                         this.makeToast(
                             "warning",
                             this.$t("Paying_amount_is_greater_than_Grand_Total"),
@@ -2627,7 +2818,24 @@
                 this.sub_category_id = "";
                 this.sub_sub_category_id = "";
                 this.brand_id = "";
+                this.sale.reward_points_to_redeem = 0;
                 this.Selected_Warehouse(this.sale.warehouse_id); // new to get new data and new qty
+            },
+            Get_Reward_Settings() {
+                axios
+                    .get("clients/rewards/settings")
+                    .then(response => {
+                        if (response.data) {
+                            this.rewardSettings.is_enabled = !!response.data.is_enabled;
+                            this.rewardSettings.minimum_redeem_points =
+                                parseInt(response.data.minimum_redeem_points) || 0;
+                            this.rewardSettings.points_per_discount_currency =
+                                parseInt(response.data.points_per_discount_currency) || 100;
+                        }
+                    })
+                    .catch(() => {
+                        this.rewardSettings.is_enabled = false;
+                    });
             },
 
             //------------------------- get Result Value Search Product
@@ -2844,8 +3052,7 @@
             this.GetElementsPos();
             Fire.$on("pay_now", () => {
                 setTimeout(() => {
-                    this.payment.amount = this.formatNumber(this.GrandTotal, 2);
-                    this.payment.received_amount = this.formatNumber(this.GrandTotal, 2);
+                    this.syncPaymentWithNetPayable();
 
                     this.payment.Reglement = "Cash";
                     this.$bvModal.show("Add_Payment");
@@ -2858,6 +3065,142 @@
 </script>
 
 <style>
+    .pos_page {
+        --taj-black: #000;
+        --taj-panel: #050505;
+        --taj-soft-black: #111;
+        --taj-gold: #d5b72f;
+        --taj-border: rgba(213, 183, 47, 0.45);
+        --taj-muted: #000;
+        background: #fff;
+        color: #070707;
+    }
+
+    .pos_page .main-header {
+        background: var(--taj-black);
+        border-bottom: 1px solid var(--taj-border);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+    }
+
+    .pos_page .main-header .header-icon {
+        color: #fff;
+    }
+
+    .pos_page .main-header .header-icon:hover {
+        color: var(--taj-gold);
+    }
+
+    .pos_page .card-order,
+    .pos_page .list-grid {
+        border: 0;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .pos_page .btn-primary,
+    .pos_page .btn-info,
+    .pos_page .btn-success,
+    .pos_page .dropdown-toggle.btn-primary,
+    .pos_page .dropdown-toggle.btn-info,
+    .pos_page .dropdown-toggle.btn-success {
+        background: var(--taj-muted) !important;
+        border-color: var(--taj-muted) !important;
+        color: #fff !important;
+    }
+
+    .pos_page .btn-primary:hover,
+    .pos_page .btn-info:hover,
+    .pos_page .btn-success:hover,
+    .pos_page .dropdown-toggle.btn-primary:hover,
+    .pos_page .dropdown-toggle.btn-info:hover,
+    .pos_page .dropdown-toggle.btn-success:hover {
+        background: var(--taj-black) !important;
+        border-color: var(--taj-gold) !important;
+        color: var(--taj-gold) !important;
+    }
+
+    .pos_page .grandtotal,
+    .pos_page .pos-detail .table thead,
+    .pos_page .pos-detail .table thead th {
+        background: #000 !important;
+        color: #fff !important;
+    }
+
+    .pos_page .grandtotal {
+        border: 1px solid #000 !important;
+        font-weight: 700;
+    }
+
+    .pos_page .pos-detail .table thead th {
+        border-color: var(--taj-muted);
+    }
+
+    .pos_page .pos-detail .table td {
+        border-color: #e7e7e7;
+    }
+
+    .pos_page .pos-detail .table-striped tbody tr:nth-of-type(odd) {
+        background-color: #f4f4f4;
+    }
+
+    .pos_page .list-grid > .card-body {
+        background: #fff;
+    }
+
+    .pos_page .list-grid .list-item > .card {
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 8px;
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.08);
+        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .pos_page .list-grid .list-item > .card:hover {
+        border-color: var(--taj-border);
+        box-shadow: 0 14px 30px rgba(0, 0, 0, 0.14);
+        transform: translateY(-2px);
+    }
+
+    .pos_page .list-grid .list-item > .card.pos-product-out {
+        opacity: 0.45;
+        cursor: not-allowed;
+        filter: grayscale(1);
+    }
+
+    .pos_page .list-grid .list-item > .card.pos-product-out:hover {
+        border-color: rgba(0, 0, 0, 0.08);
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.08);
+        transform: none;
+    }
+
+    .pos_page .list-grid .item-badges .badge,
+    .pos_page .list-grid .badge-primary {
+        background: var(--taj-muted) !important;
+        color: #fff !important;
+    }
+
+    .pos_page .list-grid .card:hover .badge-primary {
+        background: var(--taj-black) !important;
+        color: var(--taj-gold) !important;
+    }
+
+    .pos_page .pagination .page-item.active .page-link {
+        background: var(--taj-muted);
+        border-color: var(--taj-muted);
+        color: #fff;
+    }
+
+    .pos_page .pagination .page-link {
+        color: var(--taj-muted);
+    }
+
+    .pos_page .input-group-append .btn,
+    .pos_page .input-group-prepend .btn,
+    .pos_page .input-group-append .input-group-text,
+    .pos_page .input-group-prepend .input-group-text {
+        background: #000 !important;
+        border-color: #000 !important;
+        color: #fff !important;
+    }
+
     .total {
         font-weight: bold;
         font-size: 14px;

@@ -369,7 +369,63 @@ class PermissionsSeeder extends Seeder
 		[
 			'id'    => 90,
 			'name'  => 'Item_report',
-		],)
+		],
+		[
+			'id'    => 91,
+			'name'  => 'employee_purchases_view',
+		],
+		[
+			'id'    => 92,
+			'name'  => 'employee_purchases_add',
+		],
+		[
+			'id'    => 93,
+			'name'  => 'employee_purchases_edit',
+		],
+		[
+			'id'    => 94,
+			'name'  => 'employee_purchases_delete',
+		],
+		[
+			'id'    => 95,
+			'name'  => 'employee_purchases_approve',
+		],
+		[
+			'id'    => 96,
+			'name'  => 'employee_purchases_report',
+		],
+		[
+			'id'    => 97,
+			'name'  => 'employee_wages_admin',
+		],
+		[
+			'id'    => 98,
+			'name'  => 'turkey_shipments_admin',
+		],
+		[
+			'id'    => 99,
+			'name'  => 'china_containers_admin',
+		],
+		[
+			'id'    => 100,
+			'name'  => 'jordan_shipments_admin',
+		],
+		[
+			'id'    => 101,
+			'name'  => 'cashier_discrepancies_admin',
+		],
+		[
+			'id'    => 102,
+			'name'  => 'cash_additions_admin',
+		],
+		[
+			'id'    => 103,
+			'name'  => 'reservation_deposits_admin',
+		],
+		[
+			'id'    => 104,
+			'name'  => 'reservations_admin',
+		])
 	);
     }
 }

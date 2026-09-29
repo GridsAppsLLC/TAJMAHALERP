@@ -455,6 +455,61 @@ class PermissionRoleSeeder extends Seeder
 				'permission_id' => 89,
 				'role_id'       => 1,
 			],
+			[
+				'id'            => 90,
+				'permission_id' => 90,
+				'role_id'       => 1,
+			],
+			[
+				'id'            => 91,
+				'permission_id' => 91,
+				'role_id'       => 1,
+			],
+			[
+				'id'            => 92,
+				'permission_id' => 92,
+				'role_id'       => 1,
+			],
+			[
+				'id'            => 93,
+				'permission_id' => 93,
+				'role_id'       => 1,
+			],
+			[
+				'id'            => 94,
+				'permission_id' => 94,
+				'role_id'       => 1,
+			],
+			[
+				'id'            => 95,
+				'permission_id' => 95,
+				'role_id'       => 1,
+			],
+			[
+				'id'            => 96,
+				'permission_id' => 96,
+				'role_id'       => 1,
+			],
+			[
+				'id'            => 97,
+				'permission_id' => 97,
+				'role_id'       => 1,
+			],
+			[
+				'id'            => 98,
+				'permission_id' => 98,
+				'role_id'       => 1,
+			],
+			[
+				'id'            => 99,
+				'permission_id' => 99,
+				'role_id'       => 1,
+			],
+			[
+				'id'            => 100,
+				'permission_id' => 100,
+				'role_id'       => 1,
+			],
 		)
 	);
     }

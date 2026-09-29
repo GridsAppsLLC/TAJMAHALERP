@@ -99,8 +99,14 @@ export default {
         { label: "المبيعات", field: "sales_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
         { label: "عدد المرتجعات", field: "returns_count", type: "decimal", tdClass: "text-left", thClass: "text-left" },
         { label: "المرتجعات", field: "returns_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: "مبيعات نقدية", field: "cash_sales_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: "إضافات كاش", field: "cash_additions_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: "عربونات مستلمة", field: "deposits_received_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: "عربونات مسترجعة", field: "deposits_refunded_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: "مسحوبات", field: "takes_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
         { label: "الخصومات", field: "discounts_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "الإجمالي", field: "net_total", type: "decimal", tdClass: "text-left", thClass: "text-left" }
+        { label: "الإجمالي", field: "net_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: "الكاش المتوقع", field: "expected_cash_total", type: "decimal", tdClass: "text-left", thClass: "text-left" }
       ];
     }
   },

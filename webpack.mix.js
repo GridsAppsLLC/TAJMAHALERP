@@ -17,13 +17,15 @@ const TargetsPlugin = require("targets-webpack-plugin");
 
 
 mix.js('resources/src/main.js', 'public').js('resources/src/login.js', 'public')
-    .sass('resources/src/assets/styles/sass/globals/globals.scss', 'public/css');
+    .sass('resources/src/assets/styles/sass/globals/globals.scss', 'public/css', {
+        implementation: require('sass')
+    });
 
     mix.webpackConfig({
         output: {
           
             filename:'js/[name].min.js',
-            chunkFilename: 'js/bundle/[name].js',
+            chunkFilename: 'js/bundle/[name].js?v=20260915-1105',
           },
         plugins: [
             new MomentLocalesPlugin(),

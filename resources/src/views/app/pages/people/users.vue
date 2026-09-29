@@ -57,6 +57,16 @@
             >
               <i class="i-Edit text-25 text-success"></i>
             </a>
+            <a
+              @click.prevent="Remove_User(props.row.id)"
+              href="#"
+              v-if="currentUserPermissions && currentUserPermissions.includes('users_delete')"
+              title="Delete"
+              v-b-tooltip.hover
+              class="ml-2"
+            >
+              <i class="i-Close-Window text-25 text-danger"></i>
+            </a>
           </span>
 
           <div v-else-if="props.column.field == 'statut'">
@@ -790,10 +800,14 @@ export default {
 
               Fire.$emit("Delete_User");
             })
-            .catch(() => {
+            .catch(error => {
               this.$swal(
                 this.$t("Delete.Failed"),
-                "this User already linked with other operation",
+                error.response && error.response.data && error.response.data.message
+                  ? error.response.data.message
+                  : error.message
+                  ? error.message
+                  : "this User already linked with other operation",
                 "warning"
               );
             });

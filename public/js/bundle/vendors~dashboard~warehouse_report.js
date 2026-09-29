@@ -8,16 +8,17 @@ function createCommonjsModule(fn, module) {
 }
 
 var check = function (it) {
-  return it && it.Math == Math && it;
+  return it && it.Math === Math && it;
 };
 
 // https://github.com/zloirock/core-js/issues/86#issuecomment-115759028
-var global_1 =
+var globalThis_1 =
   // eslint-disable-next-line es/no-global-this -- safe
   check(typeof globalThis == 'object' && globalThis) ||
   check(typeof window == 'object' && window) ||
   // eslint-disable-next-line no-restricted-globals -- safe
   check(typeof self == 'object' && self) ||
+  check(typeof commonjsGlobal == 'object' && commonjsGlobal) ||
   check(typeof commonjsGlobal == 'object' && commonjsGlobal) ||
   // eslint-disable-next-line no-new-func -- fallback
   (function () { return this; })() || Function('return this')();
@@ -33,8 +34,21 @@ var fails = function (exec) {
 // Detect IE8's incomplete defineProperty implementation
 var descriptors = !fails(function () {
   // eslint-disable-next-line es/no-object-defineproperty -- required for testing
-  return Object.defineProperty({}, 1, { get: function () { return 7; } })[1] != 7;
+  return Object.defineProperty({}, 1, { get: function () { return 7; } })[1] !== 7;
 });
+
+var functionBindNative = !fails(function () {
+  // eslint-disable-next-line es/no-function-prototype-bind -- safe
+  var test = function () { /* empty */ }.bind();
+  // eslint-disable-next-line no-prototype-builtins -- safe
+  return typeof test != 'function' || test.hasOwnProperty('prototype');
+});
+
+var call = Function.prototype.call;
+// eslint-disable-next-line es/no-function-prototype-bind -- safe
+var functionCall = functionBindNative ? call.bind(call) : function () {
+  return call.apply(call, arguments);
+};
 
 var $propertyIsEnumerable = {}.propertyIsEnumerable;
 // eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
@@ -63,27 +77,48 @@ var createPropertyDescriptor = function (bitmap, value) {
   };
 };
 
-var toString = {}.toString;
+var FunctionPrototype = Function.prototype;
+var call$1 = FunctionPrototype.call;
+// eslint-disable-next-line es/no-function-prototype-bind -- safe
+var uncurryThisWithBind = functionBindNative && FunctionPrototype.bind.bind(call$1, call$1);
 
-var classofRaw = function (it) {
-  return toString.call(it).slice(8, -1);
+var functionUncurryThis = functionBindNative ? uncurryThisWithBind : function (fn) {
+  return function () {
+    return call$1.apply(fn, arguments);
+  };
 };
 
-var split = ''.split;
+var toString = functionUncurryThis({}.toString);
+var stringSlice = functionUncurryThis(''.slice);
+
+var classofRaw = function (it) {
+  return stringSlice(toString(it), 8, -1);
+};
+
+var $Object = Object;
+var split = functionUncurryThis(''.split);
 
 // fallback for non-array-like ES3 and non-enumerable old V8 strings
 var indexedObject = fails(function () {
   // throws an error in rhino, see https://github.com/mozilla/rhino/issues/346
   // eslint-disable-next-line no-prototype-builtins -- safe
-  return !Object('z').propertyIsEnumerable(0);
+  return !$Object('z').propertyIsEnumerable(0);
 }) ? function (it) {
-  return classofRaw(it) == 'String' ? split.call(it, '') : Object(it);
-} : Object;
+  return classofRaw(it) === 'String' ? split(it, '') : $Object(it);
+} : $Object;
+
+// we can't use just `it == null` since of `document.all` special case
+// https://tc39.es/ecma262/#sec-IsHTMLDDA-internal-slot-aec
+var isNullOrUndefined = function (it) {
+  return it === null || it === undefined;
+};
+
+var $TypeError = TypeError;
 
 // `RequireObjectCoercible` abstract operation
 // https://tc39.es/ecma262/#sec-requireobjectcoercible
 var requireObjectCoercible = function (it) {
-  if (it == undefined) throw TypeError("Can't call method on " + it);
+  if (isNullOrUndefined(it)) throw new $TypeError("Can't call method on " + it);
   return it;
 };
 
@@ -95,147 +130,222 @@ var toIndexedObject = function (it) {
   return indexedObject(requireObjectCoercible(it));
 };
 
-var isObject = function (it) {
-  return typeof it === 'object' ? it !== null : typeof it === 'function';
+// https://tc39.es/ecma262/#sec-IsHTMLDDA-internal-slot
+var documentAll = typeof document == 'object' && document.all;
+
+// `IsCallable` abstract operation
+// https://tc39.es/ecma262/#sec-iscallable
+// eslint-disable-next-line unicorn/no-typeof-undefined -- required for testing
+var isCallable = typeof documentAll == 'undefined' && documentAll !== undefined ? function (argument) {
+  return typeof argument == 'function' || argument === documentAll;
+} : function (argument) {
+  return typeof argument == 'function';
 };
 
-var aFunction = function (variable) {
-  return typeof variable == 'function' ? variable : undefined;
+var isObject = function (it) {
+  return typeof it == 'object' ? it !== null : isCallable(it);
+};
+
+var aFunction = function (argument) {
+  return isCallable(argument) ? argument : undefined;
 };
 
 var getBuiltIn = function (namespace, method) {
-  return arguments.length < 2 ? aFunction(global_1[namespace]) : global_1[namespace] && global_1[namespace][method];
+  return arguments.length < 2 ? aFunction(globalThis_1[namespace]) : globalThis_1[namespace] && globalThis_1[namespace][method];
 };
 
-var engineUserAgent = getBuiltIn('navigator', 'userAgent') || '';
+var objectIsPrototypeOf = functionUncurryThis({}.isPrototypeOf);
 
-var process = global_1.process;
-var Deno = global_1.Deno;
-var versions = process && process.versions || Deno && Deno.version;
+var navigator$1 = globalThis_1.navigator;
+var userAgent = navigator$1 && navigator$1.userAgent;
+
+var environmentUserAgent = userAgent ? String(userAgent) : '';
+
+var process = globalThis_1.process;
+var Deno$1 = globalThis_1.Deno;
+var versions = process && process.versions || Deno$1 && Deno$1.version;
 var v8 = versions && versions.v8;
 var match, version;
 
 if (v8) {
   match = v8.split('.');
-  version = match[0] < 4 ? 1 : match[0] + match[1];
-} else if (engineUserAgent) {
-  match = engineUserAgent.match(/Edge\/(\d+)/);
+  // in old Chrome, versions of V8 isn't V8 = Chrome / 10
+  // but their correct versions are not interesting for us
+  version = match[0] > 0 && match[0] < 4 ? 1 : +(match[0] + match[1]);
+}
+
+// BrowserFS NodeJS `process` polyfill incorrectly set `.v8` to `0.0`
+// so check `userAgent` even if `.v8` exists, but 0
+if (!version && environmentUserAgent) {
+  match = environmentUserAgent.match(/Edge\/(\d+)/);
   if (!match || match[1] >= 74) {
-    match = engineUserAgent.match(/Chrome\/(\d+)/);
-    if (match) version = match[1];
+    match = environmentUserAgent.match(/Chrome\/(\d+)/);
+    if (match) version = +match[1];
   }
 }
 
-var engineV8Version = version && +version;
+var environmentV8Version = version;
 
 /* eslint-disable es/no-symbol -- required for testing */
 
 
 
+
+var $String = globalThis_1.String;
+
 // eslint-disable-next-line es/no-object-getownpropertysymbols -- required for testing
-var nativeSymbol = !!Object.getOwnPropertySymbols && !fails(function () {
-  var symbol = Symbol();
+var symbolConstructorDetection = !!Object.getOwnPropertySymbols && !fails(function () {
+  var symbol = Symbol('symbol detection');
   // Chrome 38 Symbol has incorrect toString conversion
   // `get-own-property-symbols` polyfill symbols converted to object are not Symbol instances
-  return !String(symbol) || !(Object(symbol) instanceof Symbol) ||
+  // nb: Do not call `String` directly to avoid this being optimized out to `symbol+''` which will,
+  // of course, fail.
+  return !$String(symbol) || !(Object(symbol) instanceof Symbol) ||
     // Chrome 38-40 symbols are not inherited from DOM collections prototypes to instances
-    !Symbol.sham && engineV8Version && engineV8Version < 41;
+    !Symbol.sham && environmentV8Version && environmentV8Version < 41;
 });
 
 /* eslint-disable es/no-symbol -- required for testing */
 
 
-var useSymbolAsUid = nativeSymbol
-  && !Symbol.sham
-  && typeof Symbol.iterator == 'symbol';
+var useSymbolAsUid = symbolConstructorDetection &&
+  !Symbol.sham &&
+  typeof Symbol.iterator == 'symbol';
+
+var $Object$1 = Object;
 
 var isSymbol = useSymbolAsUid ? function (it) {
   return typeof it == 'symbol';
 } : function (it) {
   var $Symbol = getBuiltIn('Symbol');
-  return typeof $Symbol == 'function' && Object(it) instanceof $Symbol;
+  return isCallable($Symbol) && objectIsPrototypeOf($Symbol.prototype, $Object$1(it));
 };
+
+var $String$1 = String;
+
+var tryToString = function (argument) {
+  try {
+    return $String$1(argument);
+  } catch (error) {
+    return 'Object';
+  }
+};
+
+var $TypeError$1 = TypeError;
+
+// `Assert: IsCallable(argument) is true`
+var aCallable = function (argument) {
+  if (isCallable(argument)) return argument;
+  throw new $TypeError$1(tryToString(argument) + ' is not a function');
+};
+
+// `GetMethod` abstract operation
+// https://tc39.es/ecma262/#sec-getmethod
+var getMethod = function (V, P) {
+  var func = V[P];
+  return isNullOrUndefined(func) ? undefined : aCallable(func);
+};
+
+var $TypeError$2 = TypeError;
 
 // `OrdinaryToPrimitive` abstract operation
 // https://tc39.es/ecma262/#sec-ordinarytoprimitive
 var ordinaryToPrimitive = function (input, pref) {
   var fn, val;
-  if (pref === 'string' && typeof (fn = input.toString) == 'function' && !isObject(val = fn.call(input))) return val;
-  if (typeof (fn = input.valueOf) == 'function' && !isObject(val = fn.call(input))) return val;
-  if (pref !== 'string' && typeof (fn = input.toString) == 'function' && !isObject(val = fn.call(input))) return val;
-  throw TypeError("Can't convert object to primitive value");
+  if (pref === 'string' && isCallable(fn = input.toString) && !isObject(val = functionCall(fn, input))) return val;
+  if (isCallable(fn = input.valueOf) && !isObject(val = functionCall(fn, input))) return val;
+  if (pref !== 'string' && isCallable(fn = input.toString) && !isObject(val = functionCall(fn, input))) return val;
+  throw new $TypeError$2("Can't convert object to primitive value");
 };
 
-var setGlobal = function (key, value) {
+var isPure = false;
+
+// eslint-disable-next-line es/no-object-defineproperty -- safe
+var defineProperty = Object.defineProperty;
+
+var defineGlobalProperty = function (key, value) {
   try {
-    // eslint-disable-next-line es/no-object-defineproperty -- safe
-    Object.defineProperty(global_1, key, { value: value, configurable: true, writable: true });
+    defineProperty(globalThis_1, key, { value: value, configurable: true, writable: true });
   } catch (error) {
-    global_1[key] = value;
+    globalThis_1[key] = value;
   } return value;
 };
 
+var sharedStore = createCommonjsModule(function (module) {
+
+
+
+
 var SHARED = '__core-js_shared__';
-var store = global_1[SHARED] || setGlobal(SHARED, {});
+var store = module.exports = globalThis_1[SHARED] || defineGlobalProperty(SHARED, {});
 
-var sharedStore = store;
-
-var shared = createCommonjsModule(function (module) {
-(module.exports = function (key, value) {
-  return sharedStore[key] || (sharedStore[key] = value !== undefined ? value : {});
-})('versions', []).push({
-  version: '3.16.1',
+(store.versions || (store.versions = [])).push({
+  version: '3.50.0',
   mode:  'global',
-  copyright: '© 2021 Denis Pushkarev (zloirock.ru)'
+  copyright: '© 2013–2025 Denis Pushkarev (zloirock.ru), 2025–2026 CoreJS Company (core-js.io). All rights reserved.',
+  license: 'https://github.com/zloirock/core-js/blob/v3.50.0/LICENSE',
+  source: 'https://github.com/zloirock/core-js'
 });
 });
+
+// eslint-disable-next-line es/no-object-create -- safe
+var create = Object.create || Object;
+
+var shared = function (key, value) {
+  return sharedStore[key] || (sharedStore[key] = value || create(null));
+};
+
+var $Object$2 = Object;
 
 // `ToObject` abstract operation
 // https://tc39.es/ecma262/#sec-toobject
 var toObject = function (argument) {
-  return Object(requireObjectCoercible(argument));
+  return $Object$2(requireObjectCoercible(argument));
 };
 
-var hasOwnProperty = {}.hasOwnProperty;
+var hasOwnProperty = functionUncurryThis({}.hasOwnProperty);
 
-var has = Object.hasOwn || function hasOwn(it, key) {
-  return hasOwnProperty.call(toObject(it), key);
+// `HasOwnProperty` abstract operation
+// https://tc39.es/ecma262/#sec-hasownproperty
+// eslint-disable-next-line es/no-object-hasown -- safe
+var hasOwnProperty_1 = Object.hasOwn || function hasOwn(it, key) {
+  return hasOwnProperty(toObject(it), key);
 };
 
 var id = 0;
 var postfix = Math.random();
+var toString$1 = functionUncurryThis(1.1.toString);
 
 var uid = function (key) {
-  return 'Symbol(' + String(key === undefined ? '' : key) + ')_' + (++id + postfix).toString(36);
+  return 'Symbol(' + (key === undefined ? '' : key) + ')_' + toString$1(++id + postfix, 36);
 };
 
+var Symbol$1 = globalThis_1.Symbol;
 var WellKnownSymbolsStore = shared('wks');
-var Symbol$1 = global_1.Symbol;
-var createWellKnownSymbol = useSymbolAsUid ? Symbol$1 : Symbol$1 && Symbol$1.withoutSetter || uid;
+var createWellKnownSymbol = useSymbolAsUid ? Symbol$1['for'] || Symbol$1 : Symbol$1 && Symbol$1.withoutSetter || uid;
 
 var wellKnownSymbol = function (name) {
-  if (!has(WellKnownSymbolsStore, name) || !(nativeSymbol || typeof WellKnownSymbolsStore[name] == 'string')) {
-    if (nativeSymbol && has(Symbol$1, name)) {
-      WellKnownSymbolsStore[name] = Symbol$1[name];
-    } else {
-      WellKnownSymbolsStore[name] = createWellKnownSymbol('Symbol.' + name);
-    }
+  if (!hasOwnProperty_1(WellKnownSymbolsStore, name)) {
+    WellKnownSymbolsStore[name] = symbolConstructorDetection && hasOwnProperty_1(Symbol$1, name)
+      ? Symbol$1[name]
+      : createWellKnownSymbol('Symbol.' + name);
   } return WellKnownSymbolsStore[name];
 };
 
+var $TypeError$3 = TypeError;
 var TO_PRIMITIVE = wellKnownSymbol('toPrimitive');
 
 // `ToPrimitive` abstract operation
 // https://tc39.es/ecma262/#sec-toprimitive
 var toPrimitive = function (input, pref) {
   if (!isObject(input) || isSymbol(input)) return input;
-  var exoticToPrim = input[TO_PRIMITIVE];
+  var exoticToPrim = getMethod(input, TO_PRIMITIVE);
   var result;
-  if (exoticToPrim !== undefined) {
+  if (exoticToPrim) {
     if (pref === undefined) pref = 'default';
-    result = exoticToPrim.call(input, pref);
+    result = functionCall(exoticToPrim, input, pref);
     if (!isObject(result) || isSymbol(result)) return result;
-    throw TypeError("Can't convert object to primitive value");
+    throw new $TypeError$3("Can't convert object to primitive value");
   }
   if (pref === undefined) pref = 'number';
   return ordinaryToPrimitive(input, pref);
@@ -245,10 +355,10 @@ var toPrimitive = function (input, pref) {
 // https://tc39.es/ecma262/#sec-topropertykey
 var toPropertyKey = function (argument) {
   var key = toPrimitive(argument, 'string');
-  return isSymbol(key) ? key : String(key);
+  return isSymbol(key) ? key : key + '';
 };
 
-var document$1 = global_1.document;
+var document$1 = globalThis_1.document;
 // typeof document.createElement is 'object' in old IE
 var EXISTS = isObject(document$1) && isObject(document$1.createElement);
 
@@ -256,12 +366,12 @@ var documentCreateElement = function (it) {
   return EXISTS ? document$1.createElement(it) : {};
 };
 
-// Thank's IE8 for his funny defineProperty
+// Thanks to IE8 for its funny defineProperty
 var ie8DomDefine = !descriptors && !fails(function () {
-  // eslint-disable-next-line es/no-object-defineproperty -- requied for testing
+  // eslint-disable-next-line es/no-object-defineproperty -- required for testing
   return Object.defineProperty(documentCreateElement('div'), 'a', {
     get: function () { return 7; }
-  }).a != 7;
+  }).a !== 7;
 });
 
 // eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
@@ -275,32 +385,66 @@ var f$1 = descriptors ? $getOwnPropertyDescriptor : function getOwnPropertyDescr
   if (ie8DomDefine) try {
     return $getOwnPropertyDescriptor(O, P);
   } catch (error) { /* empty */ }
-  if (has(O, P)) return createPropertyDescriptor(!objectPropertyIsEnumerable.f.call(O, P), O[P]);
+  if (hasOwnProperty_1(O, P)) return createPropertyDescriptor(!functionCall(objectPropertyIsEnumerable.f, O, P), O[P]);
 };
 
 var objectGetOwnPropertyDescriptor = {
 	f: f$1
 };
 
-var anObject = function (it) {
-  if (!isObject(it)) {
-    throw TypeError(String(it) + ' is not an object');
-  } return it;
+// V8 ~ Chrome 36-
+// https://bugs.chromium.org/p/v8/issues/detail?id=3334
+var v8PrototypeDefineBug = descriptors && fails(function () {
+  // eslint-disable-next-line es/no-object-defineproperty -- required for testing
+  return Object.defineProperty(function () { /* empty */ }, 'prototype', {
+    value: 42,
+    writable: false
+  }).prototype !== 42;
+});
+
+var $String$2 = String;
+var $TypeError$4 = TypeError;
+
+// `Assert: Type(argument) is Object`
+var anObject = function (argument) {
+  if (isObject(argument)) return argument;
+  throw new $TypeError$4($String$2(argument) + ' is not an object');
 };
 
+var $TypeError$5 = TypeError;
 // eslint-disable-next-line es/no-object-defineproperty -- safe
 var $defineProperty = Object.defineProperty;
+// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+var $getOwnPropertyDescriptor$1 = Object.getOwnPropertyDescriptor;
+var ENUMERABLE = 'enumerable';
+var CONFIGURABLE = 'configurable';
+var WRITABLE = 'writable';
 
 // `Object.defineProperty` method
 // https://tc39.es/ecma262/#sec-object.defineproperty
-var f$2 = descriptors ? $defineProperty : function defineProperty(O, P, Attributes) {
+var f$2 = descriptors ? v8PrototypeDefineBug ? function defineProperty(O, P, Attributes) {
+  anObject(O);
+  P = toPropertyKey(P);
+  anObject(Attributes);
+  if (typeof O === 'function' && P === 'prototype' && 'value' in Attributes && WRITABLE in Attributes && !Attributes[WRITABLE]) {
+    var current = $getOwnPropertyDescriptor$1(O, P);
+    if (current && current[WRITABLE]) {
+      O[P] = Attributes.value;
+      Attributes = {
+        configurable: CONFIGURABLE in Attributes ? Attributes[CONFIGURABLE] : current[CONFIGURABLE],
+        enumerable: ENUMERABLE in Attributes ? Attributes[ENUMERABLE] : current[ENUMERABLE],
+        writable: false
+      };
+    }
+  } return $defineProperty(O, P, Attributes);
+} : $defineProperty : function defineProperty(O, P, Attributes) {
   anObject(O);
   P = toPropertyKey(P);
   anObject(Attributes);
   if (ie8DomDefine) try {
     return $defineProperty(O, P, Attributes);
   } catch (error) { /* empty */ }
-  if ('get' in Attributes || 'set' in Attributes) throw TypeError('Accessors not supported');
+  if ('get' in Attributes || 'set' in Attributes) throw new $TypeError$5('Accessors not supported');
   if ('value' in Attributes) O[P] = Attributes.value;
   return O;
 };
@@ -316,20 +460,35 @@ var createNonEnumerableProperty = descriptors ? function (object, key, value) {
   return object;
 };
 
-var functionToString = Function.toString;
+var FunctionPrototype$1 = Function.prototype;
+// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+var getDescriptor = descriptors && Object.getOwnPropertyDescriptor;
+
+var EXISTS$1 = hasOwnProperty_1(FunctionPrototype$1, 'name');
+// additional protection from minified / mangled / dropped function names
+var PROPER = EXISTS$1 && function something() { /* empty */ }.name === 'something';
+var CONFIGURABLE$1 = EXISTS$1 && (!descriptors || (descriptors && getDescriptor(FunctionPrototype$1, 'name').configurable));
+
+var functionName = {
+  EXISTS: EXISTS$1,
+  PROPER: PROPER,
+  CONFIGURABLE: CONFIGURABLE$1
+};
+
+var functionToString = functionUncurryThis(Function.toString);
 
 // this helper broken in `core-js@3.4.1-3.4.4`, so we can't use `shared` helper
-if (typeof sharedStore.inspectSource != 'function') {
+if (!isCallable(sharedStore.inspectSource)) {
   sharedStore.inspectSource = function (it) {
-    return functionToString.call(it);
+    return functionToString(it);
   };
 }
 
 var inspectSource = sharedStore.inspectSource;
 
-var WeakMap = global_1.WeakMap;
+var WeakMap = globalThis_1.WeakMap;
 
-var nativeWeakMap = typeof WeakMap === 'function' && /native code/.test(inspectSource(WeakMap));
+var weakMapBasicDetection = isCallable(WeakMap) && /native code/.test(String(WeakMap));
 
 var keys = shared('keys');
 
@@ -340,141 +499,206 @@ var sharedKey = function (key) {
 var hiddenKeys = {};
 
 var OBJECT_ALREADY_INITIALIZED = 'Object already initialized';
-var WeakMap$1 = global_1.WeakMap;
-var set, get, has$1;
+var TypeError$1 = globalThis_1.TypeError;
+var WeakMap$1 = globalThis_1.WeakMap;
+var set, get, has;
 
 var enforce = function (it) {
-  return has$1(it) ? get(it) : set(it, {});
+  return has(it) ? get(it) : set(it, {});
 };
 
 var getterFor = function (TYPE) {
   return function (it) {
     var state;
     if (!isObject(it) || (state = get(it)).type !== TYPE) {
-      throw TypeError('Incompatible receiver, ' + TYPE + ' required');
+      throw new TypeError$1('Incompatible receiver, ' + TYPE + ' required');
     } return state;
   };
 };
 
-if (nativeWeakMap || sharedStore.state) {
-  var store$1 = sharedStore.state || (sharedStore.state = new WeakMap$1());
-  var wmget = store$1.get;
-  var wmhas = store$1.has;
-  var wmset = store$1.set;
+if (weakMapBasicDetection || sharedStore.state) {
+  var store = sharedStore.state || (sharedStore.state = new WeakMap$1());
+  /* eslint-disable no-self-assign -- prototype methods protection */
+  store.get = store.get;
+  store.has = store.has;
+  store.set = store.set;
+  /* eslint-enable no-self-assign -- prototype methods protection */
   set = function (it, metadata) {
-    if (wmhas.call(store$1, it)) throw new TypeError(OBJECT_ALREADY_INITIALIZED);
+    if (store.has(it)) throw new TypeError$1(OBJECT_ALREADY_INITIALIZED);
     metadata.facade = it;
-    wmset.call(store$1, it, metadata);
+    store.set(it, metadata);
     return metadata;
   };
   get = function (it) {
-    return wmget.call(store$1, it) || {};
+    return store.get(it) || {};
   };
-  has$1 = function (it) {
-    return wmhas.call(store$1, it);
+  has = function (it) {
+    return store.has(it);
   };
 } else {
   var STATE = sharedKey('state');
   hiddenKeys[STATE] = true;
   set = function (it, metadata) {
-    if (has(it, STATE)) throw new TypeError(OBJECT_ALREADY_INITIALIZED);
+    if (hasOwnProperty_1(it, STATE)) throw new TypeError$1(OBJECT_ALREADY_INITIALIZED);
     metadata.facade = it;
     createNonEnumerableProperty(it, STATE, metadata);
     return metadata;
   };
   get = function (it) {
-    return has(it, STATE) ? it[STATE] : {};
+    return hasOwnProperty_1(it, STATE) ? it[STATE] : {};
   };
-  has$1 = function (it) {
-    return has(it, STATE);
+  has = function (it) {
+    return hasOwnProperty_1(it, STATE);
   };
 }
 
 var internalState = {
   set: set,
   get: get,
-  has: has$1,
+  has: has,
   enforce: enforce,
   getterFor: getterFor
 };
 
-var redefine = createCommonjsModule(function (module) {
-var getInternalState = internalState.get;
+var makeBuiltIn_1 = createCommonjsModule(function (module) {
+
+
+
+
+
+var CONFIGURABLE_FUNCTION_NAME = functionName.CONFIGURABLE;
+
+
+
 var enforceInternalState = internalState.enforce;
+var getInternalState = internalState.get;
+var $String = String;
+// eslint-disable-next-line es/no-object-defineproperty -- safe
+var defineProperty = Object.defineProperty;
+var stringSlice = functionUncurryThis(''.slice);
+var replace = functionUncurryThis(''.replace);
+var join = functionUncurryThis([].join);
+
+var CONFIGURABLE_LENGTH = descriptors && !fails(function () {
+  return defineProperty(function () { /* empty */ }, 'length', { value: 8 }).length !== 8;
+});
+
 var TEMPLATE = String(String).split('String');
 
-(module.exports = function (O, key, value, options) {
-  var unsafe = options ? !!options.unsafe : false;
-  var simple = options ? !!options.enumerable : false;
-  var noTargetGet = options ? !!options.noTargetGet : false;
-  var state;
-  if (typeof value == 'function') {
-    if (typeof key == 'string' && !has(value, 'name')) {
-      createNonEnumerableProperty(value, 'name', key);
-    }
-    state = enforceInternalState(value);
-    if (!state.source) {
-      state.source = TEMPLATE.join(typeof key == 'string' ? key : '');
-    }
+var makeBuiltIn = module.exports = function (value, name, options) {
+  if (stringSlice($String(name), 0, 7) === 'Symbol(') {
+    name = '[' + replace($String(name), /^Symbol\(([^)]*)\).*$/, '$1') + ']';
   }
-  if (O === global_1) {
-    if (simple) O[key] = value;
-    else setGlobal(key, value);
-    return;
-  } else if (!unsafe) {
-    delete O[key];
-  } else if (!noTargetGet && O[key]) {
-    simple = true;
+  if (options && options.getter) name = 'get ' + name;
+  if (options && options.setter) name = 'set ' + name;
+  if (!hasOwnProperty_1(value, 'name') || (CONFIGURABLE_FUNCTION_NAME && value.name !== name)) {
+    if (descriptors) defineProperty(value, 'name', { value: name, configurable: true });
+    else value.name = name;
   }
-  if (simple) O[key] = value;
-  else createNonEnumerableProperty(O, key, value);
+  if (CONFIGURABLE_LENGTH && options && hasOwnProperty_1(options, 'arity') && value.length !== options.arity) {
+    defineProperty(value, 'length', { value: options.arity });
+  }
+  try {
+    if (options && hasOwnProperty_1(options, 'constructor') && options.constructor) {
+      if (descriptors) defineProperty(value, 'prototype', { writable: false });
+    // in V8 ~ Chrome 53, prototypes of some methods, like `Array.prototype.values`, are non-writable
+    } else if (value.prototype) value.prototype = undefined;
+  } catch (error) { /* empty */ }
+  var state = enforceInternalState(value);
+  if (!hasOwnProperty_1(state, 'source')) {
+    state.source = join(TEMPLATE, typeof name == 'string' ? name : '');
+  } return value;
+};
+
 // add fake Function#toString for correct work wrapped methods / constructors with methods like LoDash isNative
-})(Function.prototype, 'toString', function toString() {
-  return typeof this == 'function' && getInternalState(this).source || inspectSource(this);
+// eslint-disable-next-line no-extend-native -- required
+Function.prototype.toString = makeBuiltIn(function toString() {
+  return isCallable(this) && getInternalState(this).source || inspectSource(this);
+}, 'toString');
 });
-});
+
+var defineBuiltIn = function (O, key, value, options) {
+  if (!options) options = {};
+  var simple = options.enumerable;
+  var name = options.name !== undefined ? options.name : key;
+  if (isCallable(value)) makeBuiltIn_1(value, name, options);
+  if (options.global) {
+    if (simple) O[key] = value;
+    else defineGlobalProperty(key, value);
+  } else {
+    try {
+      if (!options.unsafe) delete O[key];
+      else if (O[key]) simple = true;
+    } catch (error) { /* empty */ }
+    if (simple) O[key] = value;
+    else objectDefineProperty.f(O, key, {
+      value: value,
+      enumerable: false,
+      configurable: !options.nonConfigurable,
+      writable: !options.nonWritable
+    });
+  } return O;
+};
 
 var ceil = Math.ceil;
 var floor = Math.floor;
 
-// `ToInteger` abstract operation
-// https://tc39.es/ecma262/#sec-tointeger
-var toInteger = function (argument) {
-  return isNaN(argument = +argument) ? 0 : (argument > 0 ? floor : ceil)(argument);
+// `Math.trunc` method
+// https://tc39.es/ecma262/#sec-math.trunc
+// eslint-disable-next-line es/no-math-trunc -- safe
+var mathTrunc = Math.trunc || function trunc(x) {
+  var n = +x;
+  return (n > 0 ? floor : ceil)(n);
 };
 
-var min = Math.min;
-
-// `ToLength` abstract operation
-// https://tc39.es/ecma262/#sec-tolength
-var toLength = function (argument) {
-  return argument > 0 ? min(toInteger(argument), 0x1FFFFFFFFFFFFF) : 0; // 2 ** 53 - 1 == 9007199254740991
+// `ToIntegerOrInfinity` abstract operation
+// https://tc39.es/ecma262/#sec-tointegerorinfinity
+var toIntegerOrInfinity = function (argument) {
+  var number = +argument;
+  // eslint-disable-next-line no-self-compare -- NaN check
+  return number !== number || number === 0 ? 0 : mathTrunc(number);
 };
 
 var max = Math.max;
-var min$1 = Math.min;
+var min = Math.min;
 
 // Helper for a popular repeating case of the spec:
 // Let integer be ? ToInteger(index).
 // If integer < 0, let result be max((length + integer), 0); else let result be min(integer, length).
 var toAbsoluteIndex = function (index, length) {
-  var integer = toInteger(index);
-  return integer < 0 ? max(integer + length, 0) : min$1(integer, length);
+  var integer = toIntegerOrInfinity(index);
+  return integer < 0 ? max(integer + length, 0) : min(integer, length);
+};
+
+var min$1 = Math.min;
+
+// `ToLength` abstract operation
+// https://tc39.es/ecma262/#sec-tolength
+var toLength = function (argument) {
+  var len = toIntegerOrInfinity(argument);
+  return len > 0 ? min$1(len, 0x1FFFFFFFFFFFFF) : 0; // 2 ** 53 - 1 == 9007199254740991
+};
+
+// `LengthOfArrayLike` abstract operation
+// https://tc39.es/ecma262/#sec-lengthofarraylike
+var lengthOfArrayLike = function (obj) {
+  return toLength(obj.length);
 };
 
 // `Array.prototype.{ indexOf, includes }` methods implementation
 var createMethod = function (IS_INCLUDES) {
   return function ($this, el, fromIndex) {
     var O = toIndexedObject($this);
-    var length = toLength(O.length);
+    var length = lengthOfArrayLike(O);
+    if (length === 0) return !IS_INCLUDES && -1;
     var index = toAbsoluteIndex(fromIndex, length);
     var value;
     // Array#includes uses SameValueZero equality algorithm
     // eslint-disable-next-line no-self-compare -- NaN check
-    if (IS_INCLUDES && el != el) while (length > index) {
+    if (IS_INCLUDES && el !== el) while (length > index) {
       value = O[index++];
       // eslint-disable-next-line no-self-compare -- NaN check
-      if (value != value) return true;
+      if (value !== value) return true;
     // Array#indexOf ignores holes, Array#includes - not
     } else for (;length > index; index++) {
       if ((IS_INCLUDES || index in O) && O[index] === el) return IS_INCLUDES || index || 0;
@@ -494,15 +718,17 @@ var arrayIncludes = {
 var indexOf = arrayIncludes.indexOf;
 
 
+var push = functionUncurryThis([].push);
+
 var objectKeysInternal = function (object, names) {
   var O = toIndexedObject(object);
   var i = 0;
   var result = [];
   var key;
-  for (key in O) !has(hiddenKeys, key) && has(O, key) && result.push(key);
+  for (key in O) !hasOwnProperty_1(hiddenKeys, key) && hasOwnProperty_1(O, key) && push(result, key);
   // Don't enum bug & hidden keys
-  while (names.length > i) if (has(O, key = names[i++])) {
-    ~indexOf(result, key) || result.push(key);
+  while (names.length > i) if (hasOwnProperty_1(O, key = names[i++])) {
+    ~indexOf(result, key) || push(result, key);
   }
   return result;
 };
@@ -538,20 +764,24 @@ var objectGetOwnPropertySymbols = {
 	f: f$4
 };
 
+var concat = functionUncurryThis([].concat);
+
 // all object keys, includes non-enumerable and symbols
 var ownKeys = getBuiltIn('Reflect', 'ownKeys') || function ownKeys(it) {
   var keys = objectGetOwnPropertyNames.f(anObject(it));
   var getOwnPropertySymbols = objectGetOwnPropertySymbols.f;
-  return getOwnPropertySymbols ? keys.concat(getOwnPropertySymbols(it)) : keys;
+  return getOwnPropertySymbols ? concat(keys, getOwnPropertySymbols(it)) : keys;
 };
 
-var copyConstructorProperties = function (target, source) {
+var copyConstructorProperties = function (target, source, exceptions) {
   var keys = ownKeys(source);
   var defineProperty = objectDefineProperty.f;
   var getOwnPropertyDescriptor = objectGetOwnPropertyDescriptor.f;
   for (var i = 0; i < keys.length; i++) {
     var key = keys[i];
-    if (!has(target, key)) defineProperty(target, key, getOwnPropertyDescriptor(source, key));
+    if (!hasOwnProperty_1(target, key) && !(exceptions && hasOwnProperty_1(exceptions, key))) {
+      defineProperty(target, key, getOwnPropertyDescriptor(source, key));
+    }
   }
 };
 
@@ -559,9 +789,9 @@ var replacement = /#|\.prototype\./;
 
 var isForced = function (feature, detection) {
   var value = data[normalize(feature)];
-  return value == POLYFILL ? true
-    : value == NATIVE ? false
-    : typeof detection == 'function' ? fails(detection)
+  return value === POLYFILL ? true
+    : value === NATIVE ? false
+    : isCallable(detection) ? fails(detection)
     : !!detection;
 };
 
@@ -583,18 +813,19 @@ var getOwnPropertyDescriptor$1 = objectGetOwnPropertyDescriptor.f;
 
 
 /*
-  options.target      - name of the target object
-  options.global      - target is the global object
-  options.stat        - export as static methods of target
-  options.proto       - export as prototype methods of target
-  options.real        - real prototype method for the `pure` version
-  options.forced      - export even if the native feature is available
-  options.bind        - bind methods to the target, required for the `pure` version
-  options.wrap        - wrap constructors to preventing global pollution, required for the `pure` version
-  options.unsafe      - use the simple assignment of property instead of delete + defineProperty
-  options.sham        - add a flag to not completely full polyfills
-  options.enumerable  - export as enumerable property
-  options.noTargetGet - prevent calling a getter on target
+  options.target         - name of the target object
+  options.global         - target is the global object
+  options.stat           - export as static methods of target
+  options.proto          - export as prototype methods of target
+  options.real           - real prototype method for the `pure` version
+  options.forced         - export even if the native feature is available
+  options.bind           - bind methods to the target, required for the `pure` version
+  options.wrap           - wrap constructors to preventing global pollution, required for the `pure` version
+  options.unsafe         - use the simple assignment of property instead of delete + defineProperty
+  options.sham           - add a flag to not completely full polyfills
+  options.enumerable     - export as enumerable property
+  options.dontCallGetSet - prevent calling a getter on target
+  options.name           - the .name of the function if it does not match the key
 */
 var _export = function (options, source) {
   var TARGET = options.target;
@@ -602,47 +833,155 @@ var _export = function (options, source) {
   var STATIC = options.stat;
   var FORCED, target, key, targetProperty, sourceProperty, descriptor;
   if (GLOBAL) {
-    target = global_1;
+    target = globalThis_1;
   } else if (STATIC) {
-    target = global_1[TARGET] || setGlobal(TARGET, {});
+    target = globalThis_1[TARGET] || defineGlobalProperty(TARGET, {});
   } else {
-    target = (global_1[TARGET] || {}).prototype;
+    target = globalThis_1[TARGET] && globalThis_1[TARGET].prototype;
   }
   if (target) for (key in source) {
     sourceProperty = source[key];
-    if (options.noTargetGet) {
+    if (options.dontCallGetSet) {
       descriptor = getOwnPropertyDescriptor$1(target, key);
       targetProperty = descriptor && descriptor.value;
     } else targetProperty = target[key];
     FORCED = isForced_1(GLOBAL ? key : TARGET + (STATIC ? '.' : '#') + key, options.forced);
     // contained in target
     if (!FORCED && targetProperty !== undefined) {
-      if (typeof sourceProperty === typeof targetProperty) continue;
+      if (typeof sourceProperty == typeof targetProperty) continue;
       copyConstructorProperties(sourceProperty, targetProperty);
     }
     // add a flag to not completely full polyfills
     if (options.sham || (targetProperty && targetProperty.sham)) {
       createNonEnumerableProperty(sourceProperty, 'sham', true);
     }
-    // extend global
-    redefine(target, key, sourceProperty, options);
+    defineBuiltIn(target, key, sourceProperty, options);
   }
 };
 
 // `IsArray` abstract operation
 // https://tc39.es/ecma262/#sec-isarray
 // eslint-disable-next-line es/no-array-isarray -- safe
-var isArray = Array.isArray || function isArray(arg) {
-  return classofRaw(arg) == 'Array';
+var isArray = Array.isArray || function isArray(argument) {
+  return classofRaw(argument) === 'Array';
+};
+
+var $TypeError$6 = TypeError;
+var MAX_SAFE_INTEGER = 0x1FFFFFFFFFFFFF; // 2 ** 53 - 1 == 9007199254740991
+
+var doesNotExceedSafeInteger = function (it) {
+  if (it > MAX_SAFE_INTEGER) throw new $TypeError$6('Maximum allowed index exceeded');
+  return it;
 };
 
 var createProperty = function (object, key, value) {
-  var propertyKey = toPropertyKey(key);
-  if (propertyKey in object) objectDefineProperty.f(object, propertyKey, createPropertyDescriptor(0, value));
-  else object[propertyKey] = value;
+  if (descriptors) objectDefineProperty.f(object, key, createPropertyDescriptor(0, value));
+  else object[key] = value;
 };
 
+var $TypeError$7 = TypeError;
+// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+var getOwnPropertyDescriptor$2 = Object.getOwnPropertyDescriptor;
+
+// Safari < 13 does not throw an error in this case
+var SILENT_ON_NON_WRITABLE_LENGTH_SET = descriptors && !function () {
+  // makes no sense without proper strict mode support
+  if (this !== undefined) return true;
+  try {
+    // eslint-disable-next-line es/no-object-defineproperty -- safe
+    Object.defineProperty([], 'length', { writable: false }).length = 1;
+  } catch (error) {
+    return error instanceof TypeError;
+  }
+}();
+
+var arraySetLength = SILENT_ON_NON_WRITABLE_LENGTH_SET ? function (O, length) {
+  if (isArray(O) && !getOwnPropertyDescriptor$2(O, 'length').writable) {
+    throw new $TypeError$7('Cannot set read only .length');
+  } return O.length = length;
+} : function (O, length) {
+  return O.length = length;
+};
+
+var TO_STRING_TAG = wellKnownSymbol('toStringTag');
+var test = {};
+// eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
+test[TO_STRING_TAG] = 'z';
+
+var toStringTagSupport = String(test) === '[object z]';
+
+var TO_STRING_TAG$1 = wellKnownSymbol('toStringTag');
+var $Object$3 = Object;
+
+// ES3 wrong here
+var CORRECT_ARGUMENTS = classofRaw(function () { return arguments; }()) === 'Arguments';
+
+// fallback for IE11 Script Access Denied error
+var tryGet = function (it, key) {
+  try {
+    return it[key];
+  } catch (error) { /* empty */ }
+};
+
+// getting tag from ES6+ `Object.prototype.toString`
+var classof = toStringTagSupport ? classofRaw : function (it) {
+  var O, tag, result;
+  return it === undefined ? 'Undefined' : it === null ? 'Null'
+    // @@toStringTag case
+    : typeof (tag = tryGet(O = $Object$3(it), TO_STRING_TAG$1)) == 'string' ? tag
+    // builtinTag case
+    : CORRECT_ARGUMENTS ? classofRaw(O)
+    // ES3 arguments fallback
+    : (result = classofRaw(O)) === 'Object' && isCallable(O.callee) ? 'Arguments' : result;
+};
+
+var noop = function () { /* empty */ };
+var construct = getBuiltIn('Reflect', 'construct');
+var constructorRegExp = /^\s*(?:class|function)\b/;
+var exec = functionUncurryThis(constructorRegExp.exec);
+var INCORRECT_TO_STRING = !constructorRegExp.test(noop);
+
+var isConstructorModern = function isConstructor(argument) {
+  if (!isCallable(argument)) return false;
+  try {
+    construct(noop, [], argument);
+    return true;
+  } catch (error) {
+    return false;
+  }
+};
+
+var isConstructorLegacy = function isConstructor(argument) {
+  if (!isCallable(argument)) return false;
+  switch (classof(argument)) {
+    case 'AsyncFunction':
+    case 'GeneratorFunction':
+    case 'AsyncGeneratorFunction': return false;
+  }
+  try {
+    // we can't check .prototype since constructors produced by .bind haven't it
+    // `Function#toString` throws on some built-it function in some legacy engines
+    // (for example, `DOMQuad` and similar in FF41-)
+    return INCORRECT_TO_STRING || !!exec(constructorRegExp, inspectSource(argument));
+  } catch (error) {
+    return true;
+  }
+};
+
+isConstructorLegacy.sham = true;
+
+// `IsConstructor` abstract operation
+// https://tc39.es/ecma262/#sec-isconstructor
+var isConstructor = !construct || fails(function () {
+  var called;
+  return isConstructorModern(isConstructorModern.call)
+    || !isConstructorModern(Object)
+    || !isConstructorModern(function () { called = true; })
+    || called;
+}) ? isConstructorLegacy : isConstructorModern;
+
 var SPECIES = wellKnownSymbol('species');
+var $Array = Array;
 
 // a part of `ArraySpeciesCreate` abstract operation
 // https://tc39.es/ecma262/#sec-arrayspeciescreate
@@ -651,12 +990,12 @@ var arraySpeciesConstructor = function (originalArray) {
   if (isArray(originalArray)) {
     C = originalArray.constructor;
     // cross-realm fallback
-    if (typeof C == 'function' && (C === Array || isArray(C.prototype))) C = undefined;
+    if (isConstructor(C) && (C === $Array || isArray(C.prototype))) C = undefined;
     else if (isObject(C)) {
       C = C[SPECIES];
       if (C === null) C = undefined;
     }
-  } return C === undefined ? Array : C;
+  } return C === undefined ? $Array : C;
 };
 
 // `ArraySpeciesCreate` abstract operation
@@ -671,7 +1010,7 @@ var arrayMethodHasSpeciesSupport = function (METHOD_NAME) {
   // We can't use this feature detection in V8 since it causes
   // deoptimization and serious performance degradation
   // https://github.com/zloirock/core-js/issues/677
-  return engineV8Version >= 51 || !fails(function () {
+  return environmentV8Version >= 51 || !fails(function () {
     var array = [];
     var constructor = array.constructor = {};
     constructor[SPECIES$1] = function () {
@@ -682,19 +1021,15 @@ var arrayMethodHasSpeciesSupport = function (METHOD_NAME) {
 };
 
 var IS_CONCAT_SPREADABLE = wellKnownSymbol('isConcatSpreadable');
-var MAX_SAFE_INTEGER = 0x1FFFFFFFFFFFFF;
-var MAXIMUM_ALLOWED_INDEX_EXCEEDED = 'Maximum allowed index exceeded';
 
 // We can't use this feature detection in V8 since it causes
 // deoptimization and serious performance degradation
 // https://github.com/zloirock/core-js/issues/679
-var IS_CONCAT_SPREADABLE_SUPPORT = engineV8Version >= 51 || !fails(function () {
+var IS_CONCAT_SPREADABLE_SUPPORT = environmentV8Version >= 51 || !fails(function () {
   var array = [];
   array[IS_CONCAT_SPREADABLE] = false;
   return array.concat()[0] !== array;
 });
-
-var SPECIES_SUPPORT = arrayMethodHasSpeciesSupport('concat');
 
 var isConcatSpreadable = function (O) {
   if (!isObject(O)) return false;
@@ -702,12 +1037,12 @@ var isConcatSpreadable = function (O) {
   return spreadable !== undefined ? !!spreadable : isArray(O);
 };
 
-var FORCED = !IS_CONCAT_SPREADABLE_SUPPORT || !SPECIES_SUPPORT;
+var FORCED = !IS_CONCAT_SPREADABLE_SUPPORT || !arrayMethodHasSpeciesSupport('concat');
 
 // `Array.prototype.concat` method
 // https://tc39.es/ecma262/#sec-array.prototype.concat
 // with adding support of @@isConcatSpreadable and @@species
-_export({ target: 'Array', proto: true, forced: FORCED }, {
+_export({ target: 'Array', proto: true, arity: 1, forced: FORCED }, {
   // eslint-disable-next-line no-unused-vars -- required for `.length`
   concat: function concat(arg) {
     var O = toObject(this);
@@ -717,83 +1052,25 @@ _export({ target: 'Array', proto: true, forced: FORCED }, {
     for (i = -1, length = arguments.length; i < length; i++) {
       E = i === -1 ? O : arguments[i];
       if (isConcatSpreadable(E)) {
-        len = toLength(E.length);
-        if (n + len > MAX_SAFE_INTEGER) throw TypeError(MAXIMUM_ALLOWED_INDEX_EXCEEDED);
+        len = lengthOfArrayLike(E);
+        doesNotExceedSafeInteger(n + len);
         for (k = 0; k < len; k++, n++) if (k in E) createProperty(A, n, E[k]);
       } else {
-        if (n >= MAX_SAFE_INTEGER) throw TypeError(MAXIMUM_ALLOWED_INDEX_EXCEEDED);
+        doesNotExceedSafeInteger(n + 1);
         createProperty(A, n++, E);
       }
     }
-    A.length = n;
+    arraySetLength(A, n);
     return A;
   }
 });
 
-var HAS_SPECIES_SUPPORT = arrayMethodHasSpeciesSupport('slice');
-
-var SPECIES$2 = wellKnownSymbol('species');
-var nativeSlice = [].slice;
-var max$1 = Math.max;
-
-// `Array.prototype.slice` method
-// https://tc39.es/ecma262/#sec-array.prototype.slice
-// fallback for not array-like ES3 strings and DOM objects
-_export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT }, {
-  slice: function slice(start, end) {
-    var O = toIndexedObject(this);
-    var length = toLength(O.length);
-    var k = toAbsoluteIndex(start, length);
-    var fin = toAbsoluteIndex(end === undefined ? length : end, length);
-    // inline `ArraySpeciesCreate` for usage native `Array#slice` where it's possible
-    var Constructor, result, n;
-    if (isArray(O)) {
-      Constructor = O.constructor;
-      // cross-realm fallback
-      if (typeof Constructor == 'function' && (Constructor === Array || isArray(Constructor.prototype))) {
-        Constructor = undefined;
-      } else if (isObject(Constructor)) {
-        Constructor = Constructor[SPECIES$2];
-        if (Constructor === null) Constructor = undefined;
-      }
-      if (Constructor === Array || Constructor === undefined) {
-        return nativeSlice.call(O, k, fin);
-      }
-    }
-    result = new (Constructor === undefined ? Array : Constructor)(max$1(fin - k, 0));
-    for (n = 0; k < fin; k++, n++) if (k in O) createProperty(result, n, O[k]);
-    result.length = n;
-    return result;
-  }
-});
-
-var defineProperty = objectDefineProperty.f;
-
-var FunctionPrototype = Function.prototype;
-var FunctionPrototypeToString = FunctionPrototype.toString;
-var nameRE = /^\s*function ([^ (]*)/;
-var NAME = 'name';
-
-// Function instances `.name` property
-// https://tc39.es/ecma262/#sec-function-instances-name
-if (descriptors && !(NAME in FunctionPrototype)) {
-  defineProperty(FunctionPrototype, NAME, {
-    configurable: true,
-    get: function () {
-      try {
-        return FunctionPrototypeToString.call(this).match(nameRE)[1];
-      } catch (error) {
-        return '';
-      }
-    }
-  });
-}
-
 // `Array.prototype.fill` method implementation
 // https://tc39.es/ecma262/#sec-array.prototype.fill
-var arrayFill = function fill(value /* , start = 0, end = @length */) {
+// eslint-disable-next-line es/no-array-prototype-fill -- fallback included
+var arrayFill = [].fill || function fill(value /* , start = 0, end = @length */) {
   var O = toObject(this);
-  var length = toLength(O.length);
+  var length = lengthOfArrayLike(O);
   var argumentsLength = arguments.length;
   var index = toAbsoluteIndex(argumentsLength > 1 ? arguments[1] : undefined, length);
   var end = argumentsLength > 2 ? arguments[2] : undefined;
@@ -812,14 +1089,19 @@ var objectKeys = Object.keys || function keys(O) {
 // `Object.defineProperties` method
 // https://tc39.es/ecma262/#sec-object.defineproperties
 // eslint-disable-next-line es/no-object-defineproperties -- safe
-var objectDefineProperties = descriptors ? Object.defineProperties : function defineProperties(O, Properties) {
+var f$5 = descriptors && !v8PrototypeDefineBug ? Object.defineProperties : function defineProperties(O, Properties) {
   anObject(O);
+  var props = toIndexedObject(Properties);
   var keys = objectKeys(Properties);
   var length = keys.length;
   var index = 0;
   var key;
-  while (length > index) objectDefineProperty.f(O, key = keys[index++], Properties[key]);
+  while (length > index) objectDefineProperty.f(O, key = keys[index++], props[key]);
   return O;
+};
+
+var objectDefineProperties = {
+	f: f$5
 };
 
 var html = getBuiltIn('document', 'documentElement');
@@ -850,7 +1132,8 @@ var NullProtoObjectViaActiveX = function (activeXDocument) {
   activeXDocument.write(scriptTag(''));
   activeXDocument.close();
   var temp = activeXDocument.parentWindow.Object;
-  activeXDocument = null; // avoid memory leak
+  // eslint-disable-next-line no-useless-assignment -- avoid memory leak
+  activeXDocument = null;
   return temp;
 };
 
@@ -860,17 +1143,15 @@ var NullProtoObjectViaIFrame = function () {
   var iframe = documentCreateElement('iframe');
   var JS = 'java' + SCRIPT + ':';
   var iframeDocument;
-  if (iframe.style) {
-    iframe.style.display = 'none';
-    html.appendChild(iframe);
-    // https://github.com/zloirock/core-js/issues/475
-    iframe.src = String(JS);
-    iframeDocument = iframe.contentWindow.document;
-    iframeDocument.open();
-    iframeDocument.write(scriptTag('document.F=Object'));
-    iframeDocument.close();
-    return iframeDocument.F;
-  }
+  iframe.style.display = 'none';
+  html.appendChild(iframe);
+  // https://github.com/zloirock/core-js/issues/475
+  iframe.src = String(JS);
+  iframeDocument = iframe.contentWindow.document;
+  iframeDocument.open();
+  iframeDocument.write(scriptTag('document.F=Object'));
+  iframeDocument.close();
+  return iframeDocument.F;
 };
 
 // Check for document.domain and active x support
@@ -883,10 +1164,11 @@ var NullProtoObject = function () {
   try {
     activeXDocument = new ActiveXObject('htmlfile');
   } catch (error) { /* ignore */ }
-  NullProtoObject = document.domain && activeXDocument ?
-    NullProtoObjectViaActiveX(activeXDocument) : // old IE
-    NullProtoObjectViaIFrame() ||
-    NullProtoObjectViaActiveX(activeXDocument); // WSH
+  NullProtoObject = typeof document != 'undefined'
+    ? document.domain && activeXDocument
+      ? NullProtoObjectViaActiveX(activeXDocument) // old IE
+      : NullProtoObjectViaIFrame()
+    : NullProtoObjectViaActiveX(activeXDocument); // WSH
   var length = enumBugKeys.length;
   while (length--) delete NullProtoObject[PROTOTYPE][enumBugKeys[length]];
   return NullProtoObject();
@@ -896,6 +1178,7 @@ hiddenKeys[IE_PROTO] = true;
 
 // `Object.create` method
 // https://tc39.es/ecma262/#sec-object.create
+// eslint-disable-next-line es/no-object-create -- safe
 var objectCreate = Object.create || function create(O, Properties) {
   var result;
   if (O !== null) {
@@ -905,16 +1188,18 @@ var objectCreate = Object.create || function create(O, Properties) {
     // add "__proto__" for Object.getPrototypeOf polyfill
     result[IE_PROTO] = O;
   } else result = NullProtoObject();
-  return Properties === undefined ? result : objectDefineProperties(result, Properties);
+  return Properties === undefined ? result : objectDefineProperties.f(result, Properties);
 };
+
+var defineProperty$1 = objectDefineProperty.f;
 
 var UNSCOPABLES = wellKnownSymbol('unscopables');
 var ArrayPrototype = Array.prototype;
 
 // Array.prototype[@@unscopables]
 // https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
-if (ArrayPrototype[UNSCOPABLES] == undefined) {
-  objectDefineProperty.f(ArrayPrototype, UNSCOPABLES, {
+if (ArrayPrototype[UNSCOPABLES] === undefined) {
+  defineProperty$1(ArrayPrototype, UNSCOPABLES, {
     configurable: true,
     value: objectCreate(null)
   });
@@ -934,13 +1219,269 @@ _export({ target: 'Array', proto: true }, {
 // https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
 addToUnscopables('fill');
 
-var aPossiblePrototype = function (it) {
-  if (!isObject(it) && it !== null) {
-    throw TypeError("Can't set " + String(it) + ' as a prototype');
-  } return it;
+var functionUncurryThisClause = function (fn) {
+  // Nashorn bug:
+  //   https://github.com/zloirock/core-js/issues/1128
+  //   https://github.com/zloirock/core-js/issues/1130
+  if (classofRaw(fn) === 'Function') return functionUncurryThis(fn);
+};
+
+var bind = functionUncurryThisClause(functionUncurryThisClause.bind);
+
+// optional / simple context binding
+var functionBindContext = function (fn, that) {
+  aCallable(fn);
+  return that === undefined ? fn : functionBindNative ? bind(fn, that) : function (/* ...args */) {
+    return fn.apply(that, arguments);
+  };
+};
+
+// `Array.prototype.{ forEach, map, filter, some, every, find, findIndex, filterReject }` methods implementation
+var createMethod$1 = function (TYPE) {
+  var IS_MAP = TYPE === 1;
+  var IS_FILTER = TYPE === 2;
+  var IS_SOME = TYPE === 3;
+  var IS_EVERY = TYPE === 4;
+  var IS_FIND_INDEX = TYPE === 6;
+  var IS_FILTER_REJECT = TYPE === 7;
+  var NO_HOLES = TYPE === 5 || IS_FIND_INDEX;
+  return function ($this, callbackfn, that) {
+    var O = toObject($this);
+    var self = indexedObject(O);
+    var length = lengthOfArrayLike(self);
+    var boundFunction = functionBindContext(callbackfn, that);
+    var index = 0;
+    var resIndex = 0;
+    var target = IS_MAP ? arraySpeciesCreate($this, length) : IS_FILTER || IS_FILTER_REJECT ? arraySpeciesCreate($this, 0) : undefined;
+    var value, result;
+    for (;length > index; index++) if (NO_HOLES || index in self) {
+      value = self[index];
+      result = boundFunction(value, index, O);
+      if (TYPE) {
+        if (IS_MAP) createProperty(target, index, result);    // map
+        else if (result) switch (TYPE) {
+          case 3: return true;                                // some
+          case 5: return value;                               // find
+          case 6: return index;                               // findIndex
+          case 2: createProperty(target, resIndex++, value);  // filter
+        } else switch (TYPE) {
+          case 4: return false;                               // every
+          case 7: createProperty(target, resIndex++, value);  // filterReject
+        }
+      }
+    }
+    return IS_FIND_INDEX ? -1 : IS_SOME || IS_EVERY ? IS_EVERY : target;
+  };
+};
+
+var arrayIteration = {
+  // `Array.prototype.forEach` method
+  // https://tc39.es/ecma262/#sec-array.prototype.foreach
+  forEach: createMethod$1(0),
+  // `Array.prototype.map` method
+  // https://tc39.es/ecma262/#sec-array.prototype.map
+  map: createMethod$1(1),
+  // `Array.prototype.filter` method
+  // https://tc39.es/ecma262/#sec-array.prototype.filter
+  filter: createMethod$1(2),
+  // `Array.prototype.some` method
+  // https://tc39.es/ecma262/#sec-array.prototype.some
+  some: createMethod$1(3),
+  // `Array.prototype.every` method
+  // https://tc39.es/ecma262/#sec-array.prototype.every
+  every: createMethod$1(4),
+  // `Array.prototype.find` method
+  // https://tc39.es/ecma262/#sec-array.prototype.find
+  find: createMethod$1(5),
+  // `Array.prototype.findIndex` method
+  // https://tc39.es/ecma262/#sec-array.prototype.findIndex
+  findIndex: createMethod$1(6),
+  // `Array.prototype.filterReject` method
+  // https://github.com/tc39/proposal-array-filtering
+  filterReject: createMethod$1(7)
+};
+
+var $filter = arrayIteration.filter;
+
+
+var HAS_SPECIES_SUPPORT = arrayMethodHasSpeciesSupport('filter');
+
+// `Array.prototype.filter` method
+// https://tc39.es/ecma262/#sec-array.prototype.filter
+// with adding support of @@species
+_export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT }, {
+  filter: function filter(callbackfn /* , thisArg */) {
+    return $filter(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
+  }
+});
+
+var $find = arrayIteration.find;
+
+
+var FIND = 'find';
+var SKIPS_HOLES = true;
+
+// Shouldn't skip holes
+// eslint-disable-next-line es/no-array-prototype-find -- testing
+if (FIND in []) Array(1)[FIND](function () { SKIPS_HOLES = false; });
+
+// `Array.prototype.find` method
+// https://tc39.es/ecma262/#sec-array.prototype.find
+_export({ target: 'Array', proto: true, forced: SKIPS_HOLES }, {
+  find: function find(callbackfn /* , that = undefined */) {
+    return $find(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
+  }
+});
+
+// https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
+addToUnscopables(FIND);
+
+var arrayMethodIsStrict = function (METHOD_NAME, argument) {
+  var method = [][METHOD_NAME];
+  return !!method && fails(function () {
+    // eslint-disable-next-line no-useless-call -- required for testing
+    method.call(null, argument || function () { return 1; }, 1);
+  });
+};
+
+/* eslint-disable es/no-array-prototype-indexof -- required for testing */
+
+
+var $indexOf = arrayIncludes.indexOf;
+
+
+var nativeIndexOf = functionUncurryThisClause([].indexOf);
+
+var NEGATIVE_ZERO = !!nativeIndexOf && 1 / nativeIndexOf([1], 1, -0) < 0;
+var FORCED$1 = NEGATIVE_ZERO || !arrayMethodIsStrict('indexOf');
+
+// `Array.prototype.indexOf` method
+// https://tc39.es/ecma262/#sec-array.prototype.indexof
+_export({ target: 'Array', proto: true, forced: FORCED$1 }, {
+  indexOf: function indexOf(searchElement /* , fromIndex = 0 */) {
+    var fromIndex = arguments.length > 1 ? arguments[1] : undefined;
+    return NEGATIVE_ZERO
+      // convert -0 to +0
+      ? nativeIndexOf(this, searchElement, fromIndex) || 0
+      : $indexOf(this, searchElement, fromIndex);
+  }
+});
+
+var iterators = Object.create ? Object.create(null) : {};
+
+var correctPrototypeGetter = !fails(function () {
+  function F() { /* empty */ }
+  F.prototype.constructor = null;
+  // eslint-disable-next-line es/no-object-getprototypeof -- required for testing
+  return Object.getPrototypeOf(new F()) !== F.prototype;
+});
+
+var IE_PROTO$1 = sharedKey('IE_PROTO');
+var $Object$4 = Object;
+var ObjectPrototype = $Object$4.prototype;
+
+// `Object.getPrototypeOf` method
+// https://tc39.es/ecma262/#sec-object.getprototypeof
+// eslint-disable-next-line es/no-object-getprototypeof -- safe
+var objectGetPrototypeOf = correctPrototypeGetter ? $Object$4.getPrototypeOf : function (O) {
+  var object = toObject(O);
+  if (hasOwnProperty_1(object, IE_PROTO$1)) return object[IE_PROTO$1];
+  var constructor = object.constructor;
+  if (isCallable(constructor) && object instanceof constructor) {
+    return constructor.prototype;
+  } return object instanceof $Object$4 ? ObjectPrototype : null;
+};
+
+var ITERATOR = wellKnownSymbol('iterator');
+var BUGGY_SAFARI_ITERATORS = false;
+
+// `%IteratorPrototype%` object
+// https://tc39.es/ecma262/#sec-%iteratorprototype%-object
+var IteratorPrototype, PrototypeOfArrayIteratorPrototype, arrayIterator;
+
+/* eslint-disable es/no-array-prototype-keys -- safe */
+if ([].keys) {
+  arrayIterator = [].keys();
+  // Safari 8 has buggy iterators w/o `next`
+  if (!('next' in arrayIterator)) BUGGY_SAFARI_ITERATORS = true;
+  else {
+    PrototypeOfArrayIteratorPrototype = objectGetPrototypeOf(objectGetPrototypeOf(arrayIterator));
+    if (PrototypeOfArrayIteratorPrototype !== Object.prototype) IteratorPrototype = PrototypeOfArrayIteratorPrototype;
+  }
+}
+
+var NEW_ITERATOR_PROTOTYPE = !isObject(IteratorPrototype) || fails(function () {
+  var test = {};
+  // FF44- legacy iterators case
+  return IteratorPrototype[ITERATOR].call(test) !== test;
+});
+
+if (NEW_ITERATOR_PROTOTYPE) IteratorPrototype = {};
+
+// `%IteratorPrototype%[@@iterator]()` method
+// https://tc39.es/ecma262/#sec-%iteratorprototype%-@@iterator
+if (!isCallable(IteratorPrototype[ITERATOR])) {
+  defineBuiltIn(IteratorPrototype, ITERATOR, function () {
+    return this;
+  });
+}
+
+var iteratorsCore = {
+  IteratorPrototype: IteratorPrototype,
+  BUGGY_SAFARI_ITERATORS: BUGGY_SAFARI_ITERATORS
+};
+
+var defineProperty$2 = objectDefineProperty.f;
+
+
+
+var TO_STRING_TAG$2 = wellKnownSymbol('toStringTag');
+
+var setToStringTag = function (target, TAG, STATIC) {
+  if (target && !STATIC) target = target.prototype;
+  if (target && !hasOwnProperty_1(target, TO_STRING_TAG$2)) {
+    defineProperty$2(target, TO_STRING_TAG$2, { configurable: true, value: TAG });
+  }
+};
+
+var IteratorPrototype$1 = iteratorsCore.IteratorPrototype;
+
+
+
+
+
+var returnThis = function () { return this; };
+
+var iteratorCreateConstructor = function (IteratorConstructor, NAME, next, ENUMERABLE_NEXT) {
+  var TO_STRING_TAG = NAME + ' Iterator';
+  IteratorConstructor.prototype = objectCreate(IteratorPrototype$1, { next: createPropertyDescriptor(+!ENUMERABLE_NEXT, next) });
+  setToStringTag(IteratorConstructor, TO_STRING_TAG, false);
+  iterators[TO_STRING_TAG] = returnThis;
+  return IteratorConstructor;
+};
+
+var functionUncurryThisAccessor = function (object, key, method) {
+  try {
+    // eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+    return functionUncurryThis(aCallable(Object.getOwnPropertyDescriptor(object, key)[method]));
+  } catch (error) { /* empty */ }
+};
+
+var isPossiblePrototype = function (argument) {
+  return isObject(argument) || argument === null;
+};
+
+var $String$3 = String;
+var $TypeError$8 = TypeError;
+
+var aPossiblePrototype = function (argument) {
+  if (isPossiblePrototype(argument)) return argument;
+  throw new $TypeError$8("Can't set " + $String$3(argument) + ' as a prototype');
 };
 
 /* eslint-disable no-proto -- safe */
+
+
 
 
 
@@ -953,236 +1494,226 @@ var objectSetPrototypeOf = Object.setPrototypeOf || ('__proto__' in {} ? functio
   var test = {};
   var setter;
   try {
-    // eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
-    setter = Object.getOwnPropertyDescriptor(Object.prototype, '__proto__').set;
-    setter.call(test, []);
+    setter = functionUncurryThisAccessor(Object.prototype, '__proto__', 'set');
+    setter(test, []);
     CORRECT_SETTER = test instanceof Array;
   } catch (error) { /* empty */ }
   return function setPrototypeOf(O, proto) {
-    anObject(O);
+    requireObjectCoercible(O);
     aPossiblePrototype(proto);
-    if (CORRECT_SETTER) setter.call(O, proto);
+    if (!isObject(O)) return O;
+    if (CORRECT_SETTER) setter(O, proto);
     else O.__proto__ = proto;
     return O;
   };
 }() : undefined);
 
-// makes subclassing work correct for wrapped built-ins
-var inheritIfRequired = function ($this, dummy, Wrapper) {
-  var NewTarget, NewTargetPrototype;
-  if (
-    // it can work only with native `setPrototypeOf`
-    objectSetPrototypeOf &&
-    // we haven't completely correct pre-ES6 way for getting `new.target`, so use this
-    typeof (NewTarget = dummy.constructor) == 'function' &&
-    NewTarget !== Wrapper &&
-    isObject(NewTargetPrototype = NewTarget.prototype) &&
-    NewTargetPrototype !== Wrapper.prototype
-  ) objectSetPrototypeOf($this, NewTargetPrototype);
-  return $this;
-};
+var PROPER_FUNCTION_NAME = functionName.PROPER;
+var CONFIGURABLE_FUNCTION_NAME = functionName.CONFIGURABLE;
+var IteratorPrototype$2 = iteratorsCore.IteratorPrototype;
+var BUGGY_SAFARI_ITERATORS$1 = iteratorsCore.BUGGY_SAFARI_ITERATORS;
+var ITERATOR$1 = wellKnownSymbol('iterator');
+var KEYS = 'keys';
+var VALUES = 'values';
+var ENTRIES = 'entries';
 
-var toString_1 = function (argument) {
-  if (isSymbol(argument)) throw TypeError('Cannot convert a Symbol value to a string');
-  return String(argument);
-};
+var returnThis$1 = function () { return this; };
 
-// a string of all valid unicode whitespaces
-var whitespaces = '\u0009\u000A\u000B\u000C\u000D\u0020\u00A0\u1680\u2000\u2001\u2002' +
-  '\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000\u2028\u2029\uFEFF';
+var iteratorDefine = function (Iterable, NAME, IteratorConstructor, next, DEFAULT, IS_SET, FORCED) {
+  iteratorCreateConstructor(IteratorConstructor, NAME, next);
 
-var whitespace = '[' + whitespaces + ']';
-var ltrim = RegExp('^' + whitespace + whitespace + '*');
-var rtrim = RegExp(whitespace + whitespace + '*$');
+  var getIterationMethod = function (KIND) {
+    if (KIND === DEFAULT && defaultIterator) return defaultIterator;
+    if (!BUGGY_SAFARI_ITERATORS$1 && KIND && KIND in IterablePrototype) return IterablePrototype[KIND];
 
-// `String.prototype.{ trim, trimStart, trimEnd, trimLeft, trimRight }` methods implementation
-var createMethod$1 = function (TYPE) {
-  return function ($this) {
-    var string = toString_1(requireObjectCoercible($this));
-    if (TYPE & 1) string = string.replace(ltrim, '');
-    if (TYPE & 2) string = string.replace(rtrim, '');
-    return string;
-  };
-};
-
-var stringTrim = {
-  // `String.prototype.{ trimLeft, trimStart }` methods
-  // https://tc39.es/ecma262/#sec-string.prototype.trimstart
-  start: createMethod$1(1),
-  // `String.prototype.{ trimRight, trimEnd }` methods
-  // https://tc39.es/ecma262/#sec-string.prototype.trimend
-  end: createMethod$1(2),
-  // `String.prototype.trim` method
-  // https://tc39.es/ecma262/#sec-string.prototype.trim
-  trim: createMethod$1(3)
-};
-
-var getOwnPropertyNames = objectGetOwnPropertyNames.f;
-var getOwnPropertyDescriptor$2 = objectGetOwnPropertyDescriptor.f;
-var defineProperty$1 = objectDefineProperty.f;
-var trim = stringTrim.trim;
-
-var NUMBER = 'Number';
-var NativeNumber = global_1[NUMBER];
-var NumberPrototype = NativeNumber.prototype;
-
-// Opera ~12 has broken Object#toString
-var BROKEN_CLASSOF = classofRaw(objectCreate(NumberPrototype)) == NUMBER;
-
-// `ToNumber` abstract operation
-// https://tc39.es/ecma262/#sec-tonumber
-var toNumber = function (argument) {
-  if (isSymbol(argument)) throw TypeError('Cannot convert a Symbol value to a number');
-  var it = toPrimitive(argument, 'number');
-  var first, third, radix, maxCode, digits, length, index, code;
-  if (typeof it == 'string' && it.length > 2) {
-    it = trim(it);
-    first = it.charCodeAt(0);
-    if (first === 43 || first === 45) {
-      third = it.charCodeAt(2);
-      if (third === 88 || third === 120) return NaN; // Number('+0x1') should be NaN, old V8 fix
-    } else if (first === 48) {
-      switch (it.charCodeAt(1)) {
-        case 66: case 98: radix = 2; maxCode = 49; break; // fast equal of /^0b[01]+$/i
-        case 79: case 111: radix = 8; maxCode = 55; break; // fast equal of /^0o[0-7]+$/i
-        default: return +it;
-      }
-      digits = it.slice(2);
-      length = digits.length;
-      for (index = 0; index < length; index++) {
-        code = digits.charCodeAt(index);
-        // parseInt parses a string to a first unavailable symbol
-        // but ToNumber should return NaN if a string contains unavailable symbols
-        if (code < 48 || code > maxCode) return NaN;
-      } return parseInt(digits, radix);
+    switch (KIND) {
+      case KEYS: return function keys() { return new IteratorConstructor(this, KIND); };
+      case VALUES: return function values() { return new IteratorConstructor(this, KIND); };
+      case ENTRIES: return function entries() { return new IteratorConstructor(this, KIND); };
     }
-  } return +it;
-};
 
-// `Number` constructor
-// https://tc39.es/ecma262/#sec-number-constructor
-if (isForced_1(NUMBER, !NativeNumber(' 0o1') || !NativeNumber('0b1') || NativeNumber('+0x1'))) {
-  var NumberWrapper = function Number(value) {
-    var it = arguments.length < 1 ? 0 : value;
-    var dummy = this;
-    return dummy instanceof NumberWrapper
-      // check on 1..constructor(foo) case
-      && (BROKEN_CLASSOF ? fails(function () { NumberPrototype.valueOf.call(dummy); }) : classofRaw(dummy) != NUMBER)
-        ? inheritIfRequired(new NativeNumber(toNumber(it)), dummy, NumberWrapper) : toNumber(it);
+    return function () { return new IteratorConstructor(this); };
   };
-  for (var keys$1 = descriptors ? getOwnPropertyNames(NativeNumber) : (
-    // ES3:
-    'MAX_VALUE,MIN_VALUE,NaN,NEGATIVE_INFINITY,POSITIVE_INFINITY,' +
-    // ES2015 (in case, if modules with ES2015 Number statics required before):
-    'EPSILON,isFinite,isInteger,isNaN,isSafeInteger,MAX_SAFE_INTEGER,' +
-    'MIN_SAFE_INTEGER,parseFloat,parseInt,isInteger,' +
-    // ESNext
-    'fromString,range'
-  ).split(','), j = 0, key; keys$1.length > j; j++) {
-    if (has(NativeNumber, key = keys$1[j]) && !has(NumberWrapper, key)) {
-      defineProperty$1(NumberWrapper, key, getOwnPropertyDescriptor$2(NativeNumber, key));
-    }
-  }
-  NumberWrapper.prototype = NumberPrototype;
-  NumberPrototype.constructor = NumberWrapper;
-  redefine(global_1, NUMBER, NumberWrapper);
-}
 
-var aFunction$1 = function (it) {
-  if (typeof it != 'function') {
-    throw TypeError(String(it) + ' is not a function');
-  } return it;
-};
+  var TO_STRING_TAG = NAME + ' Iterator';
+  var INCORRECT_VALUES_NAME = false;
+  var IterablePrototype = Iterable.prototype;
+  var nativeIterator = IterablePrototype[ITERATOR$1]
+    || IterablePrototype['@@iterator']
+    || DEFAULT && IterablePrototype[DEFAULT];
+  var defaultIterator = !BUGGY_SAFARI_ITERATORS$1 && nativeIterator || getIterationMethod(DEFAULT);
+  var anyNativeIterator = NAME === 'Array' ? IterablePrototype.entries || nativeIterator : nativeIterator;
+  var CurrentIteratorPrototype, methods, KEY;
 
-// optional / simple context binding
-var functionBindContext = function (fn, that, length) {
-  aFunction$1(fn);
-  if (that === undefined) return fn;
-  switch (length) {
-    case 0: return function () {
-      return fn.call(that);
-    };
-    case 1: return function (a) {
-      return fn.call(that, a);
-    };
-    case 2: return function (a, b) {
-      return fn.call(that, a, b);
-    };
-    case 3: return function (a, b, c) {
-      return fn.call(that, a, b, c);
-    };
-  }
-  return function (/* ...args */) {
-    return fn.apply(that, arguments);
-  };
-};
-
-var push = [].push;
-
-// `Array.prototype.{ forEach, map, filter, some, every, find, findIndex, filterReject }` methods implementation
-var createMethod$2 = function (TYPE) {
-  var IS_MAP = TYPE == 1;
-  var IS_FILTER = TYPE == 2;
-  var IS_SOME = TYPE == 3;
-  var IS_EVERY = TYPE == 4;
-  var IS_FIND_INDEX = TYPE == 6;
-  var IS_FILTER_REJECT = TYPE == 7;
-  var NO_HOLES = TYPE == 5 || IS_FIND_INDEX;
-  return function ($this, callbackfn, that, specificCreate) {
-    var O = toObject($this);
-    var self = indexedObject(O);
-    var boundFunction = functionBindContext(callbackfn, that, 3);
-    var length = toLength(self.length);
-    var index = 0;
-    var create = specificCreate || arraySpeciesCreate;
-    var target = IS_MAP ? create($this, length) : IS_FILTER || IS_FILTER_REJECT ? create($this, 0) : undefined;
-    var value, result;
-    for (;length > index; index++) if (NO_HOLES || index in self) {
-      value = self[index];
-      result = boundFunction(value, index, O);
-      if (TYPE) {
-        if (IS_MAP) target[index] = result; // map
-        else if (result) switch (TYPE) {
-          case 3: return true;              // some
-          case 5: return value;             // find
-          case 6: return index;             // findIndex
-          case 2: push.call(target, value); // filter
-        } else switch (TYPE) {
-          case 4: return false;             // every
-          case 7: push.call(target, value); // filterReject
+  // fix native
+  if (anyNativeIterator) {
+    CurrentIteratorPrototype = objectGetPrototypeOf(anyNativeIterator.call(new Iterable()));
+    if (CurrentIteratorPrototype !== Object.prototype && CurrentIteratorPrototype.next) {
+      if ( objectGetPrototypeOf(CurrentIteratorPrototype) !== IteratorPrototype$2) {
+        if (objectSetPrototypeOf) {
+          objectSetPrototypeOf(CurrentIteratorPrototype, IteratorPrototype$2);
+        } else if (!isCallable(CurrentIteratorPrototype[ITERATOR$1])) {
+          defineBuiltIn(CurrentIteratorPrototype, ITERATOR$1, returnThis$1);
         }
       }
+      // Set @@toStringTag to native iterators
+      setToStringTag(CurrentIteratorPrototype, TO_STRING_TAG, true);
     }
-    return IS_FIND_INDEX ? -1 : IS_SOME || IS_EVERY ? IS_EVERY : target;
-  };
+  }
+
+  // fix Array.prototype.{ values, @@iterator }.name in V8 / FF
+  if (PROPER_FUNCTION_NAME && DEFAULT === VALUES && nativeIterator && nativeIterator.name !== VALUES) {
+    if ( CONFIGURABLE_FUNCTION_NAME) {
+      createNonEnumerableProperty(IterablePrototype, 'name', VALUES);
+    } else {
+      INCORRECT_VALUES_NAME = true;
+      defaultIterator = function values() { return functionCall(nativeIterator, this); };
+    }
+  }
+
+  // export additional methods
+  if (DEFAULT) {
+    methods = {
+      values: getIterationMethod(VALUES),
+      keys: IS_SET ? defaultIterator : getIterationMethod(KEYS),
+      entries: getIterationMethod(ENTRIES)
+    };
+    if (FORCED) for (KEY in methods) {
+      if (BUGGY_SAFARI_ITERATORS$1 || INCORRECT_VALUES_NAME || !(KEY in IterablePrototype)) {
+        defineBuiltIn(IterablePrototype, KEY, methods[KEY]);
+      }
+    } else _export({ target: NAME, proto: true, forced: BUGGY_SAFARI_ITERATORS$1 || INCORRECT_VALUES_NAME }, methods);
+  }
+
+  // define iterator
+  if ( IterablePrototype[ITERATOR$1] !== defaultIterator) {
+    defineBuiltIn(IterablePrototype, ITERATOR$1, defaultIterator, { name: DEFAULT });
+  }
+  iterators[NAME] = defaultIterator;
+
+  return methods;
 };
 
-var arrayIteration = {
-  // `Array.prototype.forEach` method
-  // https://tc39.es/ecma262/#sec-array.prototype.foreach
-  forEach: createMethod$2(0),
-  // `Array.prototype.map` method
-  // https://tc39.es/ecma262/#sec-array.prototype.map
-  map: createMethod$2(1),
-  // `Array.prototype.filter` method
-  // https://tc39.es/ecma262/#sec-array.prototype.filter
-  filter: createMethod$2(2),
-  // `Array.prototype.some` method
-  // https://tc39.es/ecma262/#sec-array.prototype.some
-  some: createMethod$2(3),
-  // `Array.prototype.every` method
-  // https://tc39.es/ecma262/#sec-array.prototype.every
-  every: createMethod$2(4),
-  // `Array.prototype.find` method
-  // https://tc39.es/ecma262/#sec-array.prototype.find
-  find: createMethod$2(5),
-  // `Array.prototype.findIndex` method
-  // https://tc39.es/ecma262/#sec-array.prototype.findIndex
-  findIndex: createMethod$2(6),
-  // `Array.prototype.filterReject` method
-  // https://github.com/tc39/proposal-array-filtering
-  filterReject: createMethod$2(7)
+// `CreateIterResultObject` abstract operation
+// https://tc39.es/ecma262/#sec-createiterresultobject
+var createIterResultObject = function (value, done) {
+  return { value: value, done: done };
 };
+
+var defineProperty$3 = objectDefineProperty.f;
+
+
+
+
+
+var ARRAY_ITERATOR = 'Array Iterator';
+var setInternalState = internalState.set;
+var getInternalState = internalState.getterFor(ARRAY_ITERATOR);
+
+// `Array.prototype.entries` method
+// https://tc39.es/ecma262/#sec-array.prototype.entries
+// `Array.prototype.keys` method
+// https://tc39.es/ecma262/#sec-array.prototype.keys
+// `Array.prototype.values` method
+// https://tc39.es/ecma262/#sec-array.prototype.values
+// `Array.prototype[@@iterator]` method
+// https://tc39.es/ecma262/#sec-array.prototype-@@iterator
+// `CreateArrayIterator` internal method
+// https://tc39.es/ecma262/#sec-createarrayiterator
+var es_array_iterator = iteratorDefine(Array, 'Array', function (iterated, kind) {
+  setInternalState(this, {
+    type: ARRAY_ITERATOR,
+    target: toIndexedObject(iterated), // target
+    index: 0,                          // next index
+    kind: kind                         // kind
+  });
+// `%ArrayIteratorPrototype%.next` method
+// https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
+}, function () {
+  var state = getInternalState(this);
+  var target = state.target;
+  var index = state.index++;
+  if (!target || index >= target.length) {
+    state.target = null;
+    return createIterResultObject(undefined, true);
+  }
+  switch (state.kind) {
+    case 'keys': return createIterResultObject(index, false);
+    case 'values': return createIterResultObject(target[index], false);
+  } return createIterResultObject([index, target[index]], false);
+}, 'values');
+
+// argumentsList[@@iterator] is %ArrayProto_values%
+// https://tc39.es/ecma262/#sec-createunmappedargumentsobject
+// https://tc39.es/ecma262/#sec-createmappedargumentsobject
+var values = iterators.Arguments = iterators.Array;
+
+// https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
+addToUnscopables('keys');
+addToUnscopables('values');
+addToUnscopables('entries');
+
+// V8 ~ Chrome 45- bug
+if ( descriptors && values.name !== 'values') try {
+  defineProperty$3(values, 'name', { value: 'values' });
+} catch (error) { /* empty */ }
+
+var nativeJoin = functionUncurryThis([].join);
+
+var ES3_STRINGS = indexedObject !== Object;
+var FORCED$2 = ES3_STRINGS || !arrayMethodIsStrict('join', ',');
+
+// `Array.prototype.join` method
+// https://tc39.es/ecma262/#sec-array.prototype.join
+_export({ target: 'Array', proto: true, forced: FORCED$2 }, {
+  join: function join(separator) {
+    return nativeJoin(toIndexedObject(this), separator === undefined ? ',' : separator);
+  }
+});
+
+var FunctionPrototype$2 = Function.prototype;
+var apply = FunctionPrototype$2.apply;
+var call$2 = FunctionPrototype$2.call;
+
+// eslint-disable-next-line es/no-function-prototype-bind, es/no-reflect -- safe
+var functionApply = typeof Reflect == 'object' && Reflect.apply || (functionBindNative ? call$2.bind(apply) : function () {
+  return call$2.apply(apply, arguments);
+});
+
+/* eslint-disable es/no-array-prototype-lastindexof -- safe */
+
+
+
+
+
+
+var min$2 = Math.min;
+var $lastIndexOf = [].lastIndexOf;
+var NEGATIVE_ZERO$1 = !!$lastIndexOf && 1 / [1].lastIndexOf(1, -0) < 0;
+var STRICT_METHOD = arrayMethodIsStrict('lastIndexOf');
+var FORCED$3 = NEGATIVE_ZERO$1 || !STRICT_METHOD;
+
+// `Array.prototype.lastIndexOf` method implementation
+// https://tc39.es/ecma262/#sec-array.prototype.lastindexof
+var arrayLastIndexOf = FORCED$3 ? function lastIndexOf(searchElement /* , fromIndex = @[*-1] */) {
+  // convert -0 to +0
+  if (NEGATIVE_ZERO$1) return functionApply($lastIndexOf, this, arguments) || 0;
+  var O = toIndexedObject(this);
+  var length = lengthOfArrayLike(O);
+  if (length === 0) return -1;
+  var index = length - 1;
+  if (arguments.length > 1) index = min$2(index, toIntegerOrInfinity(arguments[1]));
+  if (index < 0) index = length + index;
+  for (;index >= 0; index--) if (index in O && O[index] === searchElement) return index || 0;
+  return -1;
+} : $lastIndexOf;
+
+// `Array.prototype.lastIndexOf` method
+// https://tc39.es/ecma262/#sec-array.prototype.lastindexof
+// eslint-disable-next-line es/no-array-prototype-lastindexof -- required for testing
+_export({ target: 'Array', proto: true, forced: arrayLastIndexOf !== [].lastIndexOf }, {
+  lastIndexOf: arrayLastIndexOf
+});
 
 var $map = arrayIteration.map;
 
@@ -1198,103 +1729,212 @@ _export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT$1 }, {
   }
 });
 
-var arrayMethodIsStrict = function (METHOD_NAME, argument) {
-  var method = [][METHOD_NAME];
-  return !!method && fails(function () {
-    // eslint-disable-next-line no-useless-call,no-throw-literal -- required for testing
-    method.call(null, argument || function () { throw 1; }, 1);
-  });
+var $TypeError$9 = TypeError;
+
+var REDUCE_EMPTY = 'Reduce of empty array with no initial value';
+
+// `Array.prototype.{ reduce, reduceRight }` methods implementation
+var createMethod$2 = function (IS_RIGHT) {
+  return function (that, callbackfn, argumentsLength, memo) {
+    var O = toObject(that);
+    var self = indexedObject(O);
+    var length = lengthOfArrayLike(O);
+    aCallable(callbackfn);
+    if (length === 0 && argumentsLength < 2) throw new $TypeError$9(REDUCE_EMPTY);
+    var index = IS_RIGHT ? length - 1 : 0;
+    var i = IS_RIGHT ? -1 : 1;
+    if (argumentsLength < 2) while (true) {
+      if (index in self) {
+        memo = self[index];
+        index += i;
+        break;
+      }
+      index += i;
+      if (IS_RIGHT ? index < 0 : length <= index) {
+        throw new $TypeError$9(REDUCE_EMPTY);
+      }
+    }
+    for (;IS_RIGHT ? index >= 0 : length > index; index += i) if (index in self) {
+      memo = callbackfn(memo, self[index], index, O);
+    }
+    return memo;
+  };
 };
 
-var nativeJoin = [].join;
+var arrayReduce = {
+  // `Array.prototype.reduce` method
+  // https://tc39.es/ecma262/#sec-array.prototype.reduce
+  left: createMethod$2(false),
+  // `Array.prototype.reduceRight` method
+  // https://tc39.es/ecma262/#sec-array.prototype.reduceright
+  right: createMethod$2(true)
+};
 
-var ES3_STRINGS = indexedObject != Object;
-var STRICT_METHOD = arrayMethodIsStrict('join', ',');
+/* global Bun, Deno -- detection */
 
-// `Array.prototype.join` method
-// https://tc39.es/ecma262/#sec-array.prototype.join
-_export({ target: 'Array', proto: true, forced: ES3_STRINGS || !STRICT_METHOD }, {
-  join: function join(separator) {
-    return nativeJoin.call(toIndexedObject(this), separator === undefined ? ',' : separator);
+
+
+
+var userAgentStartsWith = function (string) {
+  return environmentUserAgent.slice(0, string.length) === string;
+};
+
+var environment = (function () {
+  if (userAgentStartsWith('Bun/')) return 'BUN';
+  if (userAgentStartsWith('Cloudflare-Workers')) return 'CLOUDFLARE';
+  if (userAgentStartsWith('Deno/')) return 'DENO';
+  if (userAgentStartsWith('Node.js/')) return 'NODE';
+  if (globalThis_1.Bun && typeof Bun.version == 'string') return 'BUN';
+  if (globalThis_1.Deno && typeof Deno.version == 'object') return 'DENO';
+  if (classofRaw(globalThis_1.process) === 'process') return 'NODE';
+  if (globalThis_1.window && globalThis_1.document) return 'BROWSER';
+  return 'REST';
+})();
+
+var environmentIsNode = environment === 'NODE';
+
+var $reduce = arrayReduce.left;
+
+
+
+
+// Chrome 80-82 has a critical bug
+// https://bugs.chromium.org/p/chromium/issues/detail?id=1049982
+var CHROME_BUG = !environmentIsNode && environmentV8Version > 79 && environmentV8Version < 83;
+var FORCED$4 = CHROME_BUG || !arrayMethodIsStrict('reduce');
+
+// `Array.prototype.reduce` method
+// https://tc39.es/ecma262/#sec-array.prototype.reduce
+_export({ target: 'Array', proto: true, forced: FORCED$4 }, {
+  reduce: function reduce(callbackfn /* , initialValue */) {
+    var length = arguments.length;
+    return $reduce(this, callbackfn, length, length > 1 ? arguments[1] : undefined);
   }
 });
 
-// TODO: use something more complex like timsort?
+var arraySlice = functionUncurryThis([].slice);
+
+var HAS_SPECIES_SUPPORT$2 = arrayMethodHasSpeciesSupport('slice');
+
+var SPECIES$2 = wellKnownSymbol('species');
+var $Array$1 = Array;
+var max$1 = Math.max;
+
+// `Array.prototype.slice` method
+// https://tc39.es/ecma262/#sec-array.prototype.slice
+// fallback for not array-like ES3 strings and DOM objects
+_export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT$2 }, {
+  slice: function slice(start, end) {
+    var O = toIndexedObject(this);
+    var length = lengthOfArrayLike(O);
+    var k = toAbsoluteIndex(start, length);
+    var fin = toAbsoluteIndex(end === undefined ? length : end, length);
+    // inline `ArraySpeciesCreate` for usage native `Array#slice` where it's possible
+    var Constructor, result, n;
+    if (isArray(O)) {
+      Constructor = O.constructor;
+      // cross-realm fallback
+      if (isConstructor(Constructor) && (Constructor === $Array$1 || isArray(Constructor.prototype))) {
+        Constructor = undefined;
+      } else if (isObject(Constructor)) {
+        Constructor = Constructor[SPECIES$2];
+        if (Constructor === null) Constructor = undefined;
+      }
+      if (Constructor === $Array$1 || Constructor === undefined) {
+        return arraySlice(O, k, fin);
+      }
+    }
+    result = new (Constructor === undefined ? $Array$1 : Constructor)(max$1(fin - k, 0));
+    for (n = 0; k < fin; k++, n++) if (k in O) createProperty(result, n, O[k]);
+    arraySetLength(result, n);
+    return result;
+  }
+});
+
+var $TypeError$a = TypeError;
+
+var deletePropertyOrThrow = function (O, P) {
+  if (!delete O[P]) throw new $TypeError$a('Cannot delete property ' + tryToString(P) + ' of ' + tryToString(O));
+};
+
+var $String$4 = String;
+
+var toString_1 = function (argument) {
+  if (classof(argument) === 'Symbol') throw new TypeError('Cannot convert a Symbol value to a string');
+  return $String$4(argument);
+};
+
 var floor$1 = Math.floor;
 
-var mergeSort = function (array, comparefn) {
+var sort = function (array, comparefn) {
   var length = array.length;
-  var middle = floor$1(length / 2);
-  return length < 8 ? insertionSort(array, comparefn) : merge(
-    mergeSort(array.slice(0, middle), comparefn),
-    mergeSort(array.slice(middle), comparefn),
-    comparefn
-  );
-};
 
-var insertionSort = function (array, comparefn) {
-  var length = array.length;
-  var i = 1;
-  var element, j;
+  if (length < 8) {
+    // insertion sort
+    var i = 1;
+    var element, j;
 
-  while (i < length) {
-    j = i;
-    element = array[i];
-    while (j && comparefn(array[j - 1], element) > 0) {
-      array[j] = array[--j];
+    while (i < length) {
+      j = i;
+      element = array[i];
+      while (j && comparefn(array[j - 1], element) > 0) {
+        array[j] = array[--j];
+      }
+      if (j !== i++) array[j] = element;
     }
-    if (j !== i++) array[j] = element;
-  } return array;
-};
+  } else {
+    // merge sort
+    var middle = floor$1(length / 2);
+    var left = sort(arraySlice(array, 0, middle), comparefn);
+    var right = sort(arraySlice(array, middle), comparefn);
+    var llength = left.length;
+    var rlength = right.length;
+    var lindex = 0;
+    var rindex = 0;
 
-var merge = function (left, right, comparefn) {
-  var llength = left.length;
-  var rlength = right.length;
-  var lindex = 0;
-  var rindex = 0;
-  var result = [];
-
-  while (lindex < llength || rindex < rlength) {
-    if (lindex < llength && rindex < rlength) {
-      result.push(comparefn(left[lindex], right[rindex]) <= 0 ? left[lindex++] : right[rindex++]);
-    } else {
-      result.push(lindex < llength ? left[lindex++] : right[rindex++]);
+    while (lindex < llength || rindex < rlength) {
+      array[lindex + rindex] = (lindex < llength && rindex < rlength)
+        ? comparefn(left[lindex], right[rindex]) <= 0 ? left[lindex++] : right[rindex++]
+        : lindex < llength ? left[lindex++] : right[rindex++];
     }
-  } return result;
+  }
+
+  return array;
 };
 
-var arraySort = mergeSort;
+var arraySort = sort;
 
-var firefox = engineUserAgent.match(/firefox\/(\d+)/i);
+var firefox = environmentUserAgent.match(/firefox\/(\d+)/i);
 
-var engineFfVersion = !!firefox && +firefox[1];
+var environmentFfVersion = !!firefox && +firefox[1];
 
-var engineIsIeOrEdge = /MSIE|Trident/.test(engineUserAgent);
+var environmentIsIeOrEdge = /MSIE|Trident/.test(environmentUserAgent);
 
-var webkit = engineUserAgent.match(/AppleWebKit\/(\d+)\./);
+var webkit = environmentUserAgent.match(/AppleWebKit\/(\d+)\./);
 
-var engineWebkitVersion = !!webkit && +webkit[1];
+var environmentWebkitVersion = !!webkit && +webkit[1];
 
-var test = [];
-var nativeSort = test.sort;
+var test$1 = [];
+var nativeSort = functionUncurryThis(test$1.sort);
+var push$1 = functionUncurryThis(test$1.push);
 
 // IE8-
 var FAILS_ON_UNDEFINED = fails(function () {
-  test.sort(undefined);
+  test$1.sort(undefined);
 });
 // V8 bug
 var FAILS_ON_NULL = fails(function () {
-  test.sort(null);
+  test$1.sort(null);
 });
 // Old WebKit
 var STRICT_METHOD$1 = arrayMethodIsStrict('sort');
 
 var STABLE_SORT = !fails(function () {
   // feature detection can be too slow, so check engines versions
-  if (engineV8Version) return engineV8Version < 70;
-  if (engineFfVersion && engineFfVersion > 3) return;
-  if (engineIsIeOrEdge) return true;
-  if (engineWebkitVersion) return engineWebkitVersion < 603;
+  if (environmentV8Version) return environmentV8Version < 70;
+  if (environmentFfVersion && environmentFfVersion > 3) return;
+  if (environmentIsIeOrEdge) return true;
+  if (environmentWebkitVersion) return environmentWebkitVersion < 603;
 
   var result = '';
   var code, chr, value, index;
@@ -1310,231 +1950,1341 @@ var STABLE_SORT = !fails(function () {
     }
 
     for (index = 0; index < 47; index++) {
-      test.push({ k: chr + index, v: value });
+      test$1.push({ k: chr + index, v: value });
     }
   }
 
-  test.sort(function (a, b) { return b.v - a.v; });
+  test$1.sort(function (a, b) { return b.v - a.v; });
 
-  for (index = 0; index < test.length; index++) {
-    chr = test[index].k.charAt(0);
+  for (index = 0; index < test$1.length; index++) {
+    chr = test$1[index].k.charAt(0);
     if (result.charAt(result.length - 1) !== chr) result += chr;
   }
 
   return result !== 'DGBEFHACIJK';
 });
 
-var FORCED$1 = FAILS_ON_UNDEFINED || !FAILS_ON_NULL || !STRICT_METHOD$1 || !STABLE_SORT;
+var FORCED$5 = FAILS_ON_UNDEFINED || !FAILS_ON_NULL || !STRICT_METHOD$1 || !STABLE_SORT;
 
 var getSortCompare = function (comparefn) {
   return function (x, y) {
     if (y === undefined) return -1;
     if (x === undefined) return 1;
     if (comparefn !== undefined) return +comparefn(x, y) || 0;
-    return toString_1(x) > toString_1(y) ? 1 : -1;
+    var xString = toString_1(x);
+    var yString = toString_1(y);
+    return xString === yString ? 0 : xString > yString ? 1 : -1;
   };
 };
 
 // `Array.prototype.sort` method
 // https://tc39.es/ecma262/#sec-array.prototype.sort
-_export({ target: 'Array', proto: true, forced: FORCED$1 }, {
+_export({ target: 'Array', proto: true, forced: FORCED$5 }, {
   sort: function sort(comparefn) {
-    if (comparefn !== undefined) aFunction$1(comparefn);
+    if (comparefn !== undefined) aCallable(comparefn);
 
     var array = toObject(this);
 
-    if (STABLE_SORT) return comparefn === undefined ? nativeSort.call(array) : nativeSort.call(array, comparefn);
+    if (STABLE_SORT) return comparefn === undefined ? nativeSort(array) : nativeSort(array, comparefn);
 
     var items = [];
-    var arrayLength = toLength(array.length);
+    var arrayLength = lengthOfArrayLike(array);
     var itemsLength, index;
 
     for (index = 0; index < arrayLength; index++) {
-      if (index in array) items.push(array[index]);
+      if (index in array) push$1(items, array[index]);
     }
 
-    items = arraySort(items, getSortCompare(comparefn));
-    itemsLength = items.length;
+    arraySort(items, getSortCompare(comparefn));
+
+    itemsLength = lengthOfArrayLike(items);
     index = 0;
 
     while (index < itemsLength) array[index] = items[index++];
-    while (index < arrayLength) delete array[index++];
+    while (index < arrayLength) deletePropertyOrThrow(array, index++);
 
     return array;
   }
 });
 
-var quot = /"/g;
+var HAS_SPECIES_SUPPORT$3 = arrayMethodHasSpeciesSupport('splice');
 
-// `CreateHTML` abstract operation
-// https://tc39.es/ecma262/#sec-createhtml
-var createHtml = function (string, tag, attribute, value) {
-  var S = toString_1(requireObjectCoercible(string));
-  var p1 = '<' + tag;
-  if (attribute !== '') p1 += ' ' + attribute + '="' + toString_1(value).replace(quot, '&quot;') + '"';
-  return p1 + '>' + S + '</' + tag + '>';
+var max$2 = Math.max;
+var min$3 = Math.min;
+
+// `Array.prototype.splice` method
+// https://tc39.es/ecma262/#sec-array.prototype.splice
+// with adding support of @@species
+_export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT$3 }, {
+  splice: function splice(start, deleteCount /* , ...items */) {
+    var O = toObject(this);
+    var len = lengthOfArrayLike(O);
+    var actualStart = toAbsoluteIndex(start, len);
+    var argumentsLength = arguments.length;
+    var insertCount, actualDeleteCount, A, k, from, to;
+    if (argumentsLength === 0) {
+      insertCount = actualDeleteCount = 0;
+    } else if (argumentsLength === 1) {
+      insertCount = 0;
+      actualDeleteCount = len - actualStart;
+    } else {
+      insertCount = argumentsLength - 2;
+      actualDeleteCount = min$3(max$2(toIntegerOrInfinity(deleteCount), 0), len - actualStart);
+    }
+    doesNotExceedSafeInteger(len + insertCount - actualDeleteCount);
+    A = arraySpeciesCreate(O, actualDeleteCount);
+    for (k = 0; k < actualDeleteCount; k++) {
+      from = actualStart + k;
+      if (from in O) createProperty(A, k, O[from]);
+    }
+    arraySetLength(A, actualDeleteCount);
+    if (insertCount < actualDeleteCount) {
+      for (k = actualStart; k < len - actualDeleteCount; k++) {
+        from = k + actualDeleteCount;
+        to = k + insertCount;
+        if (from in O) O[to] = O[from];
+        else deletePropertyOrThrow(O, to);
+      }
+      for (k = len; k > len - actualDeleteCount + insertCount; k--) deletePropertyOrThrow(O, k - 1);
+    } else if (insertCount > actualDeleteCount) {
+      for (k = len - actualDeleteCount; k > actualStart; k--) {
+        from = k + actualDeleteCount - 1;
+        to = k + insertCount - 1;
+        if (from in O) O[to] = O[from];
+        else deletePropertyOrThrow(O, to);
+      }
+    }
+    for (k = 0; k < insertCount; k++) {
+      O[k + actualStart] = arguments[k + 2];
+    }
+    arraySetLength(O, len - actualDeleteCount + insertCount);
+    return A;
+  }
+});
+
+// eslint-disable-next-line es/no-typed-arrays -- safe
+var arrayBufferBasicDetection = typeof ArrayBuffer != 'undefined' && typeof DataView != 'undefined';
+
+var defineBuiltInAccessor = function (target, name, descriptor) {
+  if (descriptor.get) makeBuiltIn_1(descriptor.get, name, { getter: true });
+  if (descriptor.set) makeBuiltIn_1(descriptor.set, name, { setter: true });
+  return objectDefineProperty.f(target, name, descriptor);
 };
 
-// check the existence of a method, lowercase
-// of a tag and escaping quotes in arguments
-var stringHtmlForced = function (METHOD_NAME) {
-  return fails(function () {
-    var test = ''[METHOD_NAME]('"');
-    return test !== test.toLowerCase() || test.split('"').length > 3;
+var defineBuiltIns = function (target, src, options) {
+  for (var key in src) defineBuiltIn(target, key, src[key], options);
+  return target;
+};
+
+var $TypeError$b = TypeError;
+
+var anInstance = function (it, Prototype) {
+  if (objectIsPrototypeOf(Prototype, it)) return it;
+  throw new $TypeError$b('Incorrect invocation');
+};
+
+var $RangeError = RangeError;
+
+// `ToIndex` abstract operation
+// https://tc39.es/ecma262/#sec-toindex
+var toIndex = function (it) {
+  if (it === undefined) return 0;
+  var number = toIntegerOrInfinity(it);
+  var length = toLength(number);
+  if (number !== length) throw new $RangeError('Wrong length or index');
+  return length;
+};
+
+// `Math.sign` method implementation
+// https://tc39.es/ecma262/#sec-math.sign
+// eslint-disable-next-line es/no-math-sign -- safe
+var mathSign = Math.sign || function sign(x) {
+  var n = +x;
+  // eslint-disable-next-line no-self-compare -- NaN check
+  return n === 0 || n !== n ? n : n < 0 ? -1 : 1;
+};
+
+var EPSILON = 2.220446049250313e-16; // Number.EPSILON
+var INVERSE_EPSILON = 1 / EPSILON;
+
+var mathRoundTiesToEven = function (n) {
+  return n + INVERSE_EPSILON - INVERSE_EPSILON;
+};
+
+var abs = Math.abs;
+
+var EPSILON$1 = 2.220446049250313e-16; // Number.EPSILON
+
+var mathFloatRound = function (x, FLOAT_EPSILON, FLOAT_MAX_VALUE, FLOAT_MIN_VALUE) {
+  var n = +x;
+  var absolute = abs(n);
+  var s = mathSign(n);
+  if (absolute < FLOAT_MIN_VALUE) return s * mathRoundTiesToEven(absolute / FLOAT_MIN_VALUE / FLOAT_EPSILON) * FLOAT_MIN_VALUE * FLOAT_EPSILON;
+  var a = (1 + FLOAT_EPSILON / EPSILON$1) * absolute;
+  var result = a - (a - absolute);
+  // eslint-disable-next-line no-self-compare -- NaN check
+  if (result > FLOAT_MAX_VALUE || result !== result) return s * Infinity;
+  return s * result;
+};
+
+var FLOAT32_EPSILON = 1.1920928955078125e-7; // 2 ** -23;
+var FLOAT32_MAX_VALUE = 3.4028234663852886e+38; // 2 ** 128 - 2 ** 104
+var FLOAT32_MIN_VALUE = 1.1754943508222875e-38; // 2 ** -126;
+
+// `Math.fround` method implementation
+// https://tc39.es/ecma262/#sec-math.fround
+// eslint-disable-next-line es/no-math-fround -- safe
+var mathFround = Math.fround || function fround(x) {
+  return mathFloatRound(x, FLOAT32_EPSILON, FLOAT32_MAX_VALUE, FLOAT32_MIN_VALUE);
+};
+
+// IEEE754 conversions based on https://github.com/feross/ieee754
+var $Array$2 = Array;
+var abs$1 = Math.abs;
+var pow = Math.pow;
+var floor$2 = Math.floor;
+var log = Math.log;
+var LN2 = Math.LN2;
+
+var pack = function (number, mantissaLength, bytes) {
+  var buffer = $Array$2(bytes);
+  var exponentLength = bytes * 8 - mantissaLength - 1;
+  var eMax = (1 << exponentLength) - 1;
+  var eBias = eMax >> 1;
+  var rt = mantissaLength === 23 ? pow(2, -24) - pow(2, -77) : 0;
+  var sign = number < 0 || number === 0 && 1 / number < 0 ? 1 : 0;
+  var index = 0;
+  var exponent, mantissa, c;
+  number = abs$1(number);
+  // eslint-disable-next-line no-self-compare -- NaN check
+  if (number !== number || number === Infinity) {
+    // eslint-disable-next-line no-self-compare -- NaN check
+    mantissa = number !== number ? 1 : 0;
+    exponent = eMax;
+  } else {
+    exponent = floor$2(log(number) / LN2);
+    c = pow(2, -exponent);
+    if (number * c < 1) {
+      exponent--;
+      c *= 2;
+    }
+    if (exponent + eBias >= 1) {
+      number += rt / c;
+    } else {
+      number += rt * pow(2, 1 - eBias);
+    }
+    if (number * c >= 2) {
+      exponent++;
+      c /= 2;
+    }
+    if (exponent + eBias >= eMax) {
+      mantissa = 0;
+      exponent = eMax;
+    } else if (exponent + eBias >= 1) {
+      mantissa = (number * c - 1) * pow(2, mantissaLength);
+      exponent += eBias;
+    } else {
+      mantissa = number * pow(2, eBias - 1) * pow(2, mantissaLength);
+      exponent = 0;
+    }
+  }
+  while (mantissaLength >= 8) {
+    buffer[index++] = mantissa & 255;
+    mantissa /= 256;
+    mantissaLength -= 8;
+  }
+  exponent = exponent << mantissaLength | mantissa;
+  exponentLength += mantissaLength;
+  while (exponentLength > 0) {
+    buffer[index++] = exponent & 255;
+    exponent /= 256;
+    exponentLength -= 8;
+  }
+  buffer[index - 1] |= sign * 128;
+  return buffer;
+};
+
+var unpack = function (buffer, mantissaLength) {
+  var bytes = buffer.length;
+  var exponentLength = bytes * 8 - mantissaLength - 1;
+  var eMax = (1 << exponentLength) - 1;
+  var eBias = eMax >> 1;
+  var nBits = exponentLength - 7;
+  var index = bytes - 1;
+  var sign = buffer[index--];
+  var exponent = sign & 127;
+  var mantissa;
+  sign >>= 7;
+  while (nBits > 0) {
+    exponent = exponent * 256 + buffer[index--];
+    nBits -= 8;
+  }
+  mantissa = exponent & (1 << -nBits) - 1;
+  exponent >>= -nBits;
+  nBits += mantissaLength;
+  while (nBits > 0) {
+    mantissa = mantissa * 256 + buffer[index--];
+    nBits -= 8;
+  }
+  if (exponent === 0) {
+    exponent = 1 - eBias;
+  } else if (exponent === eMax) {
+    return mantissa ? NaN : sign ? -Infinity : Infinity;
+  } else {
+    mantissa += pow(2, mantissaLength);
+    exponent -= eBias;
+  } return (sign ? -1 : 1) * mantissa * pow(2, exponent - mantissaLength);
+};
+
+var ieee754 = {
+  pack: pack,
+  unpack: unpack
+};
+
+// makes subclassing work correct for wrapped built-ins
+var inheritIfRequired = function ($this, dummy, Wrapper) {
+  var NewTarget, NewTargetPrototype;
+  if (
+    // it can work only with native `setPrototypeOf`
+    objectSetPrototypeOf &&
+    // we haven't completely correct pre-ES6 way for getting `new.target`, so use this
+    isCallable(NewTarget = dummy.constructor) &&
+    NewTarget !== Wrapper &&
+    isObject(NewTargetPrototype = NewTarget.prototype) &&
+    NewTargetPrototype !== Wrapper.prototype
+  ) objectSetPrototypeOf($this, NewTargetPrototype);
+  return $this;
+};
+
+var PROPER_FUNCTION_NAME$1 = functionName.PROPER;
+var CONFIGURABLE_FUNCTION_NAME$1 = functionName.CONFIGURABLE;
+var ARRAY_BUFFER = 'ArrayBuffer';
+var DATA_VIEW = 'DataView';
+var PROTOTYPE$1 = 'prototype';
+var WRONG_LENGTH = 'Wrong length';
+var WRONG_INDEX = 'Wrong index';
+var getInternalArrayBufferState = internalState.getterFor(ARRAY_BUFFER);
+var getInternalDataViewState = internalState.getterFor(DATA_VIEW);
+var setInternalState$1 = internalState.set;
+var NativeArrayBuffer = globalThis_1[ARRAY_BUFFER];
+var $ArrayBuffer = NativeArrayBuffer;
+var ArrayBufferPrototype = $ArrayBuffer && $ArrayBuffer[PROTOTYPE$1];
+var $DataView = globalThis_1[DATA_VIEW];
+var DataViewPrototype = $DataView && $DataView[PROTOTYPE$1];
+var ObjectPrototype$1 = Object.prototype;
+var Array$1 = globalThis_1.Array;
+var RangeError$1 = globalThis_1.RangeError;
+var fill = functionUncurryThis(arrayFill);
+var reverse = functionUncurryThis([].reverse);
+
+var packIEEE754 = ieee754.pack;
+var unpackIEEE754 = ieee754.unpack;
+
+var packInt8 = function (number) {
+  return [number & 0xFF];
+};
+
+var packInt16 = function (number) {
+  return [number & 0xFF, number >> 8 & 0xFF];
+};
+
+var packInt32 = function (number) {
+  return [number & 0xFF, number >> 8 & 0xFF, number >> 16 & 0xFF, number >> 24 & 0xFF];
+};
+
+var unpackInt32 = function (buffer) {
+  return buffer[3] << 24 | buffer[2] << 16 | buffer[1] << 8 | buffer[0];
+};
+
+var packFloat32 = function (number) {
+  return packIEEE754(mathFround(number), 23, 4);
+};
+
+var packFloat64 = function (number) {
+  return packIEEE754(number, 52, 8);
+};
+
+var addGetter = function (Constructor, key, getInternalState) {
+  defineBuiltInAccessor(Constructor[PROTOTYPE$1], key, {
+    configurable: true,
+    get: function () {
+      return getInternalState(this)[key];
+    }
   });
 };
 
-// `String.prototype.sub` method
-// https://tc39.es/ecma262/#sec-string.prototype.sub
-_export({ target: 'String', proto: true, forced: stringHtmlForced('sub') }, {
-  sub: function sub() {
-    return createHtml(this, 'sub', '', '');
+var get$1 = function (view, count, index, isLittleEndian) {
+  var store = getInternalDataViewState(view);
+  var intIndex = toIndex(index);
+  var boolIsLittleEndian = !!isLittleEndian;
+  if (intIndex + count > store.byteLength) throw new RangeError$1(WRONG_INDEX);
+  var bytes = store.bytes;
+  var start = intIndex + store.byteOffset;
+  var pack = arraySlice(bytes, start, start + count);
+  return boolIsLittleEndian ? pack : reverse(pack);
+};
+
+var set$1 = function (view, count, index, conversion, value, isLittleEndian) {
+  var store = getInternalDataViewState(view);
+  var intIndex = toIndex(index);
+  var pack = conversion(+value);
+  var boolIsLittleEndian = !!isLittleEndian;
+  if (intIndex + count > store.byteLength) throw new RangeError$1(WRONG_INDEX);
+  var bytes = store.bytes;
+  var start = intIndex + store.byteOffset;
+  for (var i = 0; i < count; i++) bytes[start + i] = pack[boolIsLittleEndian ? i : count - i - 1];
+};
+
+if (!arrayBufferBasicDetection) {
+  $ArrayBuffer = function ArrayBuffer(length) {
+    anInstance(this, ArrayBufferPrototype);
+    var byteLength = toIndex(length);
+    setInternalState$1(this, {
+      type: ARRAY_BUFFER,
+      bytes: fill(Array$1(byteLength), 0),
+      byteLength: byteLength
+    });
+    if (!descriptors) {
+      this.byteLength = byteLength;
+      this.detached = false;
+    }
+  };
+
+  ArrayBufferPrototype = $ArrayBuffer[PROTOTYPE$1];
+
+  $DataView = function DataView(buffer, byteOffset, byteLength) {
+    anInstance(this, DataViewPrototype);
+    anInstance(buffer, ArrayBufferPrototype);
+    var bufferState = getInternalArrayBufferState(buffer);
+    var bufferLength = bufferState.byteLength;
+    var offset = toIntegerOrInfinity(byteOffset);
+    if (offset < 0 || offset > bufferLength) throw new RangeError$1('Wrong offset');
+    byteLength = byteLength === undefined ? bufferLength - offset : toIndex(byteLength);
+    if (offset + byteLength > bufferLength) throw new RangeError$1(WRONG_LENGTH);
+    setInternalState$1(this, {
+      type: DATA_VIEW,
+      buffer: buffer,
+      byteLength: byteLength,
+      byteOffset: offset,
+      bytes: bufferState.bytes
+    });
+    if (!descriptors) {
+      this.buffer = buffer;
+      this.byteLength = byteLength;
+      this.byteOffset = offset;
+    }
+  };
+
+  DataViewPrototype = $DataView[PROTOTYPE$1];
+
+  if (descriptors) {
+    addGetter($ArrayBuffer, 'byteLength', getInternalArrayBufferState);
+    addGetter($DataView, 'buffer', getInternalDataViewState);
+    addGetter($DataView, 'byteLength', getInternalDataViewState);
+    addGetter($DataView, 'byteOffset', getInternalDataViewState);
+  }
+
+  defineBuiltIns(DataViewPrototype, {
+    getInt8: function getInt8(byteOffset) {
+      return get$1(this, 1, byteOffset)[0] << 24 >> 24;
+    },
+    getUint8: function getUint8(byteOffset) {
+      return get$1(this, 1, byteOffset)[0];
+    },
+    getInt16: function getInt16(byteOffset /* , littleEndian */) {
+      var bytes = get$1(this, 2, byteOffset, arguments.length > 1 ? arguments[1] : false);
+      return (bytes[1] << 8 | bytes[0]) << 16 >> 16;
+    },
+    getUint16: function getUint16(byteOffset /* , littleEndian */) {
+      var bytes = get$1(this, 2, byteOffset, arguments.length > 1 ? arguments[1] : false);
+      return bytes[1] << 8 | bytes[0];
+    },
+    getInt32: function getInt32(byteOffset /* , littleEndian */) {
+      return unpackInt32(get$1(this, 4, byteOffset, arguments.length > 1 ? arguments[1] : false));
+    },
+    getUint32: function getUint32(byteOffset /* , littleEndian */) {
+      return unpackInt32(get$1(this, 4, byteOffset, arguments.length > 1 ? arguments[1] : false)) >>> 0;
+    },
+    getFloat32: function getFloat32(byteOffset /* , littleEndian */) {
+      return unpackIEEE754(get$1(this, 4, byteOffset, arguments.length > 1 ? arguments[1] : false), 23);
+    },
+    getFloat64: function getFloat64(byteOffset /* , littleEndian */) {
+      return unpackIEEE754(get$1(this, 8, byteOffset, arguments.length > 1 ? arguments[1] : false), 52);
+    },
+    setInt8: function setInt8(byteOffset, value) {
+      set$1(this, 1, byteOffset, packInt8, value);
+    },
+    setUint8: function setUint8(byteOffset, value) {
+      set$1(this, 1, byteOffset, packInt8, value);
+    },
+    setInt16: function setInt16(byteOffset, value /* , littleEndian */) {
+      set$1(this, 2, byteOffset, packInt16, value, arguments.length > 2 ? arguments[2] : false);
+    },
+    setUint16: function setUint16(byteOffset, value /* , littleEndian */) {
+      set$1(this, 2, byteOffset, packInt16, value, arguments.length > 2 ? arguments[2] : false);
+    },
+    setInt32: function setInt32(byteOffset, value /* , littleEndian */) {
+      set$1(this, 4, byteOffset, packInt32, value, arguments.length > 2 ? arguments[2] : false);
+    },
+    setUint32: function setUint32(byteOffset, value /* , littleEndian */) {
+      set$1(this, 4, byteOffset, packInt32, value, arguments.length > 2 ? arguments[2] : false);
+    },
+    setFloat32: function setFloat32(byteOffset, value /* , littleEndian */) {
+      set$1(this, 4, byteOffset, packFloat32, value, arguments.length > 2 ? arguments[2] : false);
+    },
+    setFloat64: function setFloat64(byteOffset, value /* , littleEndian */) {
+      set$1(this, 8, byteOffset, packFloat64, value, arguments.length > 2 ? arguments[2] : false);
+    }
+  });
+} else {
+  var INCORRECT_ARRAY_BUFFER_NAME = PROPER_FUNCTION_NAME$1 && NativeArrayBuffer.name !== ARRAY_BUFFER;
+  /* eslint-disable no-new, sonarjs/inconsistent-function-call -- required for testing */
+  if (!fails(function () {
+    NativeArrayBuffer(1);
+  }) || !fails(function () {
+    new NativeArrayBuffer(-1);
+  }) || fails(function () {
+    new NativeArrayBuffer();
+    new NativeArrayBuffer(1.5);
+    new NativeArrayBuffer(NaN);
+    return NativeArrayBuffer.length !== 1 || INCORRECT_ARRAY_BUFFER_NAME && !CONFIGURABLE_FUNCTION_NAME$1;
+  })) {
+    /* eslint-enable no-new, sonarjs/inconsistent-function-call -- required for testing */
+    $ArrayBuffer = function ArrayBuffer(length) {
+      anInstance(this, ArrayBufferPrototype);
+      return inheritIfRequired(new NativeArrayBuffer(toIndex(length)), this, $ArrayBuffer);
+    };
+
+    $ArrayBuffer[PROTOTYPE$1] = ArrayBufferPrototype;
+
+    ArrayBufferPrototype.constructor = $ArrayBuffer;
+
+    copyConstructorProperties($ArrayBuffer, NativeArrayBuffer);
+  } else if (INCORRECT_ARRAY_BUFFER_NAME && CONFIGURABLE_FUNCTION_NAME$1) {
+    createNonEnumerableProperty(NativeArrayBuffer, 'name', ARRAY_BUFFER);
+  }
+
+  // WebKit bug - the same parent prototype for typed arrays and data view
+  if (objectSetPrototypeOf && objectGetPrototypeOf(DataViewPrototype) !== ObjectPrototype$1) {
+    objectSetPrototypeOf(DataViewPrototype, ObjectPrototype$1);
+  }
+
+  // iOS Safari 7.x bug
+  var testView = new $DataView(new $ArrayBuffer(2));
+  var $setInt8 = functionUncurryThis(DataViewPrototype.setInt8);
+  testView.setInt8(0, 2147483648);
+  testView.setInt8(1, 2147483649);
+  if (testView.getInt8(0) || !testView.getInt8(1)) defineBuiltIns(DataViewPrototype, {
+    setInt8: function setInt8(byteOffset, value) {
+      $setInt8(this, byteOffset, value << 24 >> 24);
+    },
+    setUint8: function setUint8(byteOffset, value) {
+      $setInt8(this, byteOffset, value << 24 >> 24);
+    }
+  }, { unsafe: true });
+}
+
+setToStringTag($ArrayBuffer, ARRAY_BUFFER);
+setToStringTag($DataView, DATA_VIEW);
+
+var arrayBuffer = {
+  ArrayBuffer: $ArrayBuffer,
+  DataView: $DataView
+};
+
+var SPECIES$3 = wellKnownSymbol('species');
+
+var setSpecies = function (CONSTRUCTOR_NAME) {
+  var Constructor = getBuiltIn(CONSTRUCTOR_NAME);
+
+  if (descriptors && Constructor && !Constructor[SPECIES$3]) {
+    defineBuiltInAccessor(Constructor, SPECIES$3, {
+      configurable: true,
+      get: function () { return this; }
+    });
+  }
+};
+
+var ARRAY_BUFFER$1 = 'ArrayBuffer';
+var ArrayBuffer$1 = arrayBuffer[ARRAY_BUFFER$1];
+var NativeArrayBuffer$1 = globalThis_1[ARRAY_BUFFER$1];
+
+// `ArrayBuffer` constructor
+// https://tc39.es/ecma262/#sec-arraybuffer-constructor
+_export({ global: true, constructor: true, forced: NativeArrayBuffer$1 !== ArrayBuffer$1 }, {
+  ArrayBuffer: ArrayBuffer$1
+});
+
+setSpecies(ARRAY_BUFFER$1);
+
+var ArrayBuffer$2 = arrayBuffer.ArrayBuffer;
+var DataView$1 = arrayBuffer.DataView;
+var DataViewPrototype$1 = DataView$1.prototype;
+var nativeArrayBufferSlice = functionUncurryThisClause(ArrayBuffer$2.prototype.slice);
+var getUint8 = functionUncurryThisClause(DataViewPrototype$1.getUint8);
+var setUint8 = functionUncurryThisClause(DataViewPrototype$1.setUint8);
+
+var INCORRECT_SLICE = fails(function () {
+  return !new ArrayBuffer$2(2).slice(1, undefined).byteLength;
+});
+
+// `ArrayBuffer.prototype.slice` method
+// https://tc39.es/ecma262/#sec-arraybuffer.prototype.slice
+_export({ target: 'ArrayBuffer', proto: true, unsafe: true, forced: INCORRECT_SLICE }, {
+  slice: function slice(start, end) {
+    if (nativeArrayBufferSlice && end === undefined) {
+      return nativeArrayBufferSlice(anObject(this), start); // FF fix
+    }
+    var length = anObject(this).byteLength;
+    var first = toAbsoluteIndex(start, length);
+    var fin = toAbsoluteIndex(end === undefined ? length : end, length);
+    var result = new ArrayBuffer$2(toLength(fin - first));
+    var viewSource = new DataView$1(this);
+    var viewTarget = new DataView$1(result);
+    var index = 0;
+    while (first < fin) {
+      setUint8(viewTarget, index++, getUint8(viewSource, first++));
+    } return result;
   }
 });
 
-// `String.prototype.link` method
-// https://tc39.es/ecma262/#sec-string.prototype.link
-_export({ target: 'String', proto: true, forced: stringHtmlForced('link') }, {
-  link: function link(url) {
-    return createHtml(this, 'a', 'href', url);
+var FUNCTION_NAME_EXISTS = functionName.EXISTS;
+
+
+
+var FunctionPrototype$3 = Function.prototype;
+var functionToString$1 = functionUncurryThis(FunctionPrototype$3.toString);
+var nameRE = /function\b(?:\s|\/\*[\S\s]*?\*\/|\/\/[^\n\r]*[\n\r]+)*([^\s(/]*)/;
+var regExpExec = functionUncurryThis(nameRE.exec);
+var NAME = 'name';
+
+// Function instances `.name` property
+// https://tc39.es/ecma262/#sec-function-instances-name
+if (descriptors && !FUNCTION_NAME_EXISTS) {
+  defineBuiltInAccessor(FunctionPrototype$3, NAME, {
+    configurable: true,
+    get: function () {
+      try {
+        return regExpExec(nameRE, functionToString$1(this))[1];
+      } catch (error) {
+        return '';
+      }
+    }
+  });
+}
+
+var path = globalThis_1;
+
+// `thisNumberValue` abstract operation
+// https://tc39.es/ecma262/#sec-thisnumbervalue
+var thisNumberValue = functionUncurryThis(1.1.valueOf);
+
+// a string of all valid unicode whitespaces
+var whitespaces = '\u0009\u000A\u000B\u000C\u000D\u0020\u00A0\u1680\u2000\u2001\u2002' +
+  '\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000\u2028\u2029\uFEFF';
+
+var replace = functionUncurryThis(''.replace);
+var ltrim = RegExp('^[' + whitespaces + ']+');
+var rtrim = RegExp('(^|[^' + whitespaces + '])[' + whitespaces + ']+$');
+
+// `String.prototype.{ trim, trimStart, trimEnd, trimLeft, trimRight }` methods implementation
+var createMethod$3 = function (TYPE) {
+  return function ($this) {
+    var string = toString_1(requireObjectCoercible($this));
+    if (TYPE & 1) string = replace(string, ltrim, '');
+    if (TYPE & 2) string = replace(string, rtrim, '$1');
+    return string;
+  };
+};
+
+var stringTrim = {
+  // `String.prototype.{ trimLeft, trimStart }` methods
+  // https://tc39.es/ecma262/#sec-string.prototype.trimstart
+  start: createMethod$3(1),
+  // `String.prototype.{ trimRight, trimEnd }` methods
+  // https://tc39.es/ecma262/#sec-string.prototype.trimend
+  end: createMethod$3(2),
+  // `String.prototype.trim` method
+  // https://tc39.es/ecma262/#sec-string.prototype.trim
+  trim: createMethod$3(3)
+};
+
+var getOwnPropertyNames = objectGetOwnPropertyNames.f;
+var getOwnPropertyDescriptor$3 = objectGetOwnPropertyDescriptor.f;
+var defineProperty$4 = objectDefineProperty.f;
+
+var trim = stringTrim.trim;
+
+var NUMBER = 'Number';
+var NativeNumber = globalThis_1[NUMBER];
+var PureNumberNamespace = path[NUMBER];
+var NumberPrototype = NativeNumber.prototype;
+var TypeError$2 = globalThis_1.TypeError;
+var stringSlice$1 = functionUncurryThis(''.slice);
+var charCodeAt = functionUncurryThis(''.charCodeAt);
+
+// `ToNumeric` abstract operation
+// https://tc39.es/ecma262/#sec-tonumeric
+var toNumeric = function (value) {
+  var primValue = toPrimitive(value, 'number');
+  return typeof primValue == 'bigint' ? primValue : toNumber(primValue);
+};
+
+// `ToNumber` abstract operation
+// https://tc39.es/ecma262/#sec-tonumber
+var toNumber = function (argument) {
+  var it = toPrimitive(argument, 'number');
+  var first, third, radix, maxCode, digits, length, index, code;
+  if (isSymbol(it)) throw new TypeError$2('Cannot convert a Symbol value to a number');
+  if (typeof it == 'string' && it.length > 2) {
+    it = trim(it);
+    first = charCodeAt(it, 0);
+    if (first === 43 || first === 45) {
+      third = charCodeAt(it, 2);
+      if (third === 88 || third === 120) return NaN; // Number('+0x1') should be NaN, old V8 fix
+    } else if (first === 48) {
+      switch (charCodeAt(it, 1)) {
+        // fast equal of /^0b[01]+$/i
+        case 66:
+        case 98:
+          radix = 2;
+          maxCode = 49;
+          break;
+        // fast equal of /^0o[0-7]+$/i
+        case 79:
+        case 111:
+          radix = 8;
+          maxCode = 55;
+          break;
+        default:
+          return +it;
+      }
+      digits = stringSlice$1(it, 2);
+      length = digits.length;
+      for (index = 0; index < length; index++) {
+        code = charCodeAt(digits, index);
+        // parseInt parses a string to a first unavailable symbol
+        // but ToNumber should return NaN if a string contains unavailable symbols
+        if (code < 48 || code > maxCode) return NaN;
+      } return parseInt(digits, radix);
+    }
+  } return +it;
+};
+
+var FORCED$6 = isForced_1(NUMBER, !NativeNumber(' 0o1') || !NativeNumber('0b1') || NativeNumber('+0x1'));
+
+var calledWithNew = function (dummy) {
+  // includes check on 1..constructor(foo) case
+  return objectIsPrototypeOf(NumberPrototype, dummy) && fails(function () { thisNumberValue(dummy); });
+};
+
+// `Number` constructor
+// https://tc39.es/ecma262/#sec-number-constructor
+var NumberWrapper = function Number(value) {
+  var n = arguments.length < 1 ? 0 : NativeNumber(toNumeric(value));
+  return calledWithNew(this) ? inheritIfRequired(Object(n), this, NumberWrapper) : n;
+};
+
+NumberWrapper.prototype = NumberPrototype;
+if (FORCED$6 && !isPure) NumberPrototype.constructor = NumberWrapper;
+
+_export({ global: true, constructor: true, wrap: true, forced: FORCED$6 }, {
+  Number: NumberWrapper
+});
+
+// Use `internal/copy-constructor-properties` helper in `core-js@4`
+var copyConstructorProperties$1 = function (target, source) {
+  for (var keys = descriptors ? getOwnPropertyNames(source) : (
+    // ES3:
+    'MAX_VALUE,MIN_VALUE,NaN,NEGATIVE_INFINITY,POSITIVE_INFINITY,' +
+    // ES2015 (in case, if modules with ES2015 Number statics required before):
+    'EPSILON,MAX_SAFE_INTEGER,MIN_SAFE_INTEGER,isFinite,isInteger,isNaN,isSafeInteger,parseFloat,parseInt,' +
+    // ESNext
+    'fromString,range'
+  ).split(','), j = 0, key; keys.length > j; j++) {
+    if (hasOwnProperty_1(source, key = keys[j]) && !hasOwnProperty_1(target, key)) {
+      defineProperty$4(target, key, getOwnPropertyDescriptor$3(source, key));
+    }
+  }
+};
+if (FORCED$6 || isPure) copyConstructorProperties$1(path[NUMBER], NativeNumber);
+
+var $RangeError$1 = RangeError;
+var floor$3 = Math.floor;
+
+// `String.prototype.repeat` method implementation
+// https://tc39.es/ecma262/#sec-string.prototype.repeat
+var stringRepeat = function repeat(count) {
+  var str = toString_1(requireObjectCoercible(this));
+  var result = '';
+  var n = toIntegerOrInfinity(count);
+  if (n < 0 || n === Infinity) throw new $RangeError$1('Wrong number of repetitions');
+  for (;n > 0; (n = floor$3(n / 2)) && (str += str)) if (n % 2) result += str;
+  return result;
+};
+
+var $RangeError$2 = RangeError;
+var $String$5 = String;
+var floor$4 = Math.floor;
+var repeat = functionUncurryThis(stringRepeat);
+var stringSlice$2 = functionUncurryThis(''.slice);
+var nativeToFixed = functionUncurryThis(1.1.toFixed);
+
+var pow$1 = function (x, n, acc) {
+  return n === 0 ? acc : n % 2 === 1 ? pow$1(x, n - 1, acc * x) : pow$1(x * x, n / 2, acc);
+};
+
+var log$1 = function (x) {
+  var n = 0;
+  var x2 = x;
+  while (x2 >= 4096) {
+    n += 12;
+    x2 /= 4096;
+  }
+  while (x2 >= 2) {
+    n += 1;
+    x2 /= 2;
+  } return n;
+};
+
+var multiply = function (data, n, c) {
+  var index = -1;
+  var c2 = c;
+  while (++index < 6) {
+    c2 += n * data[index];
+    data[index] = c2 % 1e7;
+    c2 = floor$4(c2 / 1e7);
+  }
+};
+
+var divide = function (data, n) {
+  var index = 6;
+  var c = 0;
+  while (--index >= 0) {
+    c += data[index];
+    data[index] = floor$4(c / n);
+    c = (c % n) * 1e7;
+  }
+};
+
+var dataToString = function (data) {
+  var index = 6;
+  var s = '';
+  while (--index >= 0) {
+    if (s !== '' || index === 0 || data[index] !== 0) {
+      var t = $String$5(data[index]);
+      s = s === '' ? t : s + repeat('0', 7 - t.length) + t;
+    }
+  } return s;
+};
+
+var FORCED$7 = fails(function () {
+  return nativeToFixed(0.00008, 3) !== '0.000' ||
+    nativeToFixed(0.9, 0) !== '1' ||
+    nativeToFixed(1.255, 2) !== '1.25' ||
+    nativeToFixed(1000000000000000128.0, 0) !== '1000000000000000128';
+}) || !fails(function () {
+  // V8 ~ Android 4.3-
+  nativeToFixed({});
+});
+
+// `Number.prototype.toFixed` method
+// https://tc39.es/ecma262/#sec-number.prototype.tofixed
+_export({ target: 'Number', proto: true, forced: FORCED$7 }, {
+  toFixed: function toFixed(fractionDigits) {
+    var number = thisNumberValue(this);
+    var fractDigits = toIntegerOrInfinity(fractionDigits);
+    var data = [0, 0, 0, 0, 0, 0];
+    var sign = '';
+    var result = '0';
+    var e, z, j, k;
+
+    // TODO: ES2018 increased the maximum number of fraction digits to 100, need to improve the implementation
+    if (fractDigits < 0 || fractDigits > 20) throw new $RangeError$2('Incorrect fraction digits');
+    // eslint-disable-next-line no-self-compare -- NaN check
+    if (number !== number) return 'NaN';
+    if (number <= -1e21 || number >= 1e21) return $String$5(number);
+    if (number < 0) {
+      sign = '-';
+      number = -number;
+    }
+    if (number > 1e-21) {
+      e = log$1(number * pow$1(2, 69, 1)) - 69;
+      z = e < 0 ? number * pow$1(2, -e, 1) : number / pow$1(2, e, 1);
+      z *= 0x10000000000000;
+      e = 52 - e;
+      if (e > 0) {
+        multiply(data, 0, z);
+        j = fractDigits;
+        while (j >= 7) {
+          multiply(data, 1e7, 0);
+          j -= 7;
+        }
+        multiply(data, pow$1(10, j, 1), 0);
+        j = e - 1;
+        while (j >= 23) {
+          divide(data, 1 << 23);
+          j -= 23;
+        }
+        divide(data, 1 << j);
+        multiply(data, 1, 1);
+        divide(data, 2);
+        result = dataToString(data);
+      } else {
+        multiply(data, 0, z);
+        multiply(data, 1 << -e, 0);
+        result = dataToString(data) + repeat('0', fractDigits);
+      }
+    }
+    if (fractDigits > 0) {
+      k = result.length;
+      result = sign + (k <= fractDigits
+        ? '0.' + repeat('0', fractDigits - k) + result
+        : stringSlice$2(result, 0, k - fractDigits) + '.' + stringSlice$2(result, k - fractDigits));
+    } else {
+      result = sign + result;
+    } return result;
   }
 });
 
-/* eslint-disable es/no-array-prototype-indexof -- required for testing */
+var FAILS_ON_PRIMITIVES = fails(function () { objectKeys(1); });
 
-var $indexOf = arrayIncludes.indexOf;
-
-
-var nativeIndexOf = [].indexOf;
-
-var NEGATIVE_ZERO = !!nativeIndexOf && 1 / [1].indexOf(1, -0) < 0;
-var STRICT_METHOD$2 = arrayMethodIsStrict('indexOf');
-
-// `Array.prototype.indexOf` method
-// https://tc39.es/ecma262/#sec-array.prototype.indexof
-_export({ target: 'Array', proto: true, forced: NEGATIVE_ZERO || !STRICT_METHOD$2 }, {
-  indexOf: function indexOf(searchElement /* , fromIndex = 0 */) {
-    return NEGATIVE_ZERO
-      // convert -0 to +0
-      ? nativeIndexOf.apply(this, arguments) || 0
-      : $indexOf(this, searchElement, arguments.length > 1 ? arguments[1] : undefined);
+// `Object.keys` method
+// https://tc39.es/ecma262/#sec-object.keys
+_export({ target: 'Object', stat: true, forced: FAILS_ON_PRIMITIVES }, {
+  keys: function keys(it) {
+    return objectKeys(toObject(it));
   }
 });
+
+// `Object.prototype.toString` method implementation
+// https://tc39.es/ecma262/#sec-object.prototype.tostring
+var objectToString = toStringTagSupport ? {}.toString : function toString() {
+  return '[object ' + classof(this) + ']';
+};
+
+// `Object.prototype.toString` method
+// https://tc39.es/ecma262/#sec-object.prototype.tostring
+if (!toStringTagSupport) {
+  defineBuiltIn(Object.prototype, 'toString', objectToString, { unsafe: true });
+}
+
+var MATCH = wellKnownSymbol('match');
+
+// `IsRegExp` abstract operation
+// https://tc39.es/ecma262/#sec-isregexp
+var isRegexp = function (it) {
+  var isRegExp;
+  return isObject(it) && ((isRegExp = it[MATCH]) !== undefined ? !!isRegExp : classofRaw(it) === 'RegExp');
+};
+
+// babel-minify and Closure Compiler transpiles RegExp('.', 'd') -> /./d and it causes SyntaxError
+var RegExp$1 = globalThis_1.RegExp;
+
+var FLAGS_GETTER_IS_CORRECT = !fails(function () {
+  var INDICES_SUPPORT = true;
+  try {
+    RegExp$1('.', 'd');
+  } catch (error) {
+    INDICES_SUPPORT = false;
+  }
+
+  var O = {};
+  // modern V8 bug
+  var calls = '';
+  var expected = INDICES_SUPPORT ? 'dgimsy' : 'gimsy';
+
+  var addGetter = function (key, chr) {
+    // eslint-disable-next-line es/no-object-defineproperty -- safe
+    Object.defineProperty(O, key, { get: function () {
+      calls += chr;
+      return true;
+    } });
+  };
+
+  var pairs = {
+    dotAll: 's',
+    global: 'g',
+    ignoreCase: 'i',
+    multiline: 'm',
+    sticky: 'y'
+  };
+
+  if (INDICES_SUPPORT) pairs.hasIndices = 'd';
+
+  for (var key in pairs) addGetter(key, pairs[key]);
+
+  // eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+  var result = Object.getOwnPropertyDescriptor(RegExp$1.prototype, 'flags').get.call(O);
+
+  return result !== expected || calls !== expected;
+});
+
+var regexpFlagsDetection = { correct: FLAGS_GETTER_IS_CORRECT };
 
 // `RegExp.prototype.flags` getter implementation
 // https://tc39.es/ecma262/#sec-get-regexp.prototype.flags
 var regexpFlags = function () {
   var that = anObject(this);
   var result = '';
+  if (that.hasIndices) result += 'd';
   if (that.global) result += 'g';
   if (that.ignoreCase) result += 'i';
   if (that.multiline) result += 'm';
   if (that.dotAll) result += 's';
   if (that.unicode) result += 'u';
+  if (that.unicodeSets) result += 'v';
   if (that.sticky) result += 'y';
   return result;
 };
 
-// babel-minify transpiles RegExp('a', 'y') -> /a/y and it causes SyntaxError,
-var RE = function (s, f) {
-  return RegExp(s, f);
+var RegExpPrototype = RegExp.prototype;
+
+var regexpGetFlags = regexpFlagsDetection.correct ? function (it) {
+  return it.flags;
+} : function (it) {
+  return (!regexpFlagsDetection.correct && objectIsPrototypeOf(RegExpPrototype, it) && !hasOwnProperty_1(it, 'flags'))
+    ? functionCall(regexpFlags, it)
+    : it.flags;
 };
 
+// babel-minify and Closure Compiler transpiles RegExp('a', 'y') -> /a/y and it causes SyntaxError
+var $RegExp = globalThis_1.RegExp;
+
 var UNSUPPORTED_Y = fails(function () {
-  var re = RE('a', 'y');
+  var re = $RegExp('a', 'y');
   re.lastIndex = 2;
-  return re.exec('abcd') != null;
+  return re.exec('abcd') !== null;
 });
 
-var BROKEN_CARET = fails(function () {
+// UC Browser bug
+// https://github.com/zloirock/core-js/issues/1008
+var MISSED_STICKY = UNSUPPORTED_Y || fails(function () {
+  return !$RegExp('a', 'y').sticky;
+});
+
+var BROKEN_CARET = UNSUPPORTED_Y || fails(function () {
   // https://bugzilla.mozilla.org/show_bug.cgi?id=773687
-  var re = RE('^r', 'gy');
+  var re = $RegExp('^r', 'gy');
   re.lastIndex = 2;
-  return re.exec('str') != null;
+  return re.exec('str') !== null;
 });
 
 var regexpStickyHelpers = {
-	UNSUPPORTED_Y: UNSUPPORTED_Y,
-	BROKEN_CARET: BROKEN_CARET
+  BROKEN_CARET: BROKEN_CARET,
+  MISSED_STICKY: MISSED_STICKY,
+  UNSUPPORTED_Y: UNSUPPORTED_Y
 };
 
+var defineProperty$5 = objectDefineProperty.f;
+
+var proxyAccessor = function (Target, Source, key) {
+  key in Target || defineProperty$5(Target, key, {
+    configurable: true,
+    get: function () { return Source[key]; },
+    set: function (it) { Source[key] = it; }
+  });
+};
+
+// babel-minify and Closure Compiler transpiles RegExp('.', 's') -> /./s and it causes SyntaxError
+var $RegExp$1 = globalThis_1.RegExp;
+
 var regexpUnsupportedDotAll = fails(function () {
-  // babel-minify transpiles RegExp('.', 's') -> /./s and it causes SyntaxError
-  var re = RegExp('.', (typeof '').charAt(0));
-  return !(re.dotAll && re.exec('\n') && re.flags === 's');
+  var re = $RegExp$1('.', 's');
+  return !(re.dotAll && re.test('\n') && re.flags === 's');
 });
 
+// babel-minify and Closure Compiler transpiles RegExp('(?<a>b)', 'g') -> /(?<a>b)/g and it causes SyntaxError
+var $RegExp$2 = globalThis_1.RegExp;
+
 var regexpUnsupportedNcg = fails(function () {
-  // babel-minify transpiles RegExp('.', 'g') -> /./g and it causes SyntaxError
-  var re = RegExp('(?<a>b)', (typeof '').charAt(5));
+  var re = $RegExp$2('(?<a>b)', 'g');
   return re.exec('b').groups.a !== 'b' ||
     'b'.replace(re, '$<a>c') !== 'bc';
 });
 
-/* eslint-disable regexp/no-assertion-capturing-group, regexp/no-empty-group, regexp/no-lazy-ends -- testing */
+var getOwnPropertyNames$1 = objectGetOwnPropertyNames.f;
+
+
+
+
+
+
+
+
+
+var enforceInternalState = internalState.enforce;
+
+
+
+
+
+var MATCH$1 = wellKnownSymbol('match');
+var NativeRegExp = globalThis_1.RegExp;
+var RegExpPrototype$1 = NativeRegExp.prototype;
+var SyntaxError = globalThis_1.SyntaxError;
+var exec$1 = functionUncurryThis(RegExpPrototype$1.exec);
+var charAt = functionUncurryThis(''.charAt);
+var replace$1 = functionUncurryThis(''.replace);
+var stringIndexOf = functionUncurryThis(''.indexOf);
+var stringSlice$3 = functionUncurryThis(''.slice);
+// TODO: Use only proper RegExpIdentifierName
+var IS_NCG = /^\?<[^\s\d!#%&*+<=>@^][^\s!#%&*+<=>@^]*>/;
+var re1 = /a/g;
+var re2 = /a/g;
+
+// "new" should create a new object, old webkit bug
+var CORRECT_NEW = new NativeRegExp(re1) !== re1;
+
+var MISSED_STICKY$1 = regexpStickyHelpers.MISSED_STICKY;
+var UNSUPPORTED_Y$1 = regexpStickyHelpers.UNSUPPORTED_Y;
+
+var BASE_FORCED = descriptors &&
+  (!CORRECT_NEW || MISSED_STICKY$1 || regexpUnsupportedDotAll || regexpUnsupportedNcg || fails(function () {
+    re2[MATCH$1] = false;
+    // RegExp constructor can alter flags and IsRegExp works correct with @@match
+    // eslint-disable-next-line sonarjs/inconsistent-function-call -- required for testing
+    return NativeRegExp(re1) !== re1 || NativeRegExp(re2) === re2 || String(NativeRegExp(re1, 'i')) !== '/a/i';
+  }));
+
+var handleDotAll = function (string) {
+  var length = string.length;
+  var index = 0;
+  var result = '';
+  var brackets = false;
+  var chr;
+  for (; index < length; index++) {
+    chr = charAt(string, index);
+    if (chr === '\\') {
+      result += chr + charAt(string, ++index);
+      continue;
+    }
+    if (!brackets && chr === '.') {
+      result += '[\\s\\S]';
+    } else {
+      if (chr === '[') {
+        brackets = true;
+      } else if (chr === ']') {
+        brackets = false;
+      } result += chr;
+    }
+  } return result;
+};
+
+var handleNCG = function (string) {
+  var length = string.length;
+  var index = 0;
+  var result = '';
+  var named = [];
+  var names = objectCreate(null);
+  var brackets = false;
+  var ncg = false;
+  var groupid = 0;
+  var groupname = '';
+  var chr;
+  for (; index < length; index++) {
+    chr = charAt(string, index);
+    if (chr === '\\') {
+      chr += charAt(string, ++index);
+      // use `\x5c` for escaped backslash to avoid corruption by `\k<name>` to `\N` replacement below
+      if (!ncg && charAt(chr, 1) === '\\') {
+        result += '\\x5c';
+        continue;
+      }
+    } else if (chr === ']') {
+      brackets = false;
+    } else if (!brackets) switch (true) {
+      case chr === '[':
+        brackets = true;
+        break;
+      case chr === '(':
+        result += chr;
+        if (exec$1(IS_NCG, stringSlice$3(string, index + 1))) {
+          index += 2;
+          ncg = true;
+          groupid++;
+        } else if (charAt(string, index + 1) !== '?') {
+          groupid++;
+        }
+        continue;
+      case chr === '>' && ncg:
+        if (groupname === '' || hasOwnProperty_1(names, groupname)) {
+          throw new SyntaxError('Invalid capture group name');
+        }
+        names[groupname] = true;
+        named[named.length] = [groupname, groupid];
+        ncg = false;
+        groupname = '';
+        continue;
+    }
+    if (ncg) groupname += chr;
+    else result += chr;
+  }
+  // convert `\k<name>` backreferences to numbered backreferences
+  for (var ni = 0; ni < named.length; ni++) {
+    var backref = '\\k<' + named[ni][0] + '>';
+    var numRef = '\\' + named[ni][1];
+    while (stringIndexOf(result, backref) > -1) {
+      result = replace$1(result, backref, numRef);
+    }
+  } return [result, named];
+};
+
+// `RegExp` constructor
+// https://tc39.es/ecma262/#sec-regexp-constructor
+if (isForced_1('RegExp', BASE_FORCED)) {
+  var RegExpWrapper = function RegExp(pattern, flags) {
+    var thisIsRegExp = objectIsPrototypeOf(RegExpPrototype$1, this);
+    var patternIsRegExp = isRegexp(pattern);
+    var flagsAreUndefined = flags === undefined;
+    var groups = [];
+    var rawPattern = pattern;
+    var rawFlags, dotAll, sticky, handled, result, state;
+
+    if (!thisIsRegExp && patternIsRegExp && flagsAreUndefined && pattern.constructor === RegExpWrapper) {
+      return pattern;
+    }
+
+    if (patternIsRegExp || objectIsPrototypeOf(RegExpPrototype$1, pattern)) {
+      pattern = pattern.source;
+      if (flagsAreUndefined) flags = regexpGetFlags(rawPattern);
+    }
+
+    pattern = pattern === undefined ? '' : toString_1(pattern);
+    flags = flags === undefined ? '' : toString_1(flags);
+    rawPattern = pattern;
+
+    if (regexpUnsupportedDotAll && 'dotAll' in re1) {
+      dotAll = !!flags && stringIndexOf(flags, 's') > -1;
+      if (dotAll) flags = replace$1(flags, /s/g, '');
+    }
+
+    rawFlags = flags;
+
+    if (MISSED_STICKY$1 && 'sticky' in re1) {
+      sticky = !!flags && stringIndexOf(flags, 'y') > -1;
+      if (sticky && UNSUPPORTED_Y$1) flags = replace$1(flags, /y/g, '');
+    }
+
+    if (regexpUnsupportedNcg) {
+      handled = handleNCG(pattern);
+      pattern = handled[0];
+      groups = handled[1];
+    }
+
+    result = inheritIfRequired(NativeRegExp(pattern, flags), thisIsRegExp ? this : RegExpPrototype$1, RegExpWrapper);
+
+    if (dotAll || sticky || groups.length) {
+      state = enforceInternalState(result);
+      if (dotAll) {
+        state.dotAll = true;
+        state.raw = RegExpWrapper(handleDotAll(pattern), rawFlags);
+      }
+      if (sticky) state.sticky = true;
+      if (groups.length) state.groups = groups;
+    }
+
+    if (pattern !== rawPattern) try {
+      // fails in old engines, but we have no alternatives for unsupported regex syntax
+      createNonEnumerableProperty(result, 'source', rawPattern === '' ? '(?:)' : rawPattern);
+    } catch (error) { /* empty */ }
+
+    return result;
+  };
+
+  for (var keys$1 = getOwnPropertyNames$1(NativeRegExp), index = 0; keys$1.length > index;) {
+    proxyAccessor(RegExpWrapper, NativeRegExp, keys$1[index++]);
+  }
+
+  RegExpPrototype$1.constructor = RegExpWrapper;
+  RegExpWrapper.prototype = RegExpPrototype$1;
+  defineBuiltIn(globalThis_1, 'RegExp', RegExpWrapper, { constructor: true });
+}
+
+// https://tc39.es/ecma262/#sec-get-regexp-@@species
+setSpecies('RegExp');
+
+/* eslint-disable regexp/no-empty-capturing-group, regexp/no-empty-group, regexp/no-lazy-ends -- testing */
 /* eslint-disable regexp/no-useless-quantifier -- testing */
 
 
 
 
 
-var getInternalState = internalState.get;
+
+
+var getInternalState$1 = internalState.get;
 
 
 
-var nativeExec = RegExp.prototype.exec;
 var nativeReplace = shared('native-string-replace', String.prototype.replace);
-
+var nativeExec = RegExp.prototype.exec;
 var patchedExec = nativeExec;
+var charAt$1 = functionUncurryThis(''.charAt);
+var indexOf$1 = functionUncurryThis(''.indexOf);
+var replace$2 = functionUncurryThis(''.replace);
+var stringSlice$4 = functionUncurryThis(''.slice);
 
 var UPDATES_LAST_INDEX_WRONG = (function () {
   var re1 = /a/;
   var re2 = /b*/g;
-  nativeExec.call(re1, 'a');
-  nativeExec.call(re2, 'a');
+  functionCall(nativeExec, re1, 'a');
+  functionCall(nativeExec, re2, 'a');
   return re1.lastIndex !== 0 || re2.lastIndex !== 0;
 })();
 
-var UNSUPPORTED_Y$1 = regexpStickyHelpers.UNSUPPORTED_Y || regexpStickyHelpers.BROKEN_CARET;
+var UNSUPPORTED_Y$2 = regexpStickyHelpers.BROKEN_CARET;
 
 // nonparticipating capturing group, copied from es5-shim's String#split patch.
 var NPCG_INCLUDED = /()??/.exec('')[1] !== undefined;
 
-var PATCH = UPDATES_LAST_INDEX_WRONG || NPCG_INCLUDED || UNSUPPORTED_Y$1 || regexpUnsupportedDotAll || regexpUnsupportedNcg;
+var PATCH = UPDATES_LAST_INDEX_WRONG || NPCG_INCLUDED || UNSUPPORTED_Y$2 || regexpUnsupportedDotAll || regexpUnsupportedNcg;
+
+var setGroups = function (re, groups) {
+  var object = re.groups = objectCreate(null);
+  for (var i = 0; i < groups.length; i++) {
+    var group = groups[i];
+    object[group[0]] = re[group[1]];
+  }
+};
 
 if (PATCH) {
-  // eslint-disable-next-line max-statements -- TODO
   patchedExec = function exec(string) {
     var re = this;
-    var state = getInternalState(re);
+    var state = getInternalState$1(re);
     var str = toString_1(string);
     var raw = state.raw;
-    var result, reCopy, lastIndex, match, i, object, group;
+    var result, reCopy, lastIndex;
 
     if (raw) {
       raw.lastIndex = re.lastIndex;
-      result = patchedExec.call(raw, str);
+      result = functionCall(patchedExec, raw, str);
       re.lastIndex = raw.lastIndex;
+
+      if (result && state.groups) setGroups(result, state.groups);
+
       return result;
     }
 
     var groups = state.groups;
-    var sticky = UNSUPPORTED_Y$1 && re.sticky;
-    var flags = regexpFlags.call(re);
+    var sticky = UNSUPPORTED_Y$2 && re.sticky;
+    var flags = functionCall(regexpFlags, re);
     var source = re.source;
     var charsAdded = 0;
     var strCopy = str;
 
     if (sticky) {
-      flags = flags.replace('y', '');
-      if (flags.indexOf('g') === -1) {
+      flags = replace$2(flags, 'y', '');
+      if (indexOf$1(flags, 'g') === -1) {
         flags += 'g';
       }
 
-      strCopy = str.slice(re.lastIndex);
+      strCopy = stringSlice$4(str, re.lastIndex);
       // Support anchored sticky behavior.
-      if (re.lastIndex > 0 && (!re.multiline || re.multiline && str.charAt(re.lastIndex - 1) !== '\n')) {
-        source = '(?: ' + source + ')';
+      var prevChar = re.lastIndex > 0 && charAt$1(str, re.lastIndex - 1);
+      if (re.lastIndex > 0 &&
+        (!re.multiline || re.multiline && prevChar !== '\n' && prevChar !== '\r' && prevChar !== '\u2028' && prevChar !== '\u2029')) {
+        source = '(?: (?:' + source + '))';
         strCopy = ' ' + strCopy;
         charsAdded++;
       }
@@ -1548,12 +3298,12 @@ if (PATCH) {
     }
     if (UPDATES_LAST_INDEX_WRONG) lastIndex = re.lastIndex;
 
-    match = nativeExec.call(sticky ? reCopy : re, strCopy);
+    var match = functionCall(nativeExec, sticky ? reCopy : re, strCopy);
 
     if (sticky) {
       if (match) {
-        match.input = match.input.slice(charsAdded);
-        match[0] = match[0].slice(charsAdded);
+        match.input = str;
+        match[0] = stringSlice$4(match[0], charsAdded);
         match.index = re.lastIndex;
         re.lastIndex += match[0].length;
       } else re.lastIndex = 0;
@@ -1562,21 +3312,15 @@ if (PATCH) {
     }
     if (NPCG_INCLUDED && match && match.length > 1) {
       // Fix browsers whose `exec` methods don't consistently return `undefined`
-      // for NPCG, like IE8. NOTE: This doesn' work for /(.?)?/
-      nativeReplace.call(match[0], reCopy, function () {
-        for (i = 1; i < arguments.length - 2; i++) {
+      // for NPCG, like IE8. NOTE: This doesn't work for /(.?)?/
+      functionCall(nativeReplace, match[0], reCopy, function () {
+        for (var i = 1; i < arguments.length - 2; i++) {
           if (arguments[i] === undefined) match[i] = undefined;
         }
       });
     }
 
-    if (match && groups) {
-      match.groups = object = objectCreate(null);
-      for (i = 0; i < groups.length; i++) {
-        group = groups[i];
-        object[group[0]] = match[group[1]];
-      }
-    }
+    if (match && groups) setGroups(match, groups);
 
     return match;
   };
@@ -1590,6 +3334,32 @@ _export({ target: 'RegExp', proto: true, forced: /./.exec !== regexpExec }, {
   exec: regexpExec
 });
 
+var PROPER_FUNCTION_NAME$2 = functionName.PROPER;
+
+
+
+
+
+
+var TO_STRING = 'toString';
+var RegExpPrototype$2 = RegExp.prototype;
+var nativeToString = RegExpPrototype$2[TO_STRING];
+
+var NOT_GENERIC = fails(function () { return nativeToString.call({ source: 'a', flags: 'b' }) !== '/a/b'; });
+// FF44- RegExp#toString has a wrong name
+var INCORRECT_NAME = PROPER_FUNCTION_NAME$2 && nativeToString.name !== TO_STRING;
+
+// `RegExp.prototype.toString` method
+// https://tc39.es/ecma262/#sec-regexp.prototype.tostring
+if (NOT_GENERIC || INCORRECT_NAME) {
+  defineBuiltIn(RegExpPrototype$2, TO_STRING, function toString() {
+    var R = anObject(this);
+    var pattern = toString_1(R.source);
+    var flags = toString_1(regexpGetFlags(R));
+    return '/' + pattern + '/' + flags;
+  }, { unsafe: true });
+}
+
 // TODO: Remove from `core-js@4` since it's moved to entry points
 
 
@@ -1598,17 +3368,19 @@ _export({ target: 'RegExp', proto: true, forced: /./.exec !== regexpExec }, {
 
 
 
-var SPECIES$3 = wellKnownSymbol('species');
-var RegExpPrototype = RegExp.prototype;
+
+var SPECIES$4 = wellKnownSymbol('species');
+var RegExpPrototype$3 = RegExp.prototype;
 
 var fixRegexpWellKnownSymbolLogic = function (KEY, exec, FORCED, SHAM) {
   var SYMBOL = wellKnownSymbol(KEY);
 
   var DELEGATES_TO_SYMBOL = !fails(function () {
-    // String methods call symbol-named RegEp methods
+    // String methods call symbol-named RegExp methods
     var O = {};
+    // eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
     O[SYMBOL] = function () { return 7; };
-    return ''[KEY](O) != 7;
+    return ''[KEY](O) !== 7;
   });
 
   var DELEGATES_TO_EXEC = DELEGATES_TO_SYMBOL && !fails(function () {
@@ -1620,16 +3392,20 @@ var fixRegexpWellKnownSymbolLogic = function (KEY, exec, FORCED, SHAM) {
       // We can't use real regex here since it causes deoptimization
       // and serious performance degradation in V8
       // https://github.com/zloirock/core-js/issues/306
-      re = {};
       // RegExp[@@split] doesn't call the regex's exec method, but first creates
       // a new one. We need to return the patched regex when creating the new one.
-      re.constructor = {};
-      re.constructor[SPECIES$3] = function () { return re; };
-      re.flags = '';
+      var constructor = {};
+      // eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
+      constructor[SPECIES$4] = function () { return re; };
+      re = { constructor: constructor, flags: '' };
+      // eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
       re[SYMBOL] = /./[SYMBOL];
     }
 
-    re.exec = function () { execCalled = true; return null; };
+    re.exec = function () {
+      execCalled = true;
+      return null;
+    };
 
     re[SYMBOL]('');
     return !execCalled;
@@ -1643,60 +3419,134 @@ var fixRegexpWellKnownSymbolLogic = function (KEY, exec, FORCED, SHAM) {
     var nativeRegExpMethod = /./[SYMBOL];
     var methods = exec(SYMBOL, ''[KEY], function (nativeMethod, regexp, str, arg2, forceStringMethod) {
       var $exec = regexp.exec;
-      if ($exec === regexpExec || $exec === RegExpPrototype.exec) {
+      if ($exec === regexpExec || $exec === RegExpPrototype$3.exec) {
         if (DELEGATES_TO_SYMBOL && !forceStringMethod) {
           // The native String method already delegates to @@method (this
           // polyfilled function), leasing to infinite recursion.
           // We avoid it by directly calling the native @@method method.
-          return { done: true, value: nativeRegExpMethod.call(regexp, str, arg2) };
+          return { done: true, value: functionCall(nativeRegExpMethod, regexp, str, arg2) };
         }
-        return { done: true, value: nativeMethod.call(str, regexp, arg2) };
+        return { done: true, value: functionCall(nativeMethod, str, regexp, arg2) };
       }
       return { done: false };
     });
 
-    redefine(String.prototype, KEY, methods[0]);
-    redefine(RegExpPrototype, SYMBOL, methods[1]);
+    defineBuiltIn(String.prototype, KEY, methods[0]);
+    defineBuiltIn(RegExpPrototype$3, SYMBOL, methods[1]);
   }
 
-  if (SHAM) createNonEnumerableProperty(RegExpPrototype[SYMBOL], 'sham', true);
+  if (SHAM) createNonEnumerableProperty(RegExpPrototype$3[SYMBOL], 'sham', true);
 };
 
-// `String.prototype.codePointAt` methods implementation
-var createMethod$3 = function (CONVERT_TO_STRING) {
+var charAt$2 = functionUncurryThis(''.charAt);
+var charCodeAt$1 = functionUncurryThis(''.charCodeAt);
+var stringSlice$5 = functionUncurryThis(''.slice);
+
+var createMethod$4 = function (CONVERT_TO_STRING) {
   return function ($this, pos) {
     var S = toString_1(requireObjectCoercible($this));
-    var position = toInteger(pos);
+    var position = toIntegerOrInfinity(pos);
     var size = S.length;
     var first, second;
     if (position < 0 || position >= size) return CONVERT_TO_STRING ? '' : undefined;
-    first = S.charCodeAt(position);
+    first = charCodeAt$1(S, position);
     return first < 0xD800 || first > 0xDBFF || position + 1 === size
-      || (second = S.charCodeAt(position + 1)) < 0xDC00 || second > 0xDFFF
-        ? CONVERT_TO_STRING ? S.charAt(position) : first
-        : CONVERT_TO_STRING ? S.slice(position, position + 2) : (first - 0xD800 << 10) + (second - 0xDC00) + 0x10000;
+      || (second = charCodeAt$1(S, position + 1)) < 0xDC00 || second > 0xDFFF
+        ? CONVERT_TO_STRING
+          ? charAt$2(S, position)
+          : first
+        : CONVERT_TO_STRING
+          ? stringSlice$5(S, position, position + 2)
+          : (first - 0xD800 << 10) + (second - 0xDC00) + 0x10000;
   };
 };
 
 var stringMultibyte = {
   // `String.prototype.codePointAt` method
   // https://tc39.es/ecma262/#sec-string.prototype.codepointat
-  codeAt: createMethod$3(false),
+  codeAt: createMethod$4(false),
   // `String.prototype.at` method
   // https://github.com/mathiasbynens/String.prototype.at
-  charAt: createMethod$3(true)
+  charAt: createMethod$4(true)
 };
 
-var charAt = stringMultibyte.charAt;
+var charAt$3 = stringMultibyte.charAt;
 
 // `AdvanceStringIndex` abstract operation
 // https://tc39.es/ecma262/#sec-advancestringindex
 var advanceStringIndex = function (S, index, unicode) {
-  return index + (unicode ? charAt(S, index).length : 1);
+  return index + (unicode ? charAt$3(S, index).length || 1 : 1);
 };
 
-var floor$2 = Math.floor;
-var replace = ''.replace;
+var $TypeError$c = TypeError;
+
+// `RegExpExec` abstract operation
+// https://tc39.es/ecma262/#sec-regexpexec
+var regexpExecAbstract = function (R, S) {
+  var exec = R.exec;
+  if (isCallable(exec)) {
+    var result = functionCall(exec, R, S);
+    if (result !== null) anObject(result);
+    return result;
+  }
+  if (classofRaw(R) === 'RegExp') return functionCall(regexpExec, R, S);
+  throw new $TypeError$c('RegExp#exec called on incompatible receiver');
+};
+
+var stringIndexOf$1 = functionUncurryThis(''.indexOf);
+
+// @@match logic
+fixRegexpWellKnownSymbolLogic('match', function (MATCH, nativeMatch, maybeCallNative) {
+  return [
+    // `String.prototype.match` method
+    // https://tc39.es/ecma262/#sec-string.prototype.match
+    function match(regexp) {
+      var O = requireObjectCoercible(this);
+      var matcher = isObject(regexp) ? getMethod(regexp, MATCH) : undefined;
+      if (matcher) return functionCall(matcher, regexp, O);
+      var S = toString_1(O);
+      return new RegExp(regexp)[MATCH](S);
+    },
+    // `RegExp.prototype[@@match]` method
+    // https://tc39.es/ecma262/#sec-regexp.prototype-@@match
+    function (string) {
+      var rx = anObject(this);
+      var S = toString_1(string);
+      var res = maybeCallNative(nativeMatch, rx, S);
+
+      if (res.done) return res.value;
+
+      var flags = toString_1(regexpGetFlags(rx));
+
+      if (!~stringIndexOf$1(flags, 'g')) return regexpExecAbstract(rx, S);
+
+      var fullUnicode = !!~stringIndexOf$1(flags, 'u') || !!~stringIndexOf$1(flags, 'v');
+      rx.lastIndex = 0;
+      var A = [];
+      var n = 0;
+      var result;
+      while ((result = regexpExecAbstract(rx, S)) !== null) {
+        var matchStr = toString_1(result[0]);
+        A[n] = matchStr;
+        if (matchStr === '') rx.lastIndex = advanceStringIndex(S, toLength(rx.lastIndex), fullUnicode);
+        n++;
+      }
+      return n === 0 ? null : A;
+    }
+  ];
+});
+
+// `String.prototype.repeat` method
+// https://tc39.es/ecma262/#sec-string.prototype.repeat
+_export({ target: 'String', proto: true }, {
+  repeat: stringRepeat
+});
+
+var floor$5 = Math.floor;
+var charAt$4 = functionUncurryThis(''.charAt);
+var replace$3 = functionUncurryThis(''.replace);
+var stringSlice$6 = functionUncurryThis(''.slice);
+// eslint-disable-next-line redos/no-vulnerable -- safe
 var SUBSTITUTION_SYMBOLS = /\$([$&'`]|\d{1,2}|<[^>]*>)/g;
 var SUBSTITUTION_SYMBOLS_NO_NAMED = /\$([$&'`]|\d{1,2})/g;
 
@@ -1710,23 +3560,23 @@ var getSubstitution = function (matched, str, position, captures, namedCaptures,
     namedCaptures = toObject(namedCaptures);
     symbols = SUBSTITUTION_SYMBOLS;
   }
-  return replace.call(replacement, symbols, function (match, ch) {
+  return replace$3(replacement, symbols, function (match, ch) {
     var capture;
-    switch (ch.charAt(0)) {
+    switch (charAt$4(ch, 0)) {
       case '$': return '$';
       case '&': return matched;
-      case '`': return str.slice(0, position);
-      case "'": return str.slice(tailPos);
+      case '`': return stringSlice$6(str, 0, position);
+      case "'": return stringSlice$6(str, tailPos);
       case '<':
-        capture = namedCaptures[ch.slice(1, -1)];
+        capture = namedCaptures[stringSlice$6(ch, 1, -1)];
         break;
       default: // \d\d?
         var n = +ch;
         if (n === 0) return match;
         if (n > m) {
-          var f = floor$2(n / 10);
+          var f = floor$5(n / 10);
           if (f === 0) return match;
-          if (f <= m) return captures[f - 1] === undefined ? ch.charAt(1) : captures[f - 1] + ch.charAt(1);
+          if (f <= m) return captures[f - 1] === undefined ? charAt$4(ch, 1) : captures[f - 1] + charAt$4(ch, 1);
           return match;
         }
         capture = captures[n - 1];
@@ -1735,28 +3585,13 @@ var getSubstitution = function (matched, str, position, captures, namedCaptures,
   });
 };
 
-// `RegExpExec` abstract operation
-// https://tc39.es/ecma262/#sec-regexpexec
-var regexpExecAbstract = function (R, S) {
-  var exec = R.exec;
-  if (typeof exec === 'function') {
-    var result = exec.call(R, S);
-    if (typeof result !== 'object') {
-      throw TypeError('RegExp exec method returned something other than an Object or null');
-    }
-    return result;
-  }
-
-  if (classofRaw(R) !== 'RegExp') {
-    throw TypeError('RegExp#exec called on incompatible receiver');
-  }
-
-  return regexpExec.call(R, S);
-};
-
 var REPLACE = wellKnownSymbol('replace');
-var max$2 = Math.max;
-var min$2 = Math.min;
+var max$3 = Math.max;
+var min$4 = Math.min;
+var concat$1 = functionUncurryThis([].concat);
+var push$2 = functionUncurryThis([].push);
+var stringIndexOf$2 = functionUncurryThis(''.indexOf);
+var stringSlice$7 = functionUncurryThis(''.slice);
 
 var maybeToString = function (it) {
   return it === undefined ? it : String(it);
@@ -1784,6 +3619,7 @@ var REPLACE_SUPPORTS_NAMED_GROUPS = !fails(function () {
     result.groups = { a: '7' };
     return result;
   };
+  // eslint-disable-next-line regexp/no-useless-dollar-replacements -- false positive
   return ''.replace(re, '$<a>') !== '7';
 });
 
@@ -1796,10 +3632,10 @@ fixRegexpWellKnownSymbolLogic('replace', function (_, nativeReplace, maybeCallNa
     // https://tc39.es/ecma262/#sec-string.prototype.replace
     function replace(searchValue, replaceValue) {
       var O = requireObjectCoercible(this);
-      var replacer = searchValue == undefined ? undefined : searchValue[REPLACE];
-      return replacer !== undefined
-        ? replacer.call(searchValue, O, replaceValue)
-        : nativeReplace.call(toString_1(O), searchValue, replaceValue);
+      var replacer = isObject(searchValue) ? getMethod(searchValue, REPLACE) : undefined;
+      return replacer
+        ? functionCall(replacer, searchValue, O, replaceValue)
+        : functionCall(nativeReplace, toString_1(O), searchValue, replaceValue);
     },
     // `RegExp.prototype[@@replace]` method
     // https://tc39.es/ecma262/#sec-regexp.prototype-@@replace
@@ -1807,29 +3643,34 @@ fixRegexpWellKnownSymbolLogic('replace', function (_, nativeReplace, maybeCallNa
       var rx = anObject(this);
       var S = toString_1(string);
 
+      var functionalReplace = isCallable(replaceValue);
+      if (!functionalReplace) replaceValue = toString_1(replaceValue);
+      var flags = toString_1(regexpGetFlags(rx));
+
       if (
-        typeof replaceValue === 'string' &&
-        replaceValue.indexOf(UNSAFE_SUBSTITUTE) === -1 &&
-        replaceValue.indexOf('$<') === -1
+        typeof replaceValue == 'string' &&
+        !~stringIndexOf$2(replaceValue, UNSAFE_SUBSTITUTE) &&
+        !~stringIndexOf$2(replaceValue, '$<') &&
+        !~stringIndexOf$2(flags, 'y')
       ) {
         var res = maybeCallNative(nativeReplace, rx, S, replaceValue);
         if (res.done) return res.value;
       }
 
-      var functionalReplace = typeof replaceValue === 'function';
-      if (!functionalReplace) replaceValue = toString_1(replaceValue);
-
-      var global = rx.global;
+      var global = !!~stringIndexOf$2(flags, 'g');
+      var fullUnicode;
       if (global) {
-        var fullUnicode = rx.unicode;
+        fullUnicode = !!~stringIndexOf$2(flags, 'u') || !!~stringIndexOf$2(flags, 'v');
         rx.lastIndex = 0;
       }
+
       var results = [];
+      var result;
       while (true) {
-        var result = regexpExecAbstract(rx, S);
+        result = regexpExecAbstract(rx, S);
         if (result === null) break;
 
-        results.push(result);
+        push$2(results, result);
         if (!global) break;
 
         var matchStr = toString_1(result[0]);
@@ -1842,721 +3683,212 @@ fixRegexpWellKnownSymbolLogic('replace', function (_, nativeReplace, maybeCallNa
         result = results[i];
 
         var matched = toString_1(result[0]);
-        var position = max$2(min$2(toInteger(result.index), S.length), 0);
+        var position = max$3(min$4(toIntegerOrInfinity(result.index), S.length), 0);
         var captures = [];
+        var replacement;
         // NOTE: This is equivalent to
         //   captures = result.slice(1).map(maybeToString)
         // but for some reason `nativeSlice.call(result, 1, result.length)` (called in
         // the slice polyfill when slicing native arrays) "doesn't work" in safari 9 and
         // causes a crash (https://pastebin.com/N21QzeQA) when trying to debug it.
-        for (var j = 1; j < result.length; j++) captures.push(maybeToString(result[j]));
+        for (var j = 1; j < result.length; j++) push$2(captures, maybeToString(result[j]));
         var namedCaptures = result.groups;
         if (functionalReplace) {
-          var replacerArgs = [matched].concat(captures, position, S);
-          if (namedCaptures !== undefined) replacerArgs.push(namedCaptures);
-          var replacement = toString_1(replaceValue.apply(undefined, replacerArgs));
+          var replacerArgs = concat$1([matched], captures, position, S);
+          if (namedCaptures !== undefined) push$2(replacerArgs, namedCaptures);
+          replacement = toString_1(functionApply(replaceValue, undefined, replacerArgs));
         } else {
           replacement = getSubstitution(matched, S, position, captures, namedCaptures, replaceValue);
         }
         if (position >= nextSourcePosition) {
-          accumulatedResult += S.slice(nextSourcePosition, position) + replacement;
+          accumulatedResult += stringSlice$7(S, nextSourcePosition, position) + replacement;
           nextSourcePosition = position + matched.length;
         }
       }
-      return accumulatedResult + S.slice(nextSourcePosition);
+
+      return accumulatedResult + stringSlice$7(S, nextSourcePosition);
     }
   ];
 }, !REPLACE_SUPPORTS_NAMED_GROUPS || !REPLACE_KEEPS_$0 || REGEXP_REPLACE_SUBSTITUTES_UNDEFINED_CAPTURE);
 
-// `Array.prototype.{ reduce, reduceRight }` methods implementation
-var createMethod$4 = function (IS_RIGHT) {
-  return function (that, callbackfn, argumentsLength, memo) {
-    aFunction$1(callbackfn);
-    var O = toObject(that);
-    var self = indexedObject(O);
-    var length = toLength(O.length);
-    var index = IS_RIGHT ? length - 1 : 0;
-    var i = IS_RIGHT ? -1 : 1;
-    if (argumentsLength < 2) while (true) {
-      if (index in self) {
-        memo = self[index];
-        index += i;
-        break;
-      }
-      index += i;
-      if (IS_RIGHT ? index < 0 : length <= index) {
-        throw TypeError('Reduce of empty array with no initial value');
-      }
-    }
-    for (;IS_RIGHT ? index >= 0 : length > index; index += i) if (index in self) {
-      memo = callbackfn(memo, self[index], index, O);
-    }
-    return memo;
-  };
+var $TypeError$d = TypeError;
+
+// `Assert: IsConstructor(argument) is true`
+var aConstructor = function (argument) {
+  if (isConstructor(argument)) return argument;
+  throw new $TypeError$d(tryToString(argument) + ' is not a constructor');
 };
 
-var arrayReduce = {
-  // `Array.prototype.reduce` method
-  // https://tc39.es/ecma262/#sec-array.prototype.reduce
-  left: createMethod$4(false),
-  // `Array.prototype.reduceRight` method
-  // https://tc39.es/ecma262/#sec-array.prototype.reduceright
-  right: createMethod$4(true)
-};
-
-var engineIsNode = classofRaw(global_1.process) == 'process';
-
-var $reduce = arrayReduce.left;
-
-
-
-
-var STRICT_METHOD$3 = arrayMethodIsStrict('reduce');
-// Chrome 80-82 has a critical bug
-// https://bugs.chromium.org/p/chromium/issues/detail?id=1049982
-var CHROME_BUG = !engineIsNode && engineV8Version > 79 && engineV8Version < 83;
-
-// `Array.prototype.reduce` method
-// https://tc39.es/ecma262/#sec-array.prototype.reduce
-_export({ target: 'Array', proto: true, forced: !STRICT_METHOD$3 || CHROME_BUG }, {
-  reduce: function reduce(callbackfn /* , initialValue */) {
-    return $reduce(this, callbackfn, arguments.length, arguments.length > 1 ? arguments[1] : undefined);
-  }
-});
-
-var $filter = arrayIteration.filter;
-
-
-var HAS_SPECIES_SUPPORT$2 = arrayMethodHasSpeciesSupport('filter');
-
-// `Array.prototype.filter` method
-// https://tc39.es/ecma262/#sec-array.prototype.filter
-// with adding support of @@species
-_export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT$2 }, {
-  filter: function filter(callbackfn /* , thisArg */) {
-    return $filter(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
-  }
-});
-
-var iterators = {};
-
-var correctPrototypeGetter = !fails(function () {
-  function F() { /* empty */ }
-  F.prototype.constructor = null;
-  // eslint-disable-next-line es/no-object-getprototypeof -- required for testing
-  return Object.getPrototypeOf(new F()) !== F.prototype;
-});
-
-var IE_PROTO$1 = sharedKey('IE_PROTO');
-var ObjectPrototype = Object.prototype;
-
-// `Object.getPrototypeOf` method
-// https://tc39.es/ecma262/#sec-object.getprototypeof
-// eslint-disable-next-line es/no-object-getprototypeof -- safe
-var objectGetPrototypeOf = correctPrototypeGetter ? Object.getPrototypeOf : function (O) {
-  O = toObject(O);
-  if (has(O, IE_PROTO$1)) return O[IE_PROTO$1];
-  if (typeof O.constructor == 'function' && O instanceof O.constructor) {
-    return O.constructor.prototype;
-  } return O instanceof Object ? ObjectPrototype : null;
-};
-
-var ITERATOR = wellKnownSymbol('iterator');
-var BUGGY_SAFARI_ITERATORS = false;
-
-var returnThis = function () { return this; };
-
-// `%IteratorPrototype%` object
-// https://tc39.es/ecma262/#sec-%iteratorprototype%-object
-var IteratorPrototype, PrototypeOfArrayIteratorPrototype, arrayIterator;
-
-/* eslint-disable es/no-array-prototype-keys -- safe */
-if ([].keys) {
-  arrayIterator = [].keys();
-  // Safari 8 has buggy iterators w/o `next`
-  if (!('next' in arrayIterator)) BUGGY_SAFARI_ITERATORS = true;
-  else {
-    PrototypeOfArrayIteratorPrototype = objectGetPrototypeOf(objectGetPrototypeOf(arrayIterator));
-    if (PrototypeOfArrayIteratorPrototype !== Object.prototype) IteratorPrototype = PrototypeOfArrayIteratorPrototype;
-  }
-}
-
-var NEW_ITERATOR_PROTOTYPE = IteratorPrototype == undefined || fails(function () {
-  var test = {};
-  // FF44- legacy iterators case
-  return IteratorPrototype[ITERATOR].call(test) !== test;
-});
-
-if (NEW_ITERATOR_PROTOTYPE) IteratorPrototype = {};
-
-// `%IteratorPrototype%[@@iterator]()` method
-// https://tc39.es/ecma262/#sec-%iteratorprototype%-@@iterator
-if ( !has(IteratorPrototype, ITERATOR)) {
-  createNonEnumerableProperty(IteratorPrototype, ITERATOR, returnThis);
-}
-
-var iteratorsCore = {
-  IteratorPrototype: IteratorPrototype,
-  BUGGY_SAFARI_ITERATORS: BUGGY_SAFARI_ITERATORS
-};
-
-var defineProperty$2 = objectDefineProperty.f;
-
-
-
-var TO_STRING_TAG = wellKnownSymbol('toStringTag');
-
-var setToStringTag = function (it, TAG, STATIC) {
-  if (it && !has(it = STATIC ? it : it.prototype, TO_STRING_TAG)) {
-    defineProperty$2(it, TO_STRING_TAG, { configurable: true, value: TAG });
-  }
-};
-
-var IteratorPrototype$1 = iteratorsCore.IteratorPrototype;
-
-
-
-
-
-var returnThis$1 = function () { return this; };
-
-var createIteratorConstructor = function (IteratorConstructor, NAME, next) {
-  var TO_STRING_TAG = NAME + ' Iterator';
-  IteratorConstructor.prototype = objectCreate(IteratorPrototype$1, { next: createPropertyDescriptor(1, next) });
-  setToStringTag(IteratorConstructor, TO_STRING_TAG, false);
-  iterators[TO_STRING_TAG] = returnThis$1;
-  return IteratorConstructor;
-};
-
-var IteratorPrototype$2 = iteratorsCore.IteratorPrototype;
-var BUGGY_SAFARI_ITERATORS$1 = iteratorsCore.BUGGY_SAFARI_ITERATORS;
-var ITERATOR$1 = wellKnownSymbol('iterator');
-var KEYS = 'keys';
-var VALUES = 'values';
-var ENTRIES = 'entries';
-
-var returnThis$2 = function () { return this; };
-
-var defineIterator = function (Iterable, NAME, IteratorConstructor, next, DEFAULT, IS_SET, FORCED) {
-  createIteratorConstructor(IteratorConstructor, NAME, next);
-
-  var getIterationMethod = function (KIND) {
-    if (KIND === DEFAULT && defaultIterator) return defaultIterator;
-    if (!BUGGY_SAFARI_ITERATORS$1 && KIND in IterablePrototype) return IterablePrototype[KIND];
-    switch (KIND) {
-      case KEYS: return function keys() { return new IteratorConstructor(this, KIND); };
-      case VALUES: return function values() { return new IteratorConstructor(this, KIND); };
-      case ENTRIES: return function entries() { return new IteratorConstructor(this, KIND); };
-    } return function () { return new IteratorConstructor(this); };
-  };
-
-  var TO_STRING_TAG = NAME + ' Iterator';
-  var INCORRECT_VALUES_NAME = false;
-  var IterablePrototype = Iterable.prototype;
-  var nativeIterator = IterablePrototype[ITERATOR$1]
-    || IterablePrototype['@@iterator']
-    || DEFAULT && IterablePrototype[DEFAULT];
-  var defaultIterator = !BUGGY_SAFARI_ITERATORS$1 && nativeIterator || getIterationMethod(DEFAULT);
-  var anyNativeIterator = NAME == 'Array' ? IterablePrototype.entries || nativeIterator : nativeIterator;
-  var CurrentIteratorPrototype, methods, KEY;
-
-  // fix native
-  if (anyNativeIterator) {
-    CurrentIteratorPrototype = objectGetPrototypeOf(anyNativeIterator.call(new Iterable()));
-    if (IteratorPrototype$2 !== Object.prototype && CurrentIteratorPrototype.next) {
-      if ( objectGetPrototypeOf(CurrentIteratorPrototype) !== IteratorPrototype$2) {
-        if (objectSetPrototypeOf) {
-          objectSetPrototypeOf(CurrentIteratorPrototype, IteratorPrototype$2);
-        } else if (typeof CurrentIteratorPrototype[ITERATOR$1] != 'function') {
-          createNonEnumerableProperty(CurrentIteratorPrototype, ITERATOR$1, returnThis$2);
-        }
-      }
-      // Set @@toStringTag to native iterators
-      setToStringTag(CurrentIteratorPrototype, TO_STRING_TAG, true);
-    }
-  }
-
-  // fix Array.prototype.{ values, @@iterator }.name in V8 / FF
-  if (DEFAULT == VALUES && nativeIterator && nativeIterator.name !== VALUES) {
-    INCORRECT_VALUES_NAME = true;
-    defaultIterator = function values() { return nativeIterator.call(this); };
-  }
-
-  // define iterator
-  if ( IterablePrototype[ITERATOR$1] !== defaultIterator) {
-    createNonEnumerableProperty(IterablePrototype, ITERATOR$1, defaultIterator);
-  }
-  iterators[NAME] = defaultIterator;
-
-  // export additional methods
-  if (DEFAULT) {
-    methods = {
-      values: getIterationMethod(VALUES),
-      keys: IS_SET ? defaultIterator : getIterationMethod(KEYS),
-      entries: getIterationMethod(ENTRIES)
-    };
-    if (FORCED) for (KEY in methods) {
-      if (BUGGY_SAFARI_ITERATORS$1 || INCORRECT_VALUES_NAME || !(KEY in IterablePrototype)) {
-        redefine(IterablePrototype, KEY, methods[KEY]);
-      }
-    } else _export({ target: NAME, proto: true, forced: BUGGY_SAFARI_ITERATORS$1 || INCORRECT_VALUES_NAME }, methods);
-  }
-
-  return methods;
-};
-
-var ARRAY_ITERATOR = 'Array Iterator';
-var setInternalState = internalState.set;
-var getInternalState$1 = internalState.getterFor(ARRAY_ITERATOR);
-
-// `Array.prototype.entries` method
-// https://tc39.es/ecma262/#sec-array.prototype.entries
-// `Array.prototype.keys` method
-// https://tc39.es/ecma262/#sec-array.prototype.keys
-// `Array.prototype.values` method
-// https://tc39.es/ecma262/#sec-array.prototype.values
-// `Array.prototype[@@iterator]` method
-// https://tc39.es/ecma262/#sec-array.prototype-@@iterator
-// `CreateArrayIterator` internal method
-// https://tc39.es/ecma262/#sec-createarrayiterator
-var es_array_iterator = defineIterator(Array, 'Array', function (iterated, kind) {
-  setInternalState(this, {
-    type: ARRAY_ITERATOR,
-    target: toIndexedObject(iterated), // target
-    index: 0,                          // next index
-    kind: kind                         // kind
-  });
-// `%ArrayIteratorPrototype%.next` method
-// https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
-}, function () {
-  var state = getInternalState$1(this);
-  var target = state.target;
-  var kind = state.kind;
-  var index = state.index++;
-  if (!target || index >= target.length) {
-    state.target = undefined;
-    return { value: undefined, done: true };
-  }
-  if (kind == 'keys') return { value: index, done: false };
-  if (kind == 'values') return { value: target[index], done: false };
-  return { value: [index, target[index]], done: false };
-}, 'values');
-
-// argumentsList[@@iterator] is %ArrayProto_values%
-// https://tc39.es/ecma262/#sec-createunmappedargumentsobject
-// https://tc39.es/ecma262/#sec-createmappedargumentsobject
-iterators.Arguments = iterators.Array;
-
-// https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
-addToUnscopables('keys');
-addToUnscopables('values');
-addToUnscopables('entries');
-
-// eslint-disable-next-line es/no-typed-arrays -- safe
-var arrayBufferNative = typeof ArrayBuffer !== 'undefined' && typeof DataView !== 'undefined';
-
-var redefineAll = function (target, src, options) {
-  for (var key in src) redefine(target, key, src[key], options);
-  return target;
-};
-
-var anInstance = function (it, Constructor, name) {
-  if (!(it instanceof Constructor)) {
-    throw TypeError('Incorrect ' + (name ? name + ' ' : '') + 'invocation');
-  } return it;
-};
-
-// `ToIndex` abstract operation
-// https://tc39.es/ecma262/#sec-toindex
-var toIndex = function (it) {
-  if (it === undefined) return 0;
-  var number = toInteger(it);
-  var length = toLength(number);
-  if (number !== length) throw RangeError('Wrong length or index');
-  return length;
-};
-
-// IEEE754 conversions based on https://github.com/feross/ieee754
-var abs = Math.abs;
-var pow = Math.pow;
-var floor$3 = Math.floor;
-var log = Math.log;
-var LN2 = Math.LN2;
-
-var pack = function (number, mantissaLength, bytes) {
-  var buffer = new Array(bytes);
-  var exponentLength = bytes * 8 - mantissaLength - 1;
-  var eMax = (1 << exponentLength) - 1;
-  var eBias = eMax >> 1;
-  var rt = mantissaLength === 23 ? pow(2, -24) - pow(2, -77) : 0;
-  var sign = number < 0 || number === 0 && 1 / number < 0 ? 1 : 0;
-  var index = 0;
-  var exponent, mantissa, c;
-  number = abs(number);
-  // eslint-disable-next-line no-self-compare -- NaN check
-  if (number != number || number === Infinity) {
-    // eslint-disable-next-line no-self-compare -- NaN check
-    mantissa = number != number ? 1 : 0;
-    exponent = eMax;
-  } else {
-    exponent = floor$3(log(number) / LN2);
-    if (number * (c = pow(2, -exponent)) < 1) {
-      exponent--;
-      c *= 2;
-    }
-    if (exponent + eBias >= 1) {
-      number += rt / c;
-    } else {
-      number += rt * pow(2, 1 - eBias);
-    }
-    if (number * c >= 2) {
-      exponent++;
-      c /= 2;
-    }
-    if (exponent + eBias >= eMax) {
-      mantissa = 0;
-      exponent = eMax;
-    } else if (exponent + eBias >= 1) {
-      mantissa = (number * c - 1) * pow(2, mantissaLength);
-      exponent = exponent + eBias;
-    } else {
-      mantissa = number * pow(2, eBias - 1) * pow(2, mantissaLength);
-      exponent = 0;
-    }
-  }
-  for (; mantissaLength >= 8; buffer[index++] = mantissa & 255, mantissa /= 256, mantissaLength -= 8);
-  exponent = exponent << mantissaLength | mantissa;
-  exponentLength += mantissaLength;
-  for (; exponentLength > 0; buffer[index++] = exponent & 255, exponent /= 256, exponentLength -= 8);
-  buffer[--index] |= sign * 128;
-  return buffer;
-};
-
-var unpack = function (buffer, mantissaLength) {
-  var bytes = buffer.length;
-  var exponentLength = bytes * 8 - mantissaLength - 1;
-  var eMax = (1 << exponentLength) - 1;
-  var eBias = eMax >> 1;
-  var nBits = exponentLength - 7;
-  var index = bytes - 1;
-  var sign = buffer[index--];
-  var exponent = sign & 127;
-  var mantissa;
-  sign >>= 7;
-  for (; nBits > 0; exponent = exponent * 256 + buffer[index], index--, nBits -= 8);
-  mantissa = exponent & (1 << -nBits) - 1;
-  exponent >>= -nBits;
-  nBits += mantissaLength;
-  for (; nBits > 0; mantissa = mantissa * 256 + buffer[index], index--, nBits -= 8);
-  if (exponent === 0) {
-    exponent = 1 - eBias;
-  } else if (exponent === eMax) {
-    return mantissa ? NaN : sign ? -Infinity : Infinity;
-  } else {
-    mantissa = mantissa + pow(2, mantissaLength);
-    exponent = exponent - eBias;
-  } return (sign ? -1 : 1) * mantissa * pow(2, exponent - mantissaLength);
-};
-
-var ieee754 = {
-  pack: pack,
-  unpack: unpack
-};
-
-var getOwnPropertyNames$1 = objectGetOwnPropertyNames.f;
-var defineProperty$3 = objectDefineProperty.f;
-
-
-
-
-var getInternalState$2 = internalState.get;
-var setInternalState$1 = internalState.set;
-var ARRAY_BUFFER = 'ArrayBuffer';
-var DATA_VIEW = 'DataView';
-var PROTOTYPE$1 = 'prototype';
-var WRONG_LENGTH = 'Wrong length';
-var WRONG_INDEX = 'Wrong index';
-var NativeArrayBuffer = global_1[ARRAY_BUFFER];
-var $ArrayBuffer = NativeArrayBuffer;
-var $DataView = global_1[DATA_VIEW];
-var $DataViewPrototype = $DataView && $DataView[PROTOTYPE$1];
-var ObjectPrototype$1 = Object.prototype;
-var RangeError$1 = global_1.RangeError;
-
-var packIEEE754 = ieee754.pack;
-var unpackIEEE754 = ieee754.unpack;
-
-var packInt8 = function (number) {
-  return [number & 0xFF];
-};
-
-var packInt16 = function (number) {
-  return [number & 0xFF, number >> 8 & 0xFF];
-};
-
-var packInt32 = function (number) {
-  return [number & 0xFF, number >> 8 & 0xFF, number >> 16 & 0xFF, number >> 24 & 0xFF];
-};
-
-var unpackInt32 = function (buffer) {
-  return buffer[3] << 24 | buffer[2] << 16 | buffer[1] << 8 | buffer[0];
-};
-
-var packFloat32 = function (number) {
-  return packIEEE754(number, 23, 4);
-};
-
-var packFloat64 = function (number) {
-  return packIEEE754(number, 52, 8);
-};
-
-var addGetter = function (Constructor, key) {
-  defineProperty$3(Constructor[PROTOTYPE$1], key, { get: function () { return getInternalState$2(this)[key]; } });
-};
-
-var get$1 = function (view, count, index, isLittleEndian) {
-  var intIndex = toIndex(index);
-  var store = getInternalState$2(view);
-  if (intIndex + count > store.byteLength) throw RangeError$1(WRONG_INDEX);
-  var bytes = getInternalState$2(store.buffer).bytes;
-  var start = intIndex + store.byteOffset;
-  var pack = bytes.slice(start, start + count);
-  return isLittleEndian ? pack : pack.reverse();
-};
-
-var set$1 = function (view, count, index, conversion, value, isLittleEndian) {
-  var intIndex = toIndex(index);
-  var store = getInternalState$2(view);
-  if (intIndex + count > store.byteLength) throw RangeError$1(WRONG_INDEX);
-  var bytes = getInternalState$2(store.buffer).bytes;
-  var start = intIndex + store.byteOffset;
-  var pack = conversion(+value);
-  for (var i = 0; i < count; i++) bytes[start + i] = pack[isLittleEndian ? i : count - i - 1];
-};
-
-if (!arrayBufferNative) {
-  $ArrayBuffer = function ArrayBuffer(length) {
-    anInstance(this, $ArrayBuffer, ARRAY_BUFFER);
-    var byteLength = toIndex(length);
-    setInternalState$1(this, {
-      bytes: arrayFill.call(new Array(byteLength), 0),
-      byteLength: byteLength
-    });
-    if (!descriptors) this.byteLength = byteLength;
-  };
-
-  $DataView = function DataView(buffer, byteOffset, byteLength) {
-    anInstance(this, $DataView, DATA_VIEW);
-    anInstance(buffer, $ArrayBuffer, DATA_VIEW);
-    var bufferLength = getInternalState$2(buffer).byteLength;
-    var offset = toInteger(byteOffset);
-    if (offset < 0 || offset > bufferLength) throw RangeError$1('Wrong offset');
-    byteLength = byteLength === undefined ? bufferLength - offset : toLength(byteLength);
-    if (offset + byteLength > bufferLength) throw RangeError$1(WRONG_LENGTH);
-    setInternalState$1(this, {
-      buffer: buffer,
-      byteLength: byteLength,
-      byteOffset: offset
-    });
-    if (!descriptors) {
-      this.buffer = buffer;
-      this.byteLength = byteLength;
-      this.byteOffset = offset;
-    }
-  };
-
-  if (descriptors) {
-    addGetter($ArrayBuffer, 'byteLength');
-    addGetter($DataView, 'buffer');
-    addGetter($DataView, 'byteLength');
-    addGetter($DataView, 'byteOffset');
-  }
-
-  redefineAll($DataView[PROTOTYPE$1], {
-    getInt8: function getInt8(byteOffset) {
-      return get$1(this, 1, byteOffset)[0] << 24 >> 24;
-    },
-    getUint8: function getUint8(byteOffset) {
-      return get$1(this, 1, byteOffset)[0];
-    },
-    getInt16: function getInt16(byteOffset /* , littleEndian */) {
-      var bytes = get$1(this, 2, byteOffset, arguments.length > 1 ? arguments[1] : undefined);
-      return (bytes[1] << 8 | bytes[0]) << 16 >> 16;
-    },
-    getUint16: function getUint16(byteOffset /* , littleEndian */) {
-      var bytes = get$1(this, 2, byteOffset, arguments.length > 1 ? arguments[1] : undefined);
-      return bytes[1] << 8 | bytes[0];
-    },
-    getInt32: function getInt32(byteOffset /* , littleEndian */) {
-      return unpackInt32(get$1(this, 4, byteOffset, arguments.length > 1 ? arguments[1] : undefined));
-    },
-    getUint32: function getUint32(byteOffset /* , littleEndian */) {
-      return unpackInt32(get$1(this, 4, byteOffset, arguments.length > 1 ? arguments[1] : undefined)) >>> 0;
-    },
-    getFloat32: function getFloat32(byteOffset /* , littleEndian */) {
-      return unpackIEEE754(get$1(this, 4, byteOffset, arguments.length > 1 ? arguments[1] : undefined), 23);
-    },
-    getFloat64: function getFloat64(byteOffset /* , littleEndian */) {
-      return unpackIEEE754(get$1(this, 8, byteOffset, arguments.length > 1 ? arguments[1] : undefined), 52);
-    },
-    setInt8: function setInt8(byteOffset, value) {
-      set$1(this, 1, byteOffset, packInt8, value);
-    },
-    setUint8: function setUint8(byteOffset, value) {
-      set$1(this, 1, byteOffset, packInt8, value);
-    },
-    setInt16: function setInt16(byteOffset, value /* , littleEndian */) {
-      set$1(this, 2, byteOffset, packInt16, value, arguments.length > 2 ? arguments[2] : undefined);
-    },
-    setUint16: function setUint16(byteOffset, value /* , littleEndian */) {
-      set$1(this, 2, byteOffset, packInt16, value, arguments.length > 2 ? arguments[2] : undefined);
-    },
-    setInt32: function setInt32(byteOffset, value /* , littleEndian */) {
-      set$1(this, 4, byteOffset, packInt32, value, arguments.length > 2 ? arguments[2] : undefined);
-    },
-    setUint32: function setUint32(byteOffset, value /* , littleEndian */) {
-      set$1(this, 4, byteOffset, packInt32, value, arguments.length > 2 ? arguments[2] : undefined);
-    },
-    setFloat32: function setFloat32(byteOffset, value /* , littleEndian */) {
-      set$1(this, 4, byteOffset, packFloat32, value, arguments.length > 2 ? arguments[2] : undefined);
-    },
-    setFloat64: function setFloat64(byteOffset, value /* , littleEndian */) {
-      set$1(this, 8, byteOffset, packFloat64, value, arguments.length > 2 ? arguments[2] : undefined);
-    }
-  });
-} else {
-  /* eslint-disable no-new -- required for testing */
-  if (!fails(function () {
-    NativeArrayBuffer(1);
-  }) || !fails(function () {
-    new NativeArrayBuffer(-1);
-  }) || fails(function () {
-    new NativeArrayBuffer();
-    new NativeArrayBuffer(1.5);
-    new NativeArrayBuffer(NaN);
-    return NativeArrayBuffer.name != ARRAY_BUFFER;
-  })) {
-  /* eslint-enable no-new -- required for testing */
-    $ArrayBuffer = function ArrayBuffer(length) {
-      anInstance(this, $ArrayBuffer);
-      return new NativeArrayBuffer(toIndex(length));
-    };
-    var ArrayBufferPrototype = $ArrayBuffer[PROTOTYPE$1] = NativeArrayBuffer[PROTOTYPE$1];
-    for (var keys$2 = getOwnPropertyNames$1(NativeArrayBuffer), j$1 = 0, key$1; keys$2.length > j$1;) {
-      if (!((key$1 = keys$2[j$1++]) in $ArrayBuffer)) {
-        createNonEnumerableProperty($ArrayBuffer, key$1, NativeArrayBuffer[key$1]);
-      }
-    }
-    ArrayBufferPrototype.constructor = $ArrayBuffer;
-  }
-
-  // WebKit bug - the same parent prototype for typed arrays and data view
-  if (objectSetPrototypeOf && objectGetPrototypeOf($DataViewPrototype) !== ObjectPrototype$1) {
-    objectSetPrototypeOf($DataViewPrototype, ObjectPrototype$1);
-  }
-
-  // iOS Safari 7.x bug
-  var testView = new $DataView(new $ArrayBuffer(2));
-  var $setInt8 = $DataViewPrototype.setInt8;
-  testView.setInt8(0, 2147483648);
-  testView.setInt8(1, 2147483649);
-  if (testView.getInt8(0) || !testView.getInt8(1)) redefineAll($DataViewPrototype, {
-    setInt8: function setInt8(byteOffset, value) {
-      $setInt8.call(this, byteOffset, value << 24 >> 24);
-    },
-    setUint8: function setUint8(byteOffset, value) {
-      $setInt8.call(this, byteOffset, value << 24 >> 24);
-    }
-  }, { unsafe: true });
-}
-
-setToStringTag($ArrayBuffer, ARRAY_BUFFER);
-setToStringTag($DataView, DATA_VIEW);
-
-var arrayBuffer = {
-  ArrayBuffer: $ArrayBuffer,
-  DataView: $DataView
-};
-
-var SPECIES$4 = wellKnownSymbol('species');
+var SPECIES$5 = wellKnownSymbol('species');
 
 // `SpeciesConstructor` abstract operation
 // https://tc39.es/ecma262/#sec-speciesconstructor
 var speciesConstructor = function (O, defaultConstructor) {
   var C = anObject(O).constructor;
   var S;
-  return C === undefined || (S = anObject(C)[SPECIES$4]) == undefined ? defaultConstructor : aFunction$1(S);
+  return C === undefined || isNullOrUndefined(S = anObject(C)[SPECIES$5]) ? defaultConstructor : aConstructor(S);
 };
 
-var ArrayBuffer$1 = arrayBuffer.ArrayBuffer;
-var DataView$1 = arrayBuffer.DataView;
-var nativeArrayBufferSlice = ArrayBuffer$1.prototype.slice;
+var UNSUPPORTED_Y$3 = regexpStickyHelpers.UNSUPPORTED_Y;
+var MAX_UINT32 = 0xFFFFFFFF;
+var min$5 = Math.min;
+var push$3 = functionUncurryThis([].push);
+var stringSlice$8 = functionUncurryThis(''.slice);
+var stringIndexOf$3 = functionUncurryThis(''.indexOf);
 
-var INCORRECT_SLICE = fails(function () {
-  return !new ArrayBuffer$1(2).slice(1, undefined).byteLength;
+// Chrome 51 has a buggy "split" implementation when RegExp#exec !== nativeExec
+// Weex JS has frozen built-in prototypes, so use try / catch wrapper
+var SPLIT_WORKS_WITH_OVERWRITTEN_EXEC = !fails(function () {
+  // eslint-disable-next-line regexp/no-empty-group -- required for testing
+  var re = /(?:)/;
+  var originalExec = re.exec;
+  re.exec = function () { return originalExec.apply(this, arguments); };
+  var result = 'ab'.split(re);
+  return result.length !== 2 || result[0] !== 'a' || result[1] !== 'b';
 });
 
-// `ArrayBuffer.prototype.slice` method
-// https://tc39.es/ecma262/#sec-arraybuffer.prototype.slice
-_export({ target: 'ArrayBuffer', proto: true, unsafe: true, forced: INCORRECT_SLICE }, {
-  slice: function slice(start, end) {
-    if (nativeArrayBufferSlice !== undefined && end === undefined) {
-      return nativeArrayBufferSlice.call(anObject(this), start); // FF fix
+var BUGGY = 'abbc'.split(/(b)*/)[1] === 'c' ||
+  // eslint-disable-next-line regexp/no-empty-group -- required for testing
+  'test'.split(/(?:)/, -1).length !== 4 ||
+  'ab'.split(/(?:ab)*/).length !== 2 ||
+  '.'.split(/(.?)(.?)/).length !== 4 ||
+  // eslint-disable-next-line regexp/no-empty-capturing-group, regexp/no-empty-group -- required for testing
+  '.'.split(/()()/).length > 1 ||
+  ''.split(/.?/).length;
+
+// @@split logic
+fixRegexpWellKnownSymbolLogic('split', function (SPLIT, nativeSplit, maybeCallNative) {
+  var internalSplit = '0'.split(undefined, 0).length ? function (separator, limit) {
+    return separator === undefined && limit === 0 ? [] : functionCall(nativeSplit, this, separator, limit);
+  } : nativeSplit;
+
+  return [
+    // `String.prototype.split` method
+    // https://tc39.es/ecma262/#sec-string.prototype.split
+    function split(separator, limit) {
+      var O = requireObjectCoercible(this);
+      var splitter = isObject(separator) ? getMethod(separator, SPLIT) : undefined;
+      return splitter
+        ? functionCall(splitter, separator, O, limit)
+        : functionCall(internalSplit, toString_1(O), separator, limit);
+    },
+    // `RegExp.prototype[@@split]` method
+    // https://tc39.es/ecma262/#sec-regexp.prototype-@@split
+    //
+    // NOTE: This cannot be properly polyfilled in engines that don't support
+    // the 'y' flag.
+    function (string, limit) {
+      var rx = anObject(this);
+      var S = toString_1(string);
+
+      if (!BUGGY) {
+        var res = maybeCallNative(internalSplit, rx, S, limit, internalSplit !== nativeSplit);
+        if (res.done) return res.value;
+      }
+
+      var C = speciesConstructor(rx, RegExp);
+      var flags = toString_1(regexpGetFlags(rx));
+      var unicodeMatching = !!~stringIndexOf$3(flags, 'u') || !!~stringIndexOf$3(flags, 'v');
+      if (UNSUPPORTED_Y$3) {
+        if (!~stringIndexOf$3(flags, 'g')) flags += 'g';
+      } else if (!~stringIndexOf$3(flags, 'y')) flags += 'y';
+      // ^(? + rx + ) is needed, in combination with some S slicing, to
+      // simulate the 'y' flag.
+      var splitter = new C(UNSUPPORTED_Y$3 ? '^(?:' + rx.source + ')' : rx, flags);
+      var lim = limit === undefined ? MAX_UINT32 : limit >>> 0;
+      if (lim === 0) return [];
+      if (S.length === 0) return regexpExecAbstract(splitter, S) === null ? [S] : [];
+      var p = 0;
+      var q = 0;
+      var A = [];
+      while (q < S.length) {
+        splitter.lastIndex = UNSUPPORTED_Y$3 ? 0 : q;
+        var z = regexpExecAbstract(splitter, UNSUPPORTED_Y$3 ? stringSlice$8(S, q) : S);
+        var e;
+        if (
+          z === null ||
+          (e = min$5(toLength(splitter.lastIndex + (UNSUPPORTED_Y$3 ? q : 0)), S.length)) === p
+        ) {
+          q = advanceStringIndex(S, q, unicodeMatching);
+        } else {
+          push$3(A, stringSlice$8(S, p, q));
+          if (A.length === lim) return A;
+          for (var i = 1; i <= z.length - 1; i++) {
+            push$3(A, z[i]);
+            if (A.length === lim) return A;
+          }
+          q = p = e;
+        }
+      }
+      push$3(A, stringSlice$8(S, p));
+      return A;
     }
-    var length = anObject(this).byteLength;
-    var first = toAbsoluteIndex(start, length);
-    var fin = toAbsoluteIndex(end === undefined ? length : end, length);
-    var result = new (speciesConstructor(this, ArrayBuffer$1))(toLength(fin - first));
-    var viewSource = new DataView$1(this);
-    var viewTarget = new DataView$1(result);
-    var index = 0;
-    while (first < fin) {
-      viewTarget.setUint8(index++, viewSource.getUint8(first++));
-    } return result;
+  ];
+}, BUGGY || !SPLIT_WORKS_WITH_OVERWRITTEN_EXEC, UNSUPPORTED_Y$3);
+
+var PROPER_FUNCTION_NAME$3 = functionName.PROPER;
+
+
+
+var non = '\u200B\u0085\u180E';
+
+// check that a method works with the correct list
+// of whitespaces and has a correct name
+var stringTrimForced = function (METHOD_NAME) {
+  return fails(function () {
+    return !!whitespaces[METHOD_NAME]()
+      || non[METHOD_NAME]() !== non
+      || (PROPER_FUNCTION_NAME$3 && whitespaces[METHOD_NAME].name !== METHOD_NAME);
+  });
+};
+
+var $trim = stringTrim.trim;
+
+
+// `String.prototype.trim` method
+// https://tc39.es/ecma262/#sec-string.prototype.trim
+_export({ target: 'String', proto: true, forced: stringTrimForced('trim') }, {
+  trim: function trim() {
+    return $trim(this);
   }
 });
 
-var TO_STRING_TAG$1 = wellKnownSymbol('toStringTag');
-var test$1 = {};
+var quot = /"/g;
+var replace$4 = functionUncurryThis(''.replace);
 
-test$1[TO_STRING_TAG$1] = 'z';
-
-var toStringTagSupport = String(test$1) === '[object z]';
-
-var TO_STRING_TAG$2 = wellKnownSymbol('toStringTag');
-// ES3 wrong here
-var CORRECT_ARGUMENTS = classofRaw(function () { return arguments; }()) == 'Arguments';
-
-// fallback for IE11 Script Access Denied error
-var tryGet = function (it, key) {
-  try {
-    return it[key];
-  } catch (error) { /* empty */ }
+// `CreateHTML` abstract operation
+// https://tc39.es/ecma262/#sec-createhtml
+var createHtml = function (string, tag, attribute, value) {
+  var S = toString_1(requireObjectCoercible(string));
+  var p1 = '<' + tag;
+  if (attribute !== '') p1 += ' ' + attribute + '="' + replace$4(toString_1(value), quot, '&quot;') + '"';
+  return p1 + '>' + S + '</' + tag + '>';
 };
 
-// getting tag from ES6+ `Object.prototype.toString`
-var classof = toStringTagSupport ? classofRaw : function (it) {
-  var O, tag, result;
-  return it === undefined ? 'Undefined' : it === null ? 'Null'
-    // @@toStringTag case
-    : typeof (tag = tryGet(O = Object(it), TO_STRING_TAG$2)) == 'string' ? tag
-    // builtinTag case
-    : CORRECT_ARGUMENTS ? classofRaw(O)
-    // ES3 arguments fallback
-    : (result = classofRaw(O)) == 'Object' && typeof O.callee == 'function' ? 'Arguments' : result;
+// check the existence of a method, lowercase
+// of a tag and escaping quotes in arguments
+var stringHtmlForced = function (METHOD_NAME) {
+  return fails(function () {
+    var test = ''[METHOD_NAME]('"');
+    return test !== test.toLowerCase() || test.split('"').length > 3;
+  });
 };
 
-// `Object.prototype.toString` method implementation
-// https://tc39.es/ecma262/#sec-object.prototype.tostring
-var objectToString = toStringTagSupport ? {}.toString : function toString() {
-  return '[object ' + classof(this) + ']';
-};
+// `String.prototype.link` method
+// https://tc39.es/ecma262/#sec-string.prototype.link
+_export({ target: 'String', proto: true, forced: stringHtmlForced('link') }, {
+  link: function link(url) {
+    return createHtml(this, 'a', 'href', url);
+  }
+});
 
-// `Object.prototype.toString` method
-// https://tc39.es/ecma262/#sec-object.prototype.tostring
-if (!toStringTagSupport) {
-  redefine(Object.prototype, 'toString', objectToString, { unsafe: true });
-}
+// `String.prototype.sub` method
+// https://tc39.es/ecma262/#sec-string.prototype.sub
+_export({ target: 'String', proto: true, forced: stringHtmlForced('sub') }, {
+  sub: function sub() {
+    return createHtml(this, 'sub', '', '');
+  }
+});
 
 var ITERATOR$2 = wellKnownSymbol('iterator');
 var SAFE_CLOSING = false;
@@ -2571,6 +3903,7 @@ try {
       SAFE_CLOSING = true;
     }
   };
+  // eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
   iteratorWithReturn[ITERATOR$2] = function () {
     return this;
   };
@@ -2579,10 +3912,13 @@ try {
 } catch (error) { /* empty */ }
 
 var checkCorrectnessOfIteration = function (exec, SKIP_CLOSING) {
-  if (!SKIP_CLOSING && !SAFE_CLOSING) return false;
+  try {
+    if (!SKIP_CLOSING && !SAFE_CLOSING) return false;
+  } catch (error) { return false; } // workaround of old WebKit + `eval` bug
   var ITERATION_SUPPORT = false;
   try {
     var object = {};
+    // eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
     object[ITERATOR$2] = function () {
       return {
         next: function () {
@@ -2595,27 +3931,23 @@ var checkCorrectnessOfIteration = function (exec, SKIP_CLOSING) {
   return ITERATION_SUPPORT;
 };
 
-var defineProperty$4 = objectDefineProperty.f;
-
-
-
-
-
-var Int8Array$1 = global_1.Int8Array;
+var enforceInternalState$1 = internalState.enforce;
+var getInternalState$2 = internalState.get;
+var Int8Array$1 = globalThis_1.Int8Array;
 var Int8ArrayPrototype = Int8Array$1 && Int8Array$1.prototype;
-var Uint8ClampedArray = global_1.Uint8ClampedArray;
-var Uint8ClampedArrayPrototype = Uint8ClampedArray && Uint8ClampedArray.prototype;
+var Uint8ClampedArray$1 = globalThis_1.Uint8ClampedArray;
+var Uint8ClampedArrayPrototype = Uint8ClampedArray$1 && Uint8ClampedArray$1.prototype;
 var TypedArray = Int8Array$1 && objectGetPrototypeOf(Int8Array$1);
 var TypedArrayPrototype = Int8ArrayPrototype && objectGetPrototypeOf(Int8ArrayPrototype);
 var ObjectPrototype$2 = Object.prototype;
-var isPrototypeOf = ObjectPrototype$2.isPrototypeOf;
+var TypeError$3 = globalThis_1.TypeError;
 
 var TO_STRING_TAG$3 = wellKnownSymbol('toStringTag');
 var TYPED_ARRAY_TAG = uid('TYPED_ARRAY_TAG');
-var TYPED_ARRAY_CONSTRUCTOR = uid('TYPED_ARRAY_CONSTRUCTOR');
+var TYPED_ARRAY_CONSTRUCTOR = 'TypedArrayConstructor';
 // Fixing native typed arrays in Opera Presto crashes the browser, see #595
-var NATIVE_ARRAY_BUFFER_VIEWS = arrayBufferNative && !!objectSetPrototypeOf && classof(global_1.opera) !== 'Opera';
-var TYPED_ARRAY_TAG_REQIRED = false;
+var NATIVE_ARRAY_BUFFER_VIEWS = arrayBufferBasicDetection && !!objectSetPrototypeOf && classof(globalThis_1.opera) !== 'Opera';
+var TYPED_ARRAY_TAG_REQUIRED = false;
 var NAME$1, Constructor, Prototype;
 
 var TypedArrayConstructorsList = {
@@ -2639,39 +3971,50 @@ var isView = function isView(it) {
   if (!isObject(it)) return false;
   var klass = classof(it);
   return klass === 'DataView'
-    || has(TypedArrayConstructorsList, klass)
-    || has(BigIntArrayConstructorsList, klass);
+    || hasOwnProperty_1(TypedArrayConstructorsList, klass)
+    || hasOwnProperty_1(BigIntArrayConstructorsList, klass);
+};
+
+var getTypedArrayConstructor = function (it) {
+  var proto = objectGetPrototypeOf(it);
+  if (!isObject(proto)) return;
+  var state = getInternalState$2(proto);
+  return (state && hasOwnProperty_1(state, TYPED_ARRAY_CONSTRUCTOR)) ? state[TYPED_ARRAY_CONSTRUCTOR] : getTypedArrayConstructor(proto);
 };
 
 var isTypedArray = function (it) {
   if (!isObject(it)) return false;
   var klass = classof(it);
-  return has(TypedArrayConstructorsList, klass)
-    || has(BigIntArrayConstructorsList, klass);
+  return hasOwnProperty_1(TypedArrayConstructorsList, klass)
+    || hasOwnProperty_1(BigIntArrayConstructorsList, klass);
 };
 
 var aTypedArray = function (it) {
   if (isTypedArray(it)) return it;
-  throw TypeError('Target is not a typed array');
+  throw new TypeError$3('Target is not a typed array');
 };
 
 var aTypedArrayConstructor = function (C) {
-  if (objectSetPrototypeOf && !isPrototypeOf.call(TypedArray, C)) {
-    throw TypeError('Target is not a typed array constructor');
-  } return C;
+  if (isCallable(C) && (!objectSetPrototypeOf || objectIsPrototypeOf(TypedArray, C))) return C;
+  throw new TypeError$3(tryToString(C) + ' is not a typed array constructor');
 };
 
-var exportTypedArrayMethod = function (KEY, property, forced) {
+var exportTypedArrayMethod = function (KEY, property, forced, options) {
   if (!descriptors) return;
   if (forced) for (var ARRAY in TypedArrayConstructorsList) {
-    var TypedArrayConstructor = global_1[ARRAY];
-    if (TypedArrayConstructor && has(TypedArrayConstructor.prototype, KEY)) try {
+    var TypedArrayConstructor = globalThis_1[ARRAY];
+    if (TypedArrayConstructor && hasOwnProperty_1(TypedArrayConstructor.prototype, KEY)) try {
       delete TypedArrayConstructor.prototype[KEY];
-    } catch (error) { /* empty */ }
+    } catch (error) {
+      // old WebKit bug - some methods are non-configurable
+      try {
+        TypedArrayConstructor.prototype[KEY] = property;
+      } catch (error2) { /* empty */ }
+    }
   }
   if (!TypedArrayPrototype[KEY] || forced) {
-    redefine(TypedArrayPrototype, KEY, forced ? property
-      : NATIVE_ARRAY_BUFFER_VIEWS && Int8ArrayPrototype[KEY] || property);
+    defineBuiltIn(TypedArrayPrototype, KEY, forced ? property
+      : NATIVE_ARRAY_BUFFER_VIEWS && Int8ArrayPrototype[KEY] || property, options);
   }
 };
 
@@ -2680,54 +4023,54 @@ var exportTypedArrayStaticMethod = function (KEY, property, forced) {
   if (!descriptors) return;
   if (objectSetPrototypeOf) {
     if (forced) for (ARRAY in TypedArrayConstructorsList) {
-      TypedArrayConstructor = global_1[ARRAY];
-      if (TypedArrayConstructor && has(TypedArrayConstructor, KEY)) try {
+      TypedArrayConstructor = globalThis_1[ARRAY];
+      if (TypedArrayConstructor && hasOwnProperty_1(TypedArrayConstructor, KEY)) try {
         delete TypedArrayConstructor[KEY];
       } catch (error) { /* empty */ }
     }
     if (!TypedArray[KEY] || forced) {
       // V8 ~ Chrome 49-50 `%TypedArray%` methods are non-writable non-configurable
       try {
-        return redefine(TypedArray, KEY, forced ? property : NATIVE_ARRAY_BUFFER_VIEWS && TypedArray[KEY] || property);
+        return defineBuiltIn(TypedArray, KEY, forced ? property : NATIVE_ARRAY_BUFFER_VIEWS && TypedArray[KEY] || property);
       } catch (error) { /* empty */ }
     } else return;
   }
   for (ARRAY in TypedArrayConstructorsList) {
-    TypedArrayConstructor = global_1[ARRAY];
+    TypedArrayConstructor = globalThis_1[ARRAY];
     if (TypedArrayConstructor && (!TypedArrayConstructor[KEY] || forced)) {
-      redefine(TypedArrayConstructor, KEY, property);
+      defineBuiltIn(TypedArrayConstructor, KEY, property);
     }
   }
 };
 
 for (NAME$1 in TypedArrayConstructorsList) {
-  Constructor = global_1[NAME$1];
+  Constructor = globalThis_1[NAME$1];
   Prototype = Constructor && Constructor.prototype;
-  if (Prototype) createNonEnumerableProperty(Prototype, TYPED_ARRAY_CONSTRUCTOR, Constructor);
+  if (Prototype) enforceInternalState$1(Prototype)[TYPED_ARRAY_CONSTRUCTOR] = Constructor;
   else NATIVE_ARRAY_BUFFER_VIEWS = false;
 }
 
 for (NAME$1 in BigIntArrayConstructorsList) {
-  Constructor = global_1[NAME$1];
+  Constructor = globalThis_1[NAME$1];
   Prototype = Constructor && Constructor.prototype;
-  if (Prototype) createNonEnumerableProperty(Prototype, TYPED_ARRAY_CONSTRUCTOR, Constructor);
+  if (Prototype) enforceInternalState$1(Prototype)[TYPED_ARRAY_CONSTRUCTOR] = Constructor;
 }
 
 // WebKit bug - typed arrays constructors prototype is Object.prototype
-if (!NATIVE_ARRAY_BUFFER_VIEWS || typeof TypedArray != 'function' || TypedArray === Function.prototype) {
+if (!NATIVE_ARRAY_BUFFER_VIEWS || !isCallable(TypedArray) || TypedArray === Function.prototype) {
   // eslint-disable-next-line no-shadow -- safe
   TypedArray = function TypedArray() {
-    throw TypeError('Incorrect invocation');
+    throw new TypeError$3('Incorrect invocation');
   };
   if (NATIVE_ARRAY_BUFFER_VIEWS) for (NAME$1 in TypedArrayConstructorsList) {
-    if (global_1[NAME$1]) objectSetPrototypeOf(global_1[NAME$1], TypedArray);
+    if (globalThis_1[NAME$1]) objectSetPrototypeOf(globalThis_1[NAME$1], TypedArray);
   }
 }
 
 if (!NATIVE_ARRAY_BUFFER_VIEWS || !TypedArrayPrototype || TypedArrayPrototype === ObjectPrototype$2) {
   TypedArrayPrototype = TypedArray.prototype;
   if (NATIVE_ARRAY_BUFFER_VIEWS) for (NAME$1 in TypedArrayConstructorsList) {
-    if (global_1[NAME$1]) objectSetPrototypeOf(global_1[NAME$1].prototype, TypedArrayPrototype);
+    if (globalThis_1[NAME$1]) objectSetPrototypeOf(globalThis_1[NAME$1].prototype, TypedArrayPrototype);
   }
 }
 
@@ -2736,38 +4079,41 @@ if (NATIVE_ARRAY_BUFFER_VIEWS && objectGetPrototypeOf(Uint8ClampedArrayPrototype
   objectSetPrototypeOf(Uint8ClampedArrayPrototype, TypedArrayPrototype);
 }
 
-if (descriptors && !has(TypedArrayPrototype, TO_STRING_TAG$3)) {
-  TYPED_ARRAY_TAG_REQIRED = true;
-  defineProperty$4(TypedArrayPrototype, TO_STRING_TAG$3, { get: function () {
-    return isObject(this) ? this[TYPED_ARRAY_TAG] : undefined;
-  } });
-  for (NAME$1 in TypedArrayConstructorsList) if (global_1[NAME$1]) {
-    createNonEnumerableProperty(global_1[NAME$1], TYPED_ARRAY_TAG, NAME$1);
+if (descriptors && !hasOwnProperty_1(TypedArrayPrototype, TO_STRING_TAG$3)) {
+  TYPED_ARRAY_TAG_REQUIRED = true;
+  defineBuiltInAccessor(TypedArrayPrototype, TO_STRING_TAG$3, {
+    configurable: true,
+    get: function () {
+      return isObject(this) ? this[TYPED_ARRAY_TAG] : undefined;
+    }
+  });
+  for (NAME$1 in TypedArrayConstructorsList) if (globalThis_1[NAME$1]) {
+    createNonEnumerableProperty(globalThis_1[NAME$1].prototype, TYPED_ARRAY_TAG, NAME$1);
   }
 }
 
 var arrayBufferViewCore = {
   NATIVE_ARRAY_BUFFER_VIEWS: NATIVE_ARRAY_BUFFER_VIEWS,
-  TYPED_ARRAY_CONSTRUCTOR: TYPED_ARRAY_CONSTRUCTOR,
-  TYPED_ARRAY_TAG: TYPED_ARRAY_TAG_REQIRED && TYPED_ARRAY_TAG,
+  TYPED_ARRAY_TAG: TYPED_ARRAY_TAG_REQUIRED && TYPED_ARRAY_TAG,
   aTypedArray: aTypedArray,
   aTypedArrayConstructor: aTypedArrayConstructor,
   exportTypedArrayMethod: exportTypedArrayMethod,
   exportTypedArrayStaticMethod: exportTypedArrayStaticMethod,
+  getTypedArrayConstructor: getTypedArrayConstructor,
   isView: isView,
   isTypedArray: isTypedArray,
   TypedArray: TypedArray,
   TypedArrayPrototype: TypedArrayPrototype
 };
 
-/* eslint-disable no-new -- required for testing */
+/* eslint-disable no-new, sonarjs/inconsistent-function-call -- required for testing */
 
 
 
 var NATIVE_ARRAY_BUFFER_VIEWS$1 = arrayBufferViewCore.NATIVE_ARRAY_BUFFER_VIEWS;
 
-var ArrayBuffer$2 = global_1.ArrayBuffer;
-var Int8Array$2 = global_1.Int8Array;
+var ArrayBuffer$3 = globalThis_1.ArrayBuffer;
+var Int8Array$2 = globalThis_1.Int8Array;
 
 var typedArrayConstructorsRequireWrappers = !NATIVE_ARRAY_BUFFER_VIEWS$1 || !fails(function () {
   Int8Array$2(1);
@@ -2780,88 +4126,135 @@ var typedArrayConstructorsRequireWrappers = !NATIVE_ARRAY_BUFFER_VIEWS$1 || !fai
   new Int8Array$2(iterable);
 }, true) || fails(function () {
   // Safari (11+) bug - a reason why even Safari 13 should load a typed array polyfill
-  return new Int8Array$2(new ArrayBuffer$2(2), 1, undefined).length !== 1;
+  return new Int8Array$2(new ArrayBuffer$3(2), 1, undefined).length !== 1;
 });
 
-var floor$4 = Math.floor;
+var floor$6 = Math.floor;
 
-// `Number.isInteger` method implementation
-// https://tc39.es/ecma262/#sec-number.isinteger
-var isInteger = function isInteger(it) {
-  return !isObject(it) && isFinite(it) && floor$4(it) === it;
+// `IsIntegralNumber` abstract operation
+// https://tc39.es/ecma262/#sec-isintegralnumber
+// eslint-disable-next-line es/no-number-isinteger -- safe
+var isIntegralNumber = Number.isInteger || function isInteger(it) {
+  return !isObject(it) && isFinite(it) && floor$6(it) === it;
 };
 
+var $RangeError$3 = RangeError;
+
 var toPositiveInteger = function (it) {
-  var result = toInteger(it);
-  if (result < 0) throw RangeError("The argument can't be less than 0");
+  var result = toIntegerOrInfinity(it);
+  if (result < 0) throw new $RangeError$3("The argument can't be less than 0");
   return result;
 };
 
+var $RangeError$4 = RangeError;
+
 var toOffset = function (it, BYTES) {
   var offset = toPositiveInteger(it);
-  if (offset % BYTES) throw RangeError('Wrong offset');
+  if (offset % BYTES) throw new $RangeError$4('Wrong offset');
   return offset;
 };
 
-var ITERATOR$3 = wellKnownSymbol('iterator');
+var floor$7 = Math.floor;
 
-var getIteratorMethod = function (it) {
-  if (it != undefined) return it[ITERATOR$3]
-    || it['@@iterator']
-    || iterators[classof(it)];
+// https://tc39.es/ecma262/#sec-touint8clamp
+var toUint8Clamped = function (it) {
+  var number = +it;
+  // eslint-disable-next-line no-self-compare -- NaN check
+  if (number !== number || number <= 0) return 0;
+  if (number >= 0xFF) return 0xFF;
+  var f = floor$7(number);
+  if (f + 0.5 < number) return f + 1;
+  if (number < f + 0.5) return f;
+  // round-half-to-even (banker's rounding)
+  return f % 2 === 0 ? f : f + 1;
+};
+
+var ITERATOR$3 = wellKnownSymbol('iterator');
+var ArrayPrototype$1 = Array.prototype;
+
+var getIteratorMethodInternal = function (it) {
+  if (!isNullOrUndefined(it)) return getMethod(it, ITERATOR$3)
+    || getMethod(it, '@@iterator')
+    || (classofRaw(it) === 'Arguments' ? ArrayPrototype$1[ITERATOR$3] : undefined);
+};
+
+var $TypeError$e = TypeError;
+
+var getIteratorInternal = function (argument, usingIterator) {
+  var iteratorMethod = arguments.length < 2 ? getIteratorMethodInternal(argument) : usingIterator;
+  if (isCallable(iteratorMethod)) return anObject(functionCall(iteratorMethod, argument));
+  throw new $TypeError$e(tryToString(argument) + ' is not iterable');
 };
 
 var ITERATOR$4 = wellKnownSymbol('iterator');
-var ArrayPrototype$1 = Array.prototype;
+var ArrayPrototype$2 = Array.prototype;
 
 // check on default Array iterator
 var isArrayIteratorMethod = function (it) {
-  return it !== undefined && (iterators.Array === it || ArrayPrototype$1[ITERATOR$4] === it);
+  return it !== undefined && (iterators.Array === it || ArrayPrototype$2[ITERATOR$4] === it);
+};
+
+var isBigIntArray = function (it) {
+  var klass = classof(it);
+  return klass === 'BigInt64Array' || klass === 'BigUint64Array';
+};
+
+var $TypeError$f = TypeError;
+
+// `ToBigInt` abstract operation
+// https://tc39.es/ecma262/#sec-tobigint
+var toBigInt = function (argument) {
+  var prim = toPrimitive(argument, 'number');
+  if (typeof prim == 'number') throw new $TypeError$f("Can't convert number to bigint");
+  // eslint-disable-next-line es/no-bigint -- safe
+  return BigInt(prim);
 };
 
 var aTypedArrayConstructor$1 = arrayBufferViewCore.aTypedArrayConstructor;
 
+
 var typedArrayFrom = function from(source /* , mapfn, thisArg */) {
-  var O = toObject(source);
+  var C = aConstructor(this);
   var argumentsLength = arguments.length;
   var mapfn = argumentsLength > 1 ? arguments[1] : undefined;
   var mapping = mapfn !== undefined;
-  var iteratorMethod = getIteratorMethod(O);
-  var i, length, result, step, iterator, next;
-  if (iteratorMethod != undefined && !isArrayIteratorMethod(iteratorMethod)) {
-    iterator = iteratorMethod.call(O);
+  if (mapping) aCallable(mapfn);
+  var O = toObject(source);
+  var iteratorMethod = getIteratorMethodInternal(O);
+  var i, length, result, thisIsBigIntArray, value, step, iterator, next;
+  if (iteratorMethod && !isArrayIteratorMethod(iteratorMethod)) {
+    iterator = getIteratorInternal(O, iteratorMethod);
     next = iterator.next;
     O = [];
-    while (!(step = next.call(iterator)).done) {
+    while (!(step = functionCall(next, iterator)).done) {
       O.push(step.value);
     }
   }
   if (mapping && argumentsLength > 2) {
-    mapfn = functionBindContext(mapfn, arguments[2], 2);
+    mapfn = functionBindContext(mapfn, arguments[2]);
   }
-  length = toLength(O.length);
-  result = new (aTypedArrayConstructor$1(this))(length);
+  length = lengthOfArrayLike(O);
+  result = new (aTypedArrayConstructor$1(C))(length);
+  thisIsBigIntArray = isBigIntArray(result);
   for (i = 0; length > i; i++) {
-    result[i] = mapping ? mapfn(O[i], i) : O[i];
+    value = mapping ? mapfn(O[i], i) : O[i];
+    // FF30- typed arrays doesn't properly convert objects to typed array values
+    result[i] = thisIsBigIntArray ? toBigInt(value) : +value;
   }
   return result;
 };
 
-var SPECIES$5 = wellKnownSymbol('species');
-
-var setSpecies = function (CONSTRUCTOR_NAME) {
-  var Constructor = getBuiltIn(CONSTRUCTOR_NAME);
-  var defineProperty = objectDefineProperty.f;
-
-  if (descriptors && Constructor && !Constructor[SPECIES$5]) {
-    defineProperty(Constructor, SPECIES$5, {
-      configurable: true,
-      get: function () { return this; }
-    });
-  }
+var arrayFromConstructorAndList = function (Constructor, list, $length) {
+  var index = 0;
+  var length = arguments.length > 2 ? $length : lengthOfArrayLike(list);
+  var result = new Constructor(length);
+  while (length > index) result[index] = list[index++];
+  return result;
 };
 
 var typedArrayConstructor = createCommonjsModule(function (module) {
+
+
 
 
 
@@ -2891,48 +4284,44 @@ var forEach = arrayIteration.forEach;
 
 
 
+
+
 var getInternalState = internalState.get;
 var setInternalState = internalState.set;
+var enforceInternalState = internalState.enforce;
 var nativeDefineProperty = objectDefineProperty.f;
 var nativeGetOwnPropertyDescriptor = objectGetOwnPropertyDescriptor.f;
-var round = Math.round;
-var RangeError = global_1.RangeError;
+var RangeError = globalThis_1.RangeError;
 var ArrayBuffer = arrayBuffer.ArrayBuffer;
+var ArrayBufferPrototype = ArrayBuffer.prototype;
 var DataView = arrayBuffer.DataView;
 var NATIVE_ARRAY_BUFFER_VIEWS = arrayBufferViewCore.NATIVE_ARRAY_BUFFER_VIEWS;
-var TYPED_ARRAY_CONSTRUCTOR = arrayBufferViewCore.TYPED_ARRAY_CONSTRUCTOR;
 var TYPED_ARRAY_TAG = arrayBufferViewCore.TYPED_ARRAY_TAG;
 var TypedArray = arrayBufferViewCore.TypedArray;
 var TypedArrayPrototype = arrayBufferViewCore.TypedArrayPrototype;
-var aTypedArrayConstructor = arrayBufferViewCore.aTypedArrayConstructor;
 var isTypedArray = arrayBufferViewCore.isTypedArray;
 var BYTES_PER_ELEMENT = 'BYTES_PER_ELEMENT';
 var WRONG_LENGTH = 'Wrong length';
 
-var fromList = function (C, list) {
-  var index = 0;
-  var length = list.length;
-  var result = new (aTypedArrayConstructor(C))(length);
-  while (length > index) result[index] = list[index++];
-  return result;
-};
-
 var addGetter = function (it, key) {
-  nativeDefineProperty(it, key, { get: function () {
-    return getInternalState(this)[key];
-  } });
+  defineBuiltInAccessor(it, key, {
+    configurable: true,
+    get: function () {
+      return getInternalState(this)[key];
+    }
+  });
 };
 
 var isArrayBuffer = function (it) {
   var klass;
-  return it instanceof ArrayBuffer || (klass = classof(it)) == 'ArrayBuffer' || klass == 'SharedArrayBuffer';
+  return objectIsPrototypeOf(ArrayBufferPrototype, it) || (klass = classof(it)) === 'ArrayBuffer' || klass === 'SharedArrayBuffer';
 };
 
 var isTypedArrayIndex = function (target, key) {
   return isTypedArray(target)
     && !isSymbol(key)
     && key in target
-    && isInteger(+key)
+    && isIntegralNumber(+key)
     && key >= 0;
 };
 
@@ -2947,13 +4336,13 @@ var wrappedDefineProperty = function defineProperty(target, key, descriptor) {
   key = toPropertyKey(key);
   if (isTypedArrayIndex(target, key)
     && isObject(descriptor)
-    && has(descriptor, 'value')
-    && !has(descriptor, 'get')
-    && !has(descriptor, 'set')
+    && hasOwnProperty_1(descriptor, 'value')
+    && !hasOwnProperty_1(descriptor, 'get')
+    && !hasOwnProperty_1(descriptor, 'set')
     // TODO: add validation descriptor w/o calling accessors
     && !descriptor.configurable
-    && (!has(descriptor, 'writable') || descriptor.writable)
-    && (!has(descriptor, 'enumerable') || descriptor.enumerable)
+    && (!hasOwnProperty_1(descriptor, 'writable') || descriptor.writable)
+    && (!hasOwnProperty_1(descriptor, 'enumerable') || descriptor.enumerable)
   ) {
     target[key] = descriptor.value;
     return target;
@@ -2976,11 +4365,11 @@ if (descriptors) {
   });
 
   module.exports = function (TYPE, wrapper, CLAMPED) {
-    var BYTES = TYPE.match(/\d+$/)[0] / 8;
+    var BYTES = TYPE.match(/\d+/)[0] / 8;
     var CONSTRUCTOR_NAME = TYPE + (CLAMPED ? 'Clamped' : '') + 'Array';
     var GETTER = 'get' + TYPE;
     var SETTER = 'set' + TYPE;
-    var NativeTypedArrayConstructor = global_1[CONSTRUCTOR_NAME];
+    var NativeTypedArrayConstructor = globalThis_1[CONSTRUCTOR_NAME];
     var TypedArrayConstructor = NativeTypedArrayConstructor;
     var TypedArrayConstructorPrototype = TypedArrayConstructor && TypedArrayConstructor.prototype;
     var exported = {};
@@ -2992,8 +4381,7 @@ if (descriptors) {
 
     var setter = function (that, index, value) {
       var data = getInternalState(that);
-      if (CLAMPED) value = (value = round(value)) < 0 ? 0 : value > 0xFF ? 0xFF : value & 0xFF;
-      data.view[SETTER](index * BYTES + data.byteOffset, value, true);
+      data.view[SETTER](index * BYTES + data.byteOffset, CLAMPED ? toUint8Clamped(value) : value, true);
     };
 
     var addElement = function (that, index) {
@@ -3010,7 +4398,7 @@ if (descriptors) {
 
     if (!NATIVE_ARRAY_BUFFER_VIEWS) {
       TypedArrayConstructor = wrapper(function (that, data, offset, $length) {
-        anInstance(that, TypedArrayConstructor, CONSTRUCTOR_NAME);
+        anInstance(that, TypedArrayConstructorPrototype);
         var index = 0;
         var byteOffset = 0;
         var buffer, byteLength, length;
@@ -3023,18 +4411,18 @@ if (descriptors) {
           byteOffset = toOffset(offset, BYTES);
           var $len = data.byteLength;
           if ($length === undefined) {
-            if ($len % BYTES) throw RangeError(WRONG_LENGTH);
+            if ($len % BYTES) throw new RangeError(WRONG_LENGTH);
             byteLength = $len - byteOffset;
-            if (byteLength < 0) throw RangeError(WRONG_LENGTH);
+            if (byteLength < 0) throw new RangeError(WRONG_LENGTH);
           } else {
-            byteLength = toLength($length) * BYTES;
-            if (byteLength + byteOffset > $len) throw RangeError(WRONG_LENGTH);
+            byteLength = toIndex($length) * BYTES;
+            if (byteLength + byteOffset > $len) throw new RangeError(WRONG_LENGTH);
           }
           length = byteLength / BYTES;
         } else if (isTypedArray(data)) {
-          return fromList(TypedArrayConstructor, data);
+          return arrayFromConstructorAndList(TypedArrayConstructor, data);
         } else {
-          return typedArrayFrom.call(TypedArrayConstructor, data);
+          return functionCall(typedArrayFrom, TypedArrayConstructor, data);
         }
         setInternalState(that, {
           buffer: buffer,
@@ -3050,7 +4438,7 @@ if (descriptors) {
       TypedArrayConstructorPrototype = TypedArrayConstructor.prototype = objectCreate(TypedArrayPrototype);
     } else if (typedArrayConstructorsRequireWrappers) {
       TypedArrayConstructor = wrapper(function (dummy, data, typedArrayOffset, $length) {
-        anInstance(dummy, TypedArrayConstructor, CONSTRUCTOR_NAME);
+        anInstance(dummy, TypedArrayConstructorPrototype);
         return inheritIfRequired(function () {
           if (!isObject(data)) return new NativeTypedArrayConstructor(toIndex(data));
           if (isArrayBuffer(data)) return $length !== undefined
@@ -3058,8 +4446,8 @@ if (descriptors) {
             : typedArrayOffset !== undefined
               ? new NativeTypedArrayConstructor(data, toOffset(typedArrayOffset, BYTES))
               : new NativeTypedArrayConstructor(data);
-          if (isTypedArray(data)) return fromList(TypedArrayConstructor, data);
-          return typedArrayFrom.call(TypedArrayConstructor, data);
+          if (isTypedArray(data)) return arrayFromConstructorAndList(TypedArrayConstructor, data);
+          return functionCall(typedArrayFrom, TypedArrayConstructor, data);
         }(), dummy, TypedArrayConstructor);
       });
 
@@ -3076,17 +4464,17 @@ if (descriptors) {
       createNonEnumerableProperty(TypedArrayConstructorPrototype, 'constructor', TypedArrayConstructor);
     }
 
-    createNonEnumerableProperty(TypedArrayConstructorPrototype, TYPED_ARRAY_CONSTRUCTOR, TypedArrayConstructor);
+    enforceInternalState(TypedArrayConstructorPrototype).TypedArrayConstructor = TypedArrayConstructor;
 
     if (TYPED_ARRAY_TAG) {
       createNonEnumerableProperty(TypedArrayConstructorPrototype, TYPED_ARRAY_TAG, CONSTRUCTOR_NAME);
     }
 
+    var FORCED = TypedArrayConstructor !== NativeTypedArrayConstructor;
+
     exported[CONSTRUCTOR_NAME] = TypedArrayConstructor;
 
-    _export({
-      global: true, forced: TypedArrayConstructor != NativeTypedArrayConstructor, sham: !NATIVE_ARRAY_BUFFER_VIEWS
-    }, exported);
+    _export({ global: true, constructor: true, forced: FORCED, sham: !NATIVE_ARRAY_BUFFER_VIEWS }, exported);
 
     if (!(BYTES_PER_ELEMENT in TypedArrayConstructor)) {
       createNonEnumerableProperty(TypedArrayConstructor, BYTES_PER_ELEMENT, BYTES);
@@ -3101,6 +4489,14 @@ if (descriptors) {
 } else module.exports = function () { /* empty */ };
 });
 
+// `Float32Array` constructor
+// https://tc39.es/ecma262/#sec-typedarray-objects
+typedArrayConstructor('Float32', function (init) {
+  return function Float32Array(data, byteOffset, length) {
+    return init(this, data, byteOffset, length);
+  };
+});
+
 // `Float64Array` constructor
 // https://tc39.es/ecma262/#sec-typedarray-objects
 typedArrayConstructor('Float64', function (init) {
@@ -3109,18 +4505,42 @@ typedArrayConstructor('Float64', function (init) {
   };
 });
 
-var min$3 = Math.min;
+// `Int32Array` constructor
+// https://tc39.es/ecma262/#sec-typedarray-objects
+typedArrayConstructor('Int32', function (init) {
+  return function Int32Array(data, byteOffset, length) {
+    return init(this, data, byteOffset, length);
+  };
+});
+
+// `Uint16Array` constructor
+// https://tc39.es/ecma262/#sec-typedarray-objects
+typedArrayConstructor('Uint16', function (init) {
+  return function Uint16Array(data, byteOffset, length) {
+    return init(this, data, byteOffset, length);
+  };
+});
+
+// `Uint32Array` constructor
+// https://tc39.es/ecma262/#sec-typedarray-objects
+typedArrayConstructor('Uint32', function (init) {
+  return function Uint32Array(data, byteOffset, length) {
+    return init(this, data, byteOffset, length);
+  };
+});
+
+var min$6 = Math.min;
 
 // `Array.prototype.copyWithin` method implementation
 // https://tc39.es/ecma262/#sec-array.prototype.copywithin
 // eslint-disable-next-line es/no-array-prototype-copywithin -- safe
 var arrayCopyWithin = [].copyWithin || function copyWithin(target /* = 0 */, start /* = 0, end = @length */) {
   var O = toObject(this);
-  var len = toLength(O.length);
+  var len = lengthOfArrayLike(O);
   var to = toAbsoluteIndex(target, len);
   var from = toAbsoluteIndex(start, len);
   var end = arguments.length > 2 ? arguments[2] : undefined;
-  var count = min$3((end === undefined ? len : toAbsoluteIndex(end, len)) - from, len - to);
+  var count = min$6((end === undefined ? len : toAbsoluteIndex(end, len)) - from, len - to);
   var inc = 1;
   if (from < to && to < from + count) {
     inc = -1;
@@ -3129,19 +4549,20 @@ var arrayCopyWithin = [].copyWithin || function copyWithin(target /* = 0 */, sta
   }
   while (count-- > 0) {
     if (from in O) O[to] = O[from];
-    else delete O[to];
+    else deletePropertyOrThrow(O, to);
     to += inc;
     from += inc;
   } return O;
 };
 
+var u$ArrayCopyWithin = functionUncurryThis(arrayCopyWithin);
 var aTypedArray$1 = arrayBufferViewCore.aTypedArray;
 var exportTypedArrayMethod$1 = arrayBufferViewCore.exportTypedArrayMethod;
 
 // `%TypedArray%.prototype.copyWithin` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.copywithin
 exportTypedArrayMethod$1('copyWithin', function copyWithin(target, start /* , end */) {
-  return arrayCopyWithin.call(aTypedArray$1(this), target, start, arguments.length > 2 ? arguments[2] : undefined);
+  return u$ArrayCopyWithin(aTypedArray$1(this), target, start, arguments.length > 2 ? arguments[2] : undefined);
 });
 
 var $every = arrayIteration.every;
@@ -3157,33 +4578,29 @@ exportTypedArrayMethod$2('every', function every(callbackfn /* , thisArg */) {
 
 var aTypedArray$3 = arrayBufferViewCore.aTypedArray;
 var exportTypedArrayMethod$3 = arrayBufferViewCore.exportTypedArrayMethod;
+var slice = functionUncurryThis(''.slice);
+
+// V8 ~ Chrome < 59, Safari < 14.1, FF < 55, Edge <=18
+var CONVERSION_BUG = fails(function () {
+  var count = 0;
+  // eslint-disable-next-line es/no-typed-arrays -- safe
+  new Int8Array(2).fill({ valueOf: function () { return count++; } });
+  return count !== 1;
+});
 
 // `%TypedArray%.prototype.fill` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.fill
-// eslint-disable-next-line no-unused-vars -- required for `.length`
 exportTypedArrayMethod$3('fill', function fill(value /* , start, end */) {
-  return arrayFill.apply(aTypedArray$3(this), arguments);
-});
+  var length = arguments.length;
+  aTypedArray$3(this);
+  var actualValue = slice(classof(this), 0, 3) === 'Big' ? toBigInt(value) : +value;
+  return functionCall(arrayFill, this, actualValue, length > 1 ? arguments[1] : undefined, length > 2 ? arguments[2] : undefined);
+}, CONVERSION_BUG);
 
-var arrayFromConstructorAndList = function (Constructor, list) {
-  var index = 0;
-  var length = list.length;
-  var result = new Constructor(length);
-  while (length > index) result[index] = list[index++];
-  return result;
-};
+var getTypedArrayConstructor$1 = arrayBufferViewCore.getTypedArrayConstructor;
 
-var TYPED_ARRAY_CONSTRUCTOR$1 = arrayBufferViewCore.TYPED_ARRAY_CONSTRUCTOR;
-var aTypedArrayConstructor$2 = arrayBufferViewCore.aTypedArrayConstructor;
-
-// a part of `TypedArraySpeciesCreate` abstract operation
-// https://tc39.es/ecma262/#typedarray-species-create
-var typedArraySpeciesConstructor = function (originalArray) {
-  return aTypedArrayConstructor$2(speciesConstructor(originalArray, originalArray[TYPED_ARRAY_CONSTRUCTOR$1]));
-};
-
-var typedArrayFromSpeciesAndList = function (instance, list) {
-  return arrayFromConstructorAndList(typedArraySpeciesConstructor(instance), list);
+var typedArrayFromSameTypeAndList = function (instance, list) {
+  return arrayFromConstructorAndList(getTypedArrayConstructor$1(instance), list);
 };
 
 var $filter$1 = arrayIteration.filter;
@@ -3196,10 +4613,10 @@ var exportTypedArrayMethod$4 = arrayBufferViewCore.exportTypedArrayMethod;
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.filter
 exportTypedArrayMethod$4('filter', function filter(callbackfn /* , thisArg */) {
   var list = $filter$1(aTypedArray$4(this), callbackfn, arguments.length > 1 ? arguments[1] : undefined);
-  return typedArrayFromSpeciesAndList(this, list);
+  return typedArrayFromSameTypeAndList(this, list);
 });
 
-var $find = arrayIteration.find;
+var $find$1 = arrayIteration.find;
 
 var aTypedArray$5 = arrayBufferViewCore.aTypedArray;
 var exportTypedArrayMethod$5 = arrayBufferViewCore.exportTypedArrayMethod;
@@ -3207,7 +4624,7 @@ var exportTypedArrayMethod$5 = arrayBufferViewCore.exportTypedArrayMethod;
 // `%TypedArray%.prototype.find` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.find
 exportTypedArrayMethod$5('find', function find(predicate /* , thisArg */) {
-  return $find(aTypedArray$5(this), predicate, arguments.length > 1 ? arguments[1] : undefined);
+  return $find$1(aTypedArray$5(this), predicate, arguments.length > 1 ? arguments[1] : undefined);
 });
 
 var $findIndex = arrayIteration.findIndex;
@@ -3255,83 +4672,62 @@ exportTypedArrayMethod$9('indexOf', function indexOf(searchElement /* , fromInde
 });
 
 var ITERATOR$5 = wellKnownSymbol('iterator');
-var Uint8Array = global_1.Uint8Array;
-var arrayValues = es_array_iterator.values;
-var arrayKeys = es_array_iterator.keys;
-var arrayEntries = es_array_iterator.entries;
+var Uint8Array = globalThis_1.Uint8Array;
+var arrayValues = functionUncurryThis(es_array_iterator.values);
+var arrayKeys = functionUncurryThis(es_array_iterator.keys);
+var arrayEntries = functionUncurryThis(es_array_iterator.entries);
 var aTypedArray$a = arrayBufferViewCore.aTypedArray;
 var exportTypedArrayMethod$a = arrayBufferViewCore.exportTypedArrayMethod;
-var nativeTypedArrayIterator = Uint8Array && Uint8Array.prototype[ITERATOR$5];
+var TypedArrayPrototype$1 = Uint8Array && Uint8Array.prototype;
 
-var CORRECT_ITER_NAME = !!nativeTypedArrayIterator
-  && (nativeTypedArrayIterator.name == 'values' || nativeTypedArrayIterator.name == undefined);
+var GENERIC = !fails(function () {
+  TypedArrayPrototype$1[ITERATOR$5].call([1]);
+});
+
+var ITERATOR_IS_VALUES = !!TypedArrayPrototype$1
+  && TypedArrayPrototype$1.values
+  && TypedArrayPrototype$1[ITERATOR$5] === TypedArrayPrototype$1.values
+  && TypedArrayPrototype$1.values.name === 'values';
 
 var typedArrayValues = function values() {
-  return arrayValues.call(aTypedArray$a(this));
+  return arrayValues(aTypedArray$a(this));
 };
 
 // `%TypedArray%.prototype.entries` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.entries
 exportTypedArrayMethod$a('entries', function entries() {
-  return arrayEntries.call(aTypedArray$a(this));
-});
+  return arrayEntries(aTypedArray$a(this));
+}, GENERIC);
 // `%TypedArray%.prototype.keys` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.keys
 exportTypedArrayMethod$a('keys', function keys() {
-  return arrayKeys.call(aTypedArray$a(this));
-});
+  return arrayKeys(aTypedArray$a(this));
+}, GENERIC);
 // `%TypedArray%.prototype.values` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.values
-exportTypedArrayMethod$a('values', typedArrayValues, !CORRECT_ITER_NAME);
+exportTypedArrayMethod$a('values', typedArrayValues, GENERIC || !ITERATOR_IS_VALUES, { name: 'values' });
 // `%TypedArray%.prototype[@@iterator]` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype-@@iterator
-exportTypedArrayMethod$a(ITERATOR$5, typedArrayValues, !CORRECT_ITER_NAME);
+exportTypedArrayMethod$a(ITERATOR$5, typedArrayValues, GENERIC || !ITERATOR_IS_VALUES, { name: 'values' });
 
 var aTypedArray$b = arrayBufferViewCore.aTypedArray;
 var exportTypedArrayMethod$b = arrayBufferViewCore.exportTypedArrayMethod;
-var $join = [].join;
+var $join = functionUncurryThis([].join);
 
 // `%TypedArray%.prototype.join` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.join
-// eslint-disable-next-line no-unused-vars -- required for `.length`
 exportTypedArrayMethod$b('join', function join(separator) {
-  return $join.apply(aTypedArray$b(this), arguments);
+  return $join(aTypedArray$b(this), separator);
 });
-
-/* eslint-disable es/no-array-prototype-lastindexof -- safe */
-
-
-
-
-
-var min$4 = Math.min;
-var $lastIndexOf = [].lastIndexOf;
-var NEGATIVE_ZERO$1 = !!$lastIndexOf && 1 / [1].lastIndexOf(1, -0) < 0;
-var STRICT_METHOD$4 = arrayMethodIsStrict('lastIndexOf');
-var FORCED$2 = NEGATIVE_ZERO$1 || !STRICT_METHOD$4;
-
-// `Array.prototype.lastIndexOf` method implementation
-// https://tc39.es/ecma262/#sec-array.prototype.lastindexof
-var arrayLastIndexOf = FORCED$2 ? function lastIndexOf(searchElement /* , fromIndex = @[*-1] */) {
-  // convert -0 to +0
-  if (NEGATIVE_ZERO$1) return $lastIndexOf.apply(this, arguments) || 0;
-  var O = toIndexedObject(this);
-  var length = toLength(O.length);
-  var index = length - 1;
-  if (arguments.length > 1) index = min$4(index, toInteger(arguments[1]));
-  if (index < 0) index = length + index;
-  for (;index >= 0; index--) if (index in O && O[index] === searchElement) return index || 0;
-  return -1;
-} : $lastIndexOf;
 
 var aTypedArray$c = arrayBufferViewCore.aTypedArray;
 var exportTypedArrayMethod$c = arrayBufferViewCore.exportTypedArrayMethod;
 
 // `%TypedArray%.prototype.lastIndexOf` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.lastindexof
-// eslint-disable-next-line no-unused-vars -- required for `.length`
 exportTypedArrayMethod$c('lastIndexOf', function lastIndexOf(searchElement /* , fromIndex */) {
-  return arrayLastIndexOf.apply(aTypedArray$c(this), arguments);
+  var length = arguments.length;
+  return functionApply(arrayLastIndexOf, aTypedArray$c(this), length > 1 ? [searchElement, arguments[1]] : [searchElement]);
 });
 
 var $map$1 = arrayIteration.map;
@@ -3343,9 +4739,8 @@ var exportTypedArrayMethod$d = arrayBufferViewCore.exportTypedArrayMethod;
 // `%TypedArray%.prototype.map` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.map
 exportTypedArrayMethod$d('map', function map(mapfn /* , thisArg */) {
-  return $map$1(aTypedArray$d(this), mapfn, arguments.length > 1 ? arguments[1] : undefined, function (O, length) {
-    return new (typedArraySpeciesConstructor(O))(length);
-  });
+  var list = $map$1(aTypedArray$d(this), mapfn, arguments.length > 1 ? arguments[1] : undefined);
+  return typedArrayFromSameTypeAndList(this, list);
 });
 
 var $reduce$1 = arrayReduce.left;
@@ -3356,7 +4751,8 @@ var exportTypedArrayMethod$e = arrayBufferViewCore.exportTypedArrayMethod;
 // `%TypedArray%.prototype.reduce` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.reduce
 exportTypedArrayMethod$e('reduce', function reduce(callbackfn /* , initialValue */) {
-  return $reduce$1(aTypedArray$e(this), callbackfn, arguments.length, arguments.length > 1 ? arguments[1] : undefined);
+  var length = arguments.length;
+  return $reduce$1(aTypedArray$e(this), callbackfn, length, length > 1 ? arguments[1] : undefined);
 });
 
 var $reduceRight = arrayReduce.right;
@@ -3364,22 +4760,23 @@ var $reduceRight = arrayReduce.right;
 var aTypedArray$f = arrayBufferViewCore.aTypedArray;
 var exportTypedArrayMethod$f = arrayBufferViewCore.exportTypedArrayMethod;
 
-// `%TypedArray%.prototype.reduceRicht` method
+// `%TypedArray%.prototype.reduceRight` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.reduceright
 exportTypedArrayMethod$f('reduceRight', function reduceRight(callbackfn /* , initialValue */) {
-  return $reduceRight(aTypedArray$f(this), callbackfn, arguments.length, arguments.length > 1 ? arguments[1] : undefined);
+  var length = arguments.length;
+  return $reduceRight(aTypedArray$f(this), callbackfn, length, length > 1 ? arguments[1] : undefined);
 });
 
 var aTypedArray$g = arrayBufferViewCore.aTypedArray;
 var exportTypedArrayMethod$g = arrayBufferViewCore.exportTypedArrayMethod;
-var floor$5 = Math.floor;
+var floor$8 = Math.floor;
 
 // `%TypedArray%.prototype.reverse` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.reverse
 exportTypedArrayMethod$g('reverse', function reverse() {
   var that = this;
   var length = aTypedArray$g(that).length;
-  var middle = floor$5(length / 2);
+  var middle = floor$8(length / 2);
   var index = 0;
   var value;
   while (index < middle) {
@@ -3389,12 +4786,26 @@ exportTypedArrayMethod$g('reverse', function reverse() {
   } return that;
 });
 
+var RangeError$2 = globalThis_1.RangeError;
+var Int8Array$3 = globalThis_1.Int8Array;
+var Int8ArrayPrototype$1 = Int8Array$3 && Int8Array$3.prototype;
+var $set = Int8ArrayPrototype$1 && Int8ArrayPrototype$1.set;
 var aTypedArray$h = arrayBufferViewCore.aTypedArray;
 var exportTypedArrayMethod$h = arrayBufferViewCore.exportTypedArrayMethod;
 
-var FORCED$3 = fails(function () {
+var WORKS_WITH_OBJECTS_AND_GENERIC_ON_TYPED_ARRAYS = !fails(function () {
   // eslint-disable-next-line es/no-typed-arrays -- required for testing
-  new Int8Array(1).set({});
+  var array = new Uint8ClampedArray(2);
+  functionCall($set, array, { length: 1, 0: 3 }, 1);
+  return array[1] !== 3;
+});
+
+// https://bugs.chromium.org/p/v8/issues/detail?id=11294 and other
+var TO_OBJECT_BUG = WORKS_WITH_OBJECTS_AND_GENERIC_ON_TYPED_ARRAYS && arrayBufferViewCore.NATIVE_ARRAY_BUFFER_VIEWS && fails(function () {
+  var array = new Int8Array$3(2);
+  array.set(1);
+  array.set('2', 1);
+  return array[0] !== 0 || array[1] !== 2;
 });
 
 // `%TypedArray%.prototype.set` method
@@ -3402,19 +4813,20 @@ var FORCED$3 = fails(function () {
 exportTypedArrayMethod$h('set', function set(arrayLike /* , offset */) {
   aTypedArray$h(this);
   var offset = toOffset(arguments.length > 1 ? arguments[1] : undefined, 1);
-  var length = this.length;
   var src = toObject(arrayLike);
-  var len = toLength(src.length);
+  if (WORKS_WITH_OBJECTS_AND_GENERIC_ON_TYPED_ARRAYS) return functionCall($set, this, src, offset);
+  var length = this.length;
+  var len = lengthOfArrayLike(src);
   var index = 0;
-  if (len + offset > length) throw RangeError('Wrong length');
+  if (len + offset > length) throw new RangeError$2('Wrong length');
   while (index < len) this[offset + index] = src[index++];
-}, FORCED$3);
+}, !WORKS_WITH_OBJECTS_AND_GENERIC_ON_TYPED_ARRAYS || TO_OBJECT_BUG);
 
 var aTypedArray$i = arrayBufferViewCore.aTypedArray;
+var getTypedArrayConstructor$2 = arrayBufferViewCore.getTypedArrayConstructor;
 var exportTypedArrayMethod$i = arrayBufferViewCore.exportTypedArrayMethod;
-var $slice = [].slice;
 
-var FORCED$4 = fails(function () {
+var FORCED$8 = fails(function () {
   // eslint-disable-next-line es/no-typed-arrays -- required for testing
   new Int8Array(1).slice();
 });
@@ -3422,14 +4834,14 @@ var FORCED$4 = fails(function () {
 // `%TypedArray%.prototype.slice` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.slice
 exportTypedArrayMethod$i('slice', function slice(start, end) {
-  var list = $slice.call(aTypedArray$i(this), start, end);
-  var C = typedArraySpeciesConstructor(this);
+  var list = arraySlice(aTypedArray$i(this), start, end);
+  var C = getTypedArrayConstructor$2(this);
   var index = 0;
   var length = list.length;
   var result = new C(length);
   while (length > index) result[index] = list[index++];
   return result;
-}, FORCED$4);
+}, FORCED$8);
 
 var $some = arrayIteration.some;
 
@@ -3444,22 +4856,22 @@ exportTypedArrayMethod$j('some', function some(callbackfn /* , thisArg */) {
 
 var aTypedArray$k = arrayBufferViewCore.aTypedArray;
 var exportTypedArrayMethod$k = arrayBufferViewCore.exportTypedArrayMethod;
-var Uint16Array$1 = global_1.Uint16Array;
-var nativeSort$1 = Uint16Array$1 && Uint16Array$1.prototype.sort;
+var Uint16Array$1 = globalThis_1.Uint16Array;
+var nativeSort$1 = Uint16Array$1 && functionUncurryThisClause(Uint16Array$1.prototype.sort);
 
 // WebKit
-var ACCEPT_INCORRECT_ARGUMENTS = !!nativeSort$1 && !fails(function () {
-  var array = new Uint16Array$1(2);
-  array.sort(null);
-  array.sort({});
-});
+var ACCEPT_INCORRECT_ARGUMENTS = !!nativeSort$1 && !(fails(function () {
+  nativeSort$1(new Uint16Array$1(2), null);
+}) && fails(function () {
+  nativeSort$1(new Uint16Array$1(2), {});
+}));
 
 var STABLE_SORT$1 = !!nativeSort$1 && !fails(function () {
   // feature detection can be too slow, so check engines versions
-  if (engineV8Version) return engineV8Version < 74;
-  if (engineFfVersion) return engineFfVersion < 67;
-  if (engineIsIeOrEdge) return true;
-  if (engineWebkitVersion) return engineWebkitVersion < 602;
+  if (environmentV8Version) return environmentV8Version < 74;
+  if (environmentFfVersion) return environmentFfVersion < 67;
+  if (environmentIsIeOrEdge) return true;
+  if (environmentWebkitVersion) return environmentWebkitVersion < 602;
 
   var array = new Uint16Array$1(516);
   var expected = Array(516);
@@ -3471,7 +4883,7 @@ var STABLE_SORT$1 = !!nativeSort$1 && !fails(function () {
     expected[index] = index - 2 * mod + 3;
   }
 
-  array.sort(function (a, b) {
+  nativeSort$1(array, function (a, b) {
     return (a / 4 | 0) - (b / 4 | 0);
   });
 
@@ -3484,40 +4896,25 @@ var getSortCompare$1 = function (comparefn) {
   return function (x, y) {
     if (comparefn !== undefined) return +comparefn(x, y) || 0;
     // eslint-disable-next-line no-self-compare -- NaN check
-    if (y !== y) return -1;
+    if (y !== y) return x !== x ? 0 : -1;
     // eslint-disable-next-line no-self-compare -- NaN check
     if (x !== x) return 1;
-    if (x === 0 && y === 0) return 1 / x > 0 && 1 / y < 0 ? 1 : -1;
-    return x > y;
+    if (x === 0 && y === 0) return 1 / x > 0 ? (1 / y > 0 ? 0 : 1) : (1 / y > 0 ? -1 : 0);
+    return x > y ? 1 : x < y ? -1 : 0;
   };
 };
 
 // `%TypedArray%.prototype.sort` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.sort
 exportTypedArrayMethod$k('sort', function sort(comparefn) {
-  var array = this;
-  if (comparefn !== undefined) aFunction$1(comparefn);
-  if (STABLE_SORT$1) return nativeSort$1.call(array, comparefn);
+  if (comparefn !== undefined) aCallable(comparefn);
+  if (STABLE_SORT$1) return nativeSort$1(this, comparefn);
 
-  aTypedArray$k(array);
-  var arrayLength = toLength(array.length);
-  var items = Array(arrayLength);
-  var index;
-
-  for (index = 0; index < arrayLength; index++) {
-    items[index] = array[index];
-  }
-
-  items = arraySort(array, getSortCompare$1(comparefn));
-
-  for (index = 0; index < arrayLength; index++) {
-    array[index] = items[index];
-  }
-
-  return array;
+  return arraySort(aTypedArray$k(this), getSortCompare$1(comparefn));
 }, !STABLE_SORT$1 || ACCEPT_INCORRECT_ARGUMENTS);
 
 var aTypedArray$l = arrayBufferViewCore.aTypedArray;
+var getTypedArrayConstructor$3 = arrayBufferViewCore.getTypedArrayConstructor;
 var exportTypedArrayMethod$l = arrayBufferViewCore.exportTypedArrayMethod;
 
 // `%TypedArray%.prototype.subarray` method
@@ -3526,7 +4923,7 @@ exportTypedArrayMethod$l('subarray', function subarray(begin, end) {
   var O = aTypedArray$l(this);
   var length = O.length;
   var beginIndex = toAbsoluteIndex(begin, length);
-  var C = typedArraySpeciesConstructor(O);
+  var C = getTypedArrayConstructor$3(O);
   return new C(
     O.buffer,
     O.byteOffset + beginIndex * O.BYTES_PER_ELEMENT,
@@ -3534,693 +4931,53 @@ exportTypedArrayMethod$l('subarray', function subarray(begin, end) {
   );
 });
 
-var Int8Array$3 = global_1.Int8Array;
+var Int8Array$4 = globalThis_1.Int8Array;
 var aTypedArray$m = arrayBufferViewCore.aTypedArray;
 var exportTypedArrayMethod$m = arrayBufferViewCore.exportTypedArrayMethod;
 var $toLocaleString = [].toLocaleString;
-var $slice$1 = [].slice;
 
 // iOS Safari 6.x fails here
-var TO_LOCALE_STRING_BUG = !!Int8Array$3 && fails(function () {
-  $toLocaleString.call(new Int8Array$3(1));
+var TO_LOCALE_STRING_BUG = !!Int8Array$4 && fails(function () {
+  $toLocaleString.call(new Int8Array$4(1));
 });
 
-var FORCED$5 = fails(function () {
-  return [1, 2].toLocaleString() != new Int8Array$3([1, 2]).toLocaleString();
+var FORCED$9 = fails(function () {
+  return [1, 2].toLocaleString() !== new Int8Array$4([1, 2]).toLocaleString();
 }) || !fails(function () {
-  Int8Array$3.prototype.toLocaleString.call([1, 2]);
+  Int8Array$4.prototype.toLocaleString.call([1, 2]);
 });
 
 // `%TypedArray%.prototype.toLocaleString` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.tolocalestring
 exportTypedArrayMethod$m('toLocaleString', function toLocaleString() {
-  return $toLocaleString.apply(TO_LOCALE_STRING_BUG ? $slice$1.call(aTypedArray$m(this)) : aTypedArray$m(this), arguments);
-}, FORCED$5);
+  return functionApply(
+    $toLocaleString,
+    TO_LOCALE_STRING_BUG ? arraySlice(aTypedArray$m(this)) : aTypedArray$m(this),
+    arraySlice(arguments)
+  );
+}, FORCED$9);
 
 var exportTypedArrayMethod$n = arrayBufferViewCore.exportTypedArrayMethod;
 
 
 
-var Uint8Array$1 = global_1.Uint8Array;
+
+var Uint8Array$1 = globalThis_1.Uint8Array;
 var Uint8ArrayPrototype = Uint8Array$1 && Uint8Array$1.prototype || {};
 var arrayToString = [].toString;
-var arrayJoin = [].join;
+var join = functionUncurryThis([].join);
 
 if (fails(function () { arrayToString.call({}); })) {
   arrayToString = function toString() {
-    return arrayJoin.call(this);
+    return join(this);
   };
 }
 
-var IS_NOT_ARRAY_METHOD = Uint8ArrayPrototype.toString != arrayToString;
+var IS_NOT_ARRAY_METHOD = Uint8ArrayPrototype.toString !== arrayToString;
 
 // `%TypedArray%.prototype.toString` method
 // https://tc39.es/ecma262/#sec-%typedarray%.prototype.tostring
 exportTypedArrayMethod$n('toString', arrayToString, IS_NOT_ARRAY_METHOD);
-
-// `Int32Array` constructor
-// https://tc39.es/ecma262/#sec-typedarray-objects
-typedArrayConstructor('Int32', function (init) {
-  return function Int32Array(data, byteOffset, length) {
-    return init(this, data, byteOffset, length);
-  };
-});
-
-// `Uint32Array` constructor
-// https://tc39.es/ecma262/#sec-typedarray-objects
-typedArrayConstructor('Uint32', function (init) {
-  return function Uint32Array(data, byteOffset, length) {
-    return init(this, data, byteOffset, length);
-  };
-});
-
-// `Uint16Array` constructor
-// https://tc39.es/ecma262/#sec-typedarray-objects
-typedArrayConstructor('Uint16', function (init) {
-  return function Uint16Array(data, byteOffset, length) {
-    return init(this, data, byteOffset, length);
-  };
-});
-
-var MATCH = wellKnownSymbol('match');
-
-// `IsRegExp` abstract operation
-// https://tc39.es/ecma262/#sec-isregexp
-var isRegexp = function (it) {
-  var isRegExp;
-  return isObject(it) && ((isRegExp = it[MATCH]) !== undefined ? !!isRegExp : classofRaw(it) == 'RegExp');
-};
-
-var UNSUPPORTED_Y$2 = regexpStickyHelpers.UNSUPPORTED_Y;
-var arrayPush = [].push;
-var min$5 = Math.min;
-var MAX_UINT32 = 0xFFFFFFFF;
-
-// Chrome 51 has a buggy "split" implementation when RegExp#exec !== nativeExec
-// Weex JS has frozen built-in prototypes, so use try / catch wrapper
-var SPLIT_WORKS_WITH_OVERWRITTEN_EXEC = !fails(function () {
-  // eslint-disable-next-line regexp/no-empty-group -- required for testing
-  var re = /(?:)/;
-  var originalExec = re.exec;
-  re.exec = function () { return originalExec.apply(this, arguments); };
-  var result = 'ab'.split(re);
-  return result.length !== 2 || result[0] !== 'a' || result[1] !== 'b';
-});
-
-// @@split logic
-fixRegexpWellKnownSymbolLogic('split', function (SPLIT, nativeSplit, maybeCallNative) {
-  var internalSplit;
-  if (
-    'abbc'.split(/(b)*/)[1] == 'c' ||
-    // eslint-disable-next-line regexp/no-empty-group -- required for testing
-    'test'.split(/(?:)/, -1).length != 4 ||
-    'ab'.split(/(?:ab)*/).length != 2 ||
-    '.'.split(/(.?)(.?)/).length != 4 ||
-    // eslint-disable-next-line regexp/no-assertion-capturing-group, regexp/no-empty-group -- required for testing
-    '.'.split(/()()/).length > 1 ||
-    ''.split(/.?/).length
-  ) {
-    // based on es5-shim implementation, need to rework it
-    internalSplit = function (separator, limit) {
-      var string = toString_1(requireObjectCoercible(this));
-      var lim = limit === undefined ? MAX_UINT32 : limit >>> 0;
-      if (lim === 0) return [];
-      if (separator === undefined) return [string];
-      // If `separator` is not a regex, use native split
-      if (!isRegexp(separator)) {
-        return nativeSplit.call(string, separator, lim);
-      }
-      var output = [];
-      var flags = (separator.ignoreCase ? 'i' : '') +
-                  (separator.multiline ? 'm' : '') +
-                  (separator.unicode ? 'u' : '') +
-                  (separator.sticky ? 'y' : '');
-      var lastLastIndex = 0;
-      // Make `global` and avoid `lastIndex` issues by working with a copy
-      var separatorCopy = new RegExp(separator.source, flags + 'g');
-      var match, lastIndex, lastLength;
-      while (match = regexpExec.call(separatorCopy, string)) {
-        lastIndex = separatorCopy.lastIndex;
-        if (lastIndex > lastLastIndex) {
-          output.push(string.slice(lastLastIndex, match.index));
-          if (match.length > 1 && match.index < string.length) arrayPush.apply(output, match.slice(1));
-          lastLength = match[0].length;
-          lastLastIndex = lastIndex;
-          if (output.length >= lim) break;
-        }
-        if (separatorCopy.lastIndex === match.index) separatorCopy.lastIndex++; // Avoid an infinite loop
-      }
-      if (lastLastIndex === string.length) {
-        if (lastLength || !separatorCopy.test('')) output.push('');
-      } else output.push(string.slice(lastLastIndex));
-      return output.length > lim ? output.slice(0, lim) : output;
-    };
-  // Chakra, V8
-  } else if ('0'.split(undefined, 0).length) {
-    internalSplit = function (separator, limit) {
-      return separator === undefined && limit === 0 ? [] : nativeSplit.call(this, separator, limit);
-    };
-  } else internalSplit = nativeSplit;
-
-  return [
-    // `String.prototype.split` method
-    // https://tc39.es/ecma262/#sec-string.prototype.split
-    function split(separator, limit) {
-      var O = requireObjectCoercible(this);
-      var splitter = separator == undefined ? undefined : separator[SPLIT];
-      return splitter !== undefined
-        ? splitter.call(separator, O, limit)
-        : internalSplit.call(toString_1(O), separator, limit);
-    },
-    // `RegExp.prototype[@@split]` method
-    // https://tc39.es/ecma262/#sec-regexp.prototype-@@split
-    //
-    // NOTE: This cannot be properly polyfilled in engines that don't support
-    // the 'y' flag.
-    function (string, limit) {
-      var rx = anObject(this);
-      var S = toString_1(string);
-      var res = maybeCallNative(internalSplit, rx, S, limit, internalSplit !== nativeSplit);
-
-      if (res.done) return res.value;
-
-      var C = speciesConstructor(rx, RegExp);
-
-      var unicodeMatching = rx.unicode;
-      var flags = (rx.ignoreCase ? 'i' : '') +
-                  (rx.multiline ? 'm' : '') +
-                  (rx.unicode ? 'u' : '') +
-                  (UNSUPPORTED_Y$2 ? 'g' : 'y');
-
-      // ^(? + rx + ) is needed, in combination with some S slicing, to
-      // simulate the 'y' flag.
-      var splitter = new C(UNSUPPORTED_Y$2 ? '^(?:' + rx.source + ')' : rx, flags);
-      var lim = limit === undefined ? MAX_UINT32 : limit >>> 0;
-      if (lim === 0) return [];
-      if (S.length === 0) return regexpExecAbstract(splitter, S) === null ? [S] : [];
-      var p = 0;
-      var q = 0;
-      var A = [];
-      while (q < S.length) {
-        splitter.lastIndex = UNSUPPORTED_Y$2 ? 0 : q;
-        var z = regexpExecAbstract(splitter, UNSUPPORTED_Y$2 ? S.slice(q) : S);
-        var e;
-        if (
-          z === null ||
-          (e = min$5(toLength(splitter.lastIndex + (UNSUPPORTED_Y$2 ? q : 0)), S.length)) === p
-        ) {
-          q = advanceStringIndex(S, q, unicodeMatching);
-        } else {
-          A.push(S.slice(p, q));
-          if (A.length === lim) return A;
-          for (var i = 1; i <= z.length - 1; i++) {
-            A.push(z[i]);
-            if (A.length === lim) return A;
-          }
-          q = p = e;
-        }
-      }
-      A.push(S.slice(p));
-      return A;
-    }
-  ];
-}, !SPLIT_WORKS_WITH_OVERWRITTEN_EXEC, UNSUPPORTED_Y$2);
-
-var HAS_SPECIES_SUPPORT$3 = arrayMethodHasSpeciesSupport('splice');
-
-var max$3 = Math.max;
-var min$6 = Math.min;
-var MAX_SAFE_INTEGER$1 = 0x1FFFFFFFFFFFFF;
-var MAXIMUM_ALLOWED_LENGTH_EXCEEDED = 'Maximum allowed length exceeded';
-
-// `Array.prototype.splice` method
-// https://tc39.es/ecma262/#sec-array.prototype.splice
-// with adding support of @@species
-_export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT$3 }, {
-  splice: function splice(start, deleteCount /* , ...items */) {
-    var O = toObject(this);
-    var len = toLength(O.length);
-    var actualStart = toAbsoluteIndex(start, len);
-    var argumentsLength = arguments.length;
-    var insertCount, actualDeleteCount, A, k, from, to;
-    if (argumentsLength === 0) {
-      insertCount = actualDeleteCount = 0;
-    } else if (argumentsLength === 1) {
-      insertCount = 0;
-      actualDeleteCount = len - actualStart;
-    } else {
-      insertCount = argumentsLength - 2;
-      actualDeleteCount = min$6(max$3(toInteger(deleteCount), 0), len - actualStart);
-    }
-    if (len + insertCount - actualDeleteCount > MAX_SAFE_INTEGER$1) {
-      throw TypeError(MAXIMUM_ALLOWED_LENGTH_EXCEEDED);
-    }
-    A = arraySpeciesCreate(O, actualDeleteCount);
-    for (k = 0; k < actualDeleteCount; k++) {
-      from = actualStart + k;
-      if (from in O) createProperty(A, k, O[from]);
-    }
-    A.length = actualDeleteCount;
-    if (insertCount < actualDeleteCount) {
-      for (k = actualStart; k < len - actualDeleteCount; k++) {
-        from = k + actualDeleteCount;
-        to = k + insertCount;
-        if (from in O) O[to] = O[from];
-        else delete O[to];
-      }
-      for (k = len; k > len - actualDeleteCount + insertCount; k--) delete O[k - 1];
-    } else if (insertCount > actualDeleteCount) {
-      for (k = len - actualDeleteCount; k > actualStart; k--) {
-        from = k + actualDeleteCount - 1;
-        to = k + insertCount - 1;
-        if (from in O) O[to] = O[from];
-        else delete O[to];
-      }
-    }
-    for (k = 0; k < insertCount; k++) {
-      O[k + actualStart] = arguments[k + 2];
-    }
-    O.length = len - actualDeleteCount + insertCount;
-    return A;
-  }
-});
-
-// `Array.prototype.lastIndexOf` method
-// https://tc39.es/ecma262/#sec-array.prototype.lastindexof
-// eslint-disable-next-line es/no-array-prototype-lastindexof -- required for testing
-_export({ target: 'Array', proto: true, forced: arrayLastIndexOf !== [].lastIndexOf }, {
-  lastIndexOf: arrayLastIndexOf
-});
-
-// `Float32Array` constructor
-// https://tc39.es/ecma262/#sec-typedarray-objects
-typedArrayConstructor('Float32', function (init) {
-  return function Float32Array(data, byteOffset, length) {
-    return init(this, data, byteOffset, length);
-  };
-});
-
-// @@match logic
-fixRegexpWellKnownSymbolLogic('match', function (MATCH, nativeMatch, maybeCallNative) {
-  return [
-    // `String.prototype.match` method
-    // https://tc39.es/ecma262/#sec-string.prototype.match
-    function match(regexp) {
-      var O = requireObjectCoercible(this);
-      var matcher = regexp == undefined ? undefined : regexp[MATCH];
-      return matcher !== undefined ? matcher.call(regexp, O) : new RegExp(regexp)[MATCH](toString_1(O));
-    },
-    // `RegExp.prototype[@@match]` method
-    // https://tc39.es/ecma262/#sec-regexp.prototype-@@match
-    function (string) {
-      var rx = anObject(this);
-      var S = toString_1(string);
-      var res = maybeCallNative(nativeMatch, rx, S);
-
-      if (res.done) return res.value;
-
-      if (!rx.global) return regexpExecAbstract(rx, S);
-
-      var fullUnicode = rx.unicode;
-      rx.lastIndex = 0;
-      var A = [];
-      var n = 0;
-      var result;
-      while ((result = regexpExecAbstract(rx, S)) !== null) {
-        var matchStr = toString_1(result[0]);
-        A[n] = matchStr;
-        if (matchStr === '') rx.lastIndex = advanceStringIndex(S, toLength(rx.lastIndex), fullUnicode);
-        n++;
-      }
-      return n === 0 ? null : A;
-    }
-  ];
-});
-
-// `thisNumberValue` abstract operation
-// https://tc39.es/ecma262/#sec-thisnumbervalue
-var thisNumberValue = function (value) {
-  if (typeof value != 'number' && classofRaw(value) != 'Number') {
-    throw TypeError('Incorrect invocation');
-  }
-  return +value;
-};
-
-// `String.prototype.repeat` method implementation
-// https://tc39.es/ecma262/#sec-string.prototype.repeat
-var stringRepeat = function repeat(count) {
-  var str = toString_1(requireObjectCoercible(this));
-  var result = '';
-  var n = toInteger(count);
-  if (n < 0 || n == Infinity) throw RangeError('Wrong number of repetitions');
-  for (;n > 0; (n >>>= 1) && (str += str)) if (n & 1) result += str;
-  return result;
-};
-
-var nativeToFixed = 1.0.toFixed;
-var floor$6 = Math.floor;
-
-var pow$1 = function (x, n, acc) {
-  return n === 0 ? acc : n % 2 === 1 ? pow$1(x, n - 1, acc * x) : pow$1(x * x, n / 2, acc);
-};
-
-var log$1 = function (x) {
-  var n = 0;
-  var x2 = x;
-  while (x2 >= 4096) {
-    n += 12;
-    x2 /= 4096;
-  }
-  while (x2 >= 2) {
-    n += 1;
-    x2 /= 2;
-  } return n;
-};
-
-var multiply = function (data, n, c) {
-  var index = -1;
-  var c2 = c;
-  while (++index < 6) {
-    c2 += n * data[index];
-    data[index] = c2 % 1e7;
-    c2 = floor$6(c2 / 1e7);
-  }
-};
-
-var divide = function (data, n) {
-  var index = 6;
-  var c = 0;
-  while (--index >= 0) {
-    c += data[index];
-    data[index] = floor$6(c / n);
-    c = (c % n) * 1e7;
-  }
-};
-
-var dataToString = function (data) {
-  var index = 6;
-  var s = '';
-  while (--index >= 0) {
-    if (s !== '' || index === 0 || data[index] !== 0) {
-      var t = String(data[index]);
-      s = s === '' ? t : s + stringRepeat.call('0', 7 - t.length) + t;
-    }
-  } return s;
-};
-
-var FORCED$6 = nativeToFixed && (
-  0.00008.toFixed(3) !== '0.000' ||
-  0.9.toFixed(0) !== '1' ||
-  1.255.toFixed(2) !== '1.25' ||
-  1000000000000000128.0.toFixed(0) !== '1000000000000000128'
-) || !fails(function () {
-  // V8 ~ Android 4.3-
-  nativeToFixed.call({});
-});
-
-// `Number.prototype.toFixed` method
-// https://tc39.es/ecma262/#sec-number.prototype.tofixed
-_export({ target: 'Number', proto: true, forced: FORCED$6 }, {
-  toFixed: function toFixed(fractionDigits) {
-    var number = thisNumberValue(this);
-    var fractDigits = toInteger(fractionDigits);
-    var data = [0, 0, 0, 0, 0, 0];
-    var sign = '';
-    var result = '0';
-    var e, z, j, k;
-
-    if (fractDigits < 0 || fractDigits > 20) throw RangeError('Incorrect fraction digits');
-    // eslint-disable-next-line no-self-compare -- NaN check
-    if (number != number) return 'NaN';
-    if (number <= -1e21 || number >= 1e21) return String(number);
-    if (number < 0) {
-      sign = '-';
-      number = -number;
-    }
-    if (number > 1e-21) {
-      e = log$1(number * pow$1(2, 69, 1)) - 69;
-      z = e < 0 ? number * pow$1(2, -e, 1) : number / pow$1(2, e, 1);
-      z *= 0x10000000000000;
-      e = 52 - e;
-      if (e > 0) {
-        multiply(data, 0, z);
-        j = fractDigits;
-        while (j >= 7) {
-          multiply(data, 1e7, 0);
-          j -= 7;
-        }
-        multiply(data, pow$1(10, j, 1), 0);
-        j = e - 1;
-        while (j >= 23) {
-          divide(data, 1 << 23);
-          j -= 23;
-        }
-        divide(data, 1 << j);
-        multiply(data, 1, 1);
-        divide(data, 2);
-        result = dataToString(data);
-      } else {
-        multiply(data, 0, z);
-        multiply(data, 1 << -e, 0);
-        result = dataToString(data) + stringRepeat.call('0', fractDigits);
-      }
-    }
-    if (fractDigits > 0) {
-      k = result.length;
-      result = sign + (k <= fractDigits
-        ? '0.' + stringRepeat.call('0', fractDigits - k) + result
-        : result.slice(0, k - fractDigits) + '.' + result.slice(k - fractDigits));
-    } else {
-      result = sign + result;
-    } return result;
-  }
-});
-
-var non = '\u200B\u0085\u180E';
-
-// check that a method works with the correct list
-// of whitespaces and has a correct name
-var stringTrimForced = function (METHOD_NAME) {
-  return fails(function () {
-    return !!whitespaces[METHOD_NAME]() || non[METHOD_NAME]() != non || whitespaces[METHOD_NAME].name !== METHOD_NAME;
-  });
-};
-
-var $trim = stringTrim.trim;
-
-
-// `String.prototype.trim` method
-// https://tc39.es/ecma262/#sec-string.prototype.trim
-_export({ target: 'String', proto: true, forced: stringTrimForced('trim') }, {
-  trim: function trim() {
-    return $trim(this);
-  }
-});
-
-var TO_STRING = 'toString';
-var RegExpPrototype$1 = RegExp.prototype;
-var nativeToString = RegExpPrototype$1[TO_STRING];
-
-var NOT_GENERIC = fails(function () { return nativeToString.call({ source: 'a', flags: 'b' }) != '/a/b'; });
-// FF44- RegExp#toString has a wrong name
-var INCORRECT_NAME = nativeToString.name != TO_STRING;
-
-// `RegExp.prototype.toString` method
-// https://tc39.es/ecma262/#sec-regexp.prototype.tostring
-if (NOT_GENERIC || INCORRECT_NAME) {
-  redefine(RegExp.prototype, TO_STRING, function toString() {
-    var R = anObject(this);
-    var p = toString_1(R.source);
-    var rf = R.flags;
-    var f = toString_1(rf === undefined && R instanceof RegExp && !('flags' in RegExpPrototype$1) ? regexpFlags.call(R) : rf);
-    return '/' + p + '/' + f;
-  }, { unsafe: true });
-}
-
-var defineProperty$5 = objectDefineProperty.f;
-var getOwnPropertyNames$2 = objectGetOwnPropertyNames.f;
-
-
-
-
-
-
-
-var enforceInternalState = internalState.enforce;
-
-
-
-
-
-var MATCH$1 = wellKnownSymbol('match');
-var NativeRegExp = global_1.RegExp;
-var RegExpPrototype$2 = NativeRegExp.prototype;
-// TODO: Use only propper RegExpIdentifierName
-var IS_NCG = /^\?<[^\s\d!#%&*+<=>@^][^\s!#%&*+<=>@^]*>/;
-var re1 = /a/g;
-var re2 = /a/g;
-
-// "new" should create a new object, old webkit bug
-var CORRECT_NEW = new NativeRegExp(re1) !== re1;
-
-var UNSUPPORTED_Y$3 = regexpStickyHelpers.UNSUPPORTED_Y;
-
-var BASE_FORCED = descriptors &&
-  (!CORRECT_NEW || UNSUPPORTED_Y$3 || regexpUnsupportedDotAll || regexpUnsupportedNcg || fails(function () {
-    re2[MATCH$1] = false;
-    // RegExp constructor can alter flags and IsRegExp works correct with @@match
-    return NativeRegExp(re1) != re1 || NativeRegExp(re2) == re2 || NativeRegExp(re1, 'i') != '/a/i';
-  }));
-
-var handleDotAll = function (string) {
-  var length = string.length;
-  var index = 0;
-  var result = '';
-  var brackets = false;
-  var chr;
-  for (; index <= length; index++) {
-    chr = string.charAt(index);
-    if (chr === '\\') {
-      result += chr + string.charAt(++index);
-      continue;
-    }
-    if (!brackets && chr === '.') {
-      result += '[\\s\\S]';
-    } else {
-      if (chr === '[') {
-        brackets = true;
-      } else if (chr === ']') {
-        brackets = false;
-      } result += chr;
-    }
-  } return result;
-};
-
-var handleNCG = function (string) {
-  var length = string.length;
-  var index = 0;
-  var result = '';
-  var named = [];
-  var names = {};
-  var brackets = false;
-  var ncg = false;
-  var groupid = 0;
-  var groupname = '';
-  var chr;
-  for (; index <= length; index++) {
-    chr = string.charAt(index);
-    if (chr === '\\') {
-      chr = chr + string.charAt(++index);
-    } else if (chr === ']') {
-      brackets = false;
-    } else if (!brackets) switch (true) {
-      case chr === '[':
-        brackets = true;
-        break;
-      case chr === '(':
-        if (IS_NCG.test(string.slice(index + 1))) {
-          index += 2;
-          ncg = true;
-        }
-        result += chr;
-        groupid++;
-        continue;
-      case chr === '>' && ncg:
-        if (groupname === '' || has(names, groupname)) {
-          throw new SyntaxError('Invalid capture group name');
-        }
-        names[groupname] = true;
-        named.push([groupname, groupid]);
-        ncg = false;
-        groupname = '';
-        continue;
-    }
-    if (ncg) groupname += chr;
-    else result += chr;
-  } return [result, named];
-};
-
-// `RegExp` constructor
-// https://tc39.es/ecma262/#sec-regexp-constructor
-if (isForced_1('RegExp', BASE_FORCED)) {
-  var RegExpWrapper = function RegExp(pattern, flags) {
-    var thisIsRegExp = this instanceof RegExpWrapper;
-    var patternIsRegExp = isRegexp(pattern);
-    var flagsAreUndefined = flags === undefined;
-    var groups = [];
-    var rawPattern = pattern;
-    var rawFlags, dotAll, sticky, handled, result, state;
-
-    if (!thisIsRegExp && patternIsRegExp && flagsAreUndefined && pattern.constructor === RegExpWrapper) {
-      return pattern;
-    }
-
-    if (patternIsRegExp || pattern instanceof RegExpWrapper) {
-      pattern = pattern.source;
-      if (flagsAreUndefined) flags = 'flags' in rawPattern ? rawPattern.flags : regexpFlags.call(rawPattern);
-    }
-
-    pattern = pattern === undefined ? '' : toString_1(pattern);
-    flags = flags === undefined ? '' : toString_1(flags);
-    rawPattern = pattern;
-
-    if (regexpUnsupportedDotAll && 'dotAll' in re1) {
-      dotAll = !!flags && flags.indexOf('s') > -1;
-      if (dotAll) flags = flags.replace(/s/g, '');
-    }
-
-    rawFlags = flags;
-
-    if (UNSUPPORTED_Y$3 && 'sticky' in re1) {
-      sticky = !!flags && flags.indexOf('y') > -1;
-      if (sticky) flags = flags.replace(/y/g, '');
-    }
-
-    if (regexpUnsupportedNcg) {
-      handled = handleNCG(pattern);
-      pattern = handled[0];
-      groups = handled[1];
-    }
-
-    result = inheritIfRequired(NativeRegExp(pattern, flags), thisIsRegExp ? this : RegExpPrototype$2, RegExpWrapper);
-
-    if (dotAll || sticky || groups.length) {
-      state = enforceInternalState(result);
-      if (dotAll) {
-        state.dotAll = true;
-        state.raw = RegExpWrapper(handleDotAll(pattern), rawFlags);
-      }
-      if (sticky) state.sticky = true;
-      if (groups.length) state.groups = groups;
-    }
-
-    if (pattern !== rawPattern) try {
-      // fails in old engines, but we have no alternatives for unsupported regex syntax
-      createNonEnumerableProperty(result, 'source', rawPattern === '' ? '(?:)' : rawPattern);
-    } catch (error) { /* empty */ }
-
-    return result;
-  };
-
-  var proxy = function (key) {
-    key in RegExpWrapper || defineProperty$5(RegExpWrapper, key, {
-      configurable: true,
-      get: function () { return NativeRegExp[key]; },
-      set: function (it) { NativeRegExp[key] = it; }
-    });
-  };
-
-  for (var keys$3 = getOwnPropertyNames$2(NativeRegExp), index = 0; keys$3.length > index;) {
-    proxy(keys$3[index++]);
-  }
-
-  RegExpPrototype$2.constructor = RegExpWrapper;
-  RegExpWrapper.prototype = RegExpPrototype$2;
-  redefine(global_1, 'RegExp', RegExpWrapper);
-}
-
-// https://tc39.es/ecma262/#sec-get-regexp-@@species
-setSpecies('RegExp');
 
 // iterable DOM collections
 // flag - `iterable` interface - 'entries', 'keys', 'values', 'forEach' methods
@@ -4258,73 +5015,51 @@ var domIterables = {
   TouchList: 0
 };
 
+// in old WebKit versions, `element.classList` is not an instance of global `DOMTokenList`
+
+
+var classList = documentCreateElement('span').classList;
+var DOMTokenListPrototype = classList && classList.constructor && classList.constructor.prototype;
+
+var domTokenListPrototype = DOMTokenListPrototype === Object.prototype ? undefined : DOMTokenListPrototype;
+
 var $forEach$1 = arrayIteration.forEach;
 
 
-var STRICT_METHOD$5 = arrayMethodIsStrict('forEach');
+var STRICT_METHOD$2 = arrayMethodIsStrict('forEach');
 
 // `Array.prototype.forEach` method implementation
 // https://tc39.es/ecma262/#sec-array.prototype.foreach
-var arrayForEach = !STRICT_METHOD$5 ? function forEach(callbackfn /* , thisArg */) {
+var arrayForEach = !STRICT_METHOD$2 ? function forEach(callbackfn /* , thisArg */) {
   return $forEach$1(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
 // eslint-disable-next-line es/no-array-prototype-foreach -- safe
 } : [].forEach;
 
-for (var COLLECTION_NAME in domIterables) {
-  var Collection = global_1[COLLECTION_NAME];
-  var CollectionPrototype = Collection && Collection.prototype;
+var handlePrototype = function (CollectionPrototype) {
   // some Chrome versions have non-configurable methods on DOMTokenList
   if (CollectionPrototype && CollectionPrototype.forEach !== arrayForEach) try {
     createNonEnumerableProperty(CollectionPrototype, 'forEach', arrayForEach);
   } catch (error) {
     CollectionPrototype.forEach = arrayForEach;
   }
+};
+
+for (var COLLECTION_NAME in domIterables) {
+  if (domIterables[COLLECTION_NAME]) {
+    handlePrototype(globalThis_1[COLLECTION_NAME] && globalThis_1[COLLECTION_NAME].prototype);
+  }
 }
 
-var FAILS_ON_PRIMITIVES = fails(function () { objectKeys(1); });
-
-// `Object.keys` method
-// https://tc39.es/ecma262/#sec-object.keys
-_export({ target: 'Object', stat: true, forced: FAILS_ON_PRIMITIVES }, {
-  keys: function keys(it) {
-    return objectKeys(toObject(it));
-  }
-});
-
-var $find$1 = arrayIteration.find;
-
-
-var FIND = 'find';
-var SKIPS_HOLES = true;
-
-// Shouldn't skip holes
-if (FIND in []) Array(1)[FIND](function () { SKIPS_HOLES = false; });
-
-// `Array.prototype.find` method
-// https://tc39.es/ecma262/#sec-array.prototype.find
-_export({ target: 'Array', proto: true, forced: SKIPS_HOLES }, {
-  find: function find(callbackfn /* , that = undefined */) {
-    return $find$1(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
-  }
-});
-
-// https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
-addToUnscopables(FIND);
-
-// `String.prototype.repeat` method
-// https://tc39.es/ecma262/#sec-string.prototype.repeat
-_export({ target: 'String', proto: true }, {
-  repeat: stringRepeat
-});
+handlePrototype(domTokenListPrototype);
 
 (window["webpackJsonp"]=window["webpackJsonp"]||[]).push([["vendors~dashboard~warehouse_report"],{
 
-/***/"./node_modules/css-loader/index.js?!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/src/index.js?!./node_modules/vue-loader/lib/index.js?!./node_modules/vue-echarts/components/ECharts.vue?vue&type=style&index=0&lang=css&":
-
-
-
-
-function node_modulesCssLoaderIndexJsNode_modulesVueLoaderLibLoadersStylePostLoaderJsNode_modulesPostcssLoaderSrcIndexJsNode_modulesVueLoaderLibIndexJsNode_modulesVueEchartsComponentsEChartsVueVueTypeStyleIndex0LangCss(module,exports,__webpack_require__){
+/***/"./node_modules/css-loader/index.js?!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/src/index.js?!./node_modules/vue-loader/lib/index.js?!./node_modules/vue-echarts/components/ECharts.vue?vue&type=style&index=0&id=e0eafbb8&lang=css":(
+/*!************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/css-loader??ref--6-1!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/src??ref--6-2!./node_modules/vue-loader/lib??vue-loader-options!./node_modules/vue-echarts/components/ECharts.vue?vue&type=style&index=0&id=e0eafbb8&lang=css ***!
+  \************************************************************************************************************************************************************************************************************************************************************************************************/
+/*! no static exports found */
+/***/function _node_modules_cssLoader_indexJs_node_modules_vueLoader_lib_loaders_stylePostLoaderJs_node_modules_postcssLoader_src_indexJs_node_modules_vueLoader_lib_indexJs_node_modules_vueEcharts_components_EChartsVueVueTypeStyleIndex0IdE0eafbb8LangCss(module,exports,__webpack_require__){
 
 exports=module.exports=__webpack_require__(/*! ../../css-loader/lib/css-base.js */"./node_modules/css-loader/lib/css-base.js")(false);
 // imports
@@ -4336,14 +5071,14 @@ exports.push([module.i,"\n.echarts {\n  width: 600px;\n  height: 400px;\n}\n",""
 // exports
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/CoordinateSystem.js":
-
-
-
-
-function node_modulesEchartsLibCoordinateSystemJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/CoordinateSystem.js":(
+/*!******************************************************!*\
+  !*** ./node_modules/echarts/lib/CoordinateSystem.js ***!
+  \******************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_CoordinateSystemJs(module,exports,__webpack_require__){
 
 
 /*
@@ -4408,8 +5143,8 @@ coordSys.update&&coordSys.update(ecModel,api);
 },
 getCoordinateSystems:function getCoordinateSystems(){
 return this._coordinateSystems.slice();
-}};
-
+}
+};
 
 CoordinateSystemManager.register=function(type,coordinateSystemCreator){
 coordinateSystemCreators[type]=coordinateSystemCreator;
@@ -4422,14 +5157,14 @@ return coordinateSystemCreators[type];
 var _default=CoordinateSystemManager;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/ExtensionAPI.js":
-
-
-
-
-function node_modulesEchartsLibExtensionAPIJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/ExtensionAPI.js":(
+/*!**************************************************!*\
+  !*** ./node_modules/echarts/lib/ExtensionAPI.js ***!
+  \**************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_ExtensionAPIJs(module,exports,__webpack_require__){
 
 
 /*
@@ -4482,14 +5217,14 @@ this[name]=zrUtil.bind(chartInstance[name],chartInstance);
 var _default=ExtensionAPI;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/action/createDataSelectAction.js":
-
-
-
-
-function node_modulesEchartsLibActionCreateDataSelectActionJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/action/createDataSelectAction.js":(
+/*!*******************************************************************!*\
+  !*** ./node_modules/echarts/lib/action/createDataSelectAction.js ***!
+  \*******************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_action_createDataSelectActionJs(module,exports,__webpack_require__){
 
 
 /*
@@ -4547,8 +5282,8 @@ var selected={};
 ecModel.eachComponent({
 mainType:'series',
 subType:seriesType,
-query:payload},
-function(seriesModel){
+query:payload
+},function(seriesModel){
 if(seriesModel[actionInfo.method]){
 seriesModel[actionInfo.method](payload.name,payload.dataIndex);
 }
@@ -4563,22 +5298,22 @@ selected[name]=seriesModel.isSelected(name)||false;
 return {
 name:payload.name,
 selected:selected,
-seriesId:payload.seriesId};
-
+seriesId:payload.seriesId
+};
 });
 });
 }
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/bar.js":
-
-
-
-
-function node_modulesEchartsLibChartBarJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/bar.js":(
+/*!***********************************************!*\
+  !*** ./node_modules/echarts/lib/chart/bar.js ***!
+  \***********************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_barJs(module,exports,__webpack_require__){
 
 
 /*
@@ -4645,17 +5380,17 @@ seriesType:'bar',
 reset:function reset(seriesModel){
 // Visual coding for legend
 seriesModel.getData().setVisual('legendSymbol','roundRect');
-}});
+}
+});
 
+/***/}),
 
-/***/},
-
-/***/"./node_modules/echarts/lib/chart/bar/BarSeries.js":
-
-
-
-
-function node_modulesEchartsLibChartBarBarSeriesJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/bar/BarSeries.js":(
+/*!*********************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/bar/BarSeries.js ***!
+  \*********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_bar_BarSeriesJs(module,exports,__webpack_require__){
 
 
 /*
@@ -4742,21 +5477,21 @@ shadowBlur:0,
 shadowColor:null,
 shadowOffsetX:0,
 shadowOffsetY:0,
-opacity:1}}});
-
-
-
+opacity:1
+}
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/bar/BarView.js":
-
-
-
-
-function node_modulesEchartsLibChartBarBarViewJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/bar/BarView.js":(
+/*!*******************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/bar/BarView.js ***!
+  \*******************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_bar_BarViewJs(module,exports,__webpack_require__){
 
 
 /*
@@ -4981,8 +5716,8 @@ bgEls[newIndex]=bgEl;
 var bgLayout=getLayout[coord.type](data,newIndex);
 var shape=createBackgroundShape(isHorizontalOrRadial,bgLayout,coord);
 graphic.updateProps(bgEl,{
-shape:shape},
-animationModel,newIndex);
+shape:shape
+},animationModel,newIndex);
 }
 
 var el=oldData.getItemGraphicEl(oldIndex);
@@ -5003,8 +5738,8 @@ return;
 
 if(el){
 graphic.updateProps(el,{
-shape:layout},
-animationModel,newIndex);
+shape:layout
+},animationModel,newIndex);
 }else {
 el=elementCreator[coord.type](newIndex,layout,isHorizontalOrRadial,animationModel,true,roundCap);
 }
@@ -5079,8 +5814,8 @@ this._data=null;
 _removeBackground:function _removeBackground(){
 this.group.remove(this._backgroundGroup);
 this._backgroundGroup=null;
-}});
-
+}
+});
 
 var mathMax=Math.max;
 var mathMin=Math.min;
@@ -5143,14 +5878,14 @@ layout.r0=r;
 }
 
 return clipped;
-}};
-
+}
+};
 var elementCreator={
 cartesian2d:function cartesian2d(dataIndex,layout,isHorizontal,animationModel,isUpdate){
 var rect=new graphic.Rect({
 shape:zrUtil.extend({},layout),
-z2:1});
-
+z2:1
+});
 rect.name='item';// Animation
 
 if(animationModel){
@@ -5160,8 +5895,8 @@ var animateTarget={};
 rectShape[animateProperty]=0;
 animateTarget[animateProperty]=layout[animateProperty];
 graphic[isUpdate?'updateProps':'initProps'](rect,{
-shape:animateTarget},
-animationModel,dataIndex);
+shape:animateTarget
+},animationModel,dataIndex);
 }
 
 return rect;
@@ -5175,10 +5910,10 @@ var clockwise=layout.startAngle<layout.endAngle;
 var ShapeClass=!isRadial&&roundCap?Sausage:graphic.Sector;
 var sector=new ShapeClass({
 shape:zrUtil.defaults({
-clockwise:clockwise},
-layout),
-z2:1});
-
+clockwise:clockwise
+},layout),
+z2:1
+});
 sector.name='item';// Animation
 
 if(animationModel){
@@ -5188,22 +5923,22 @@ var animateTarget={};
 sectorShape[animateProperty]=isRadial?0:layout.startAngle;
 animateTarget[animateProperty]=layout[animateProperty];
 graphic[isUpdate?'updateProps':'initProps'](sector,{
-shape:animateTarget},
-animationModel,dataIndex);
+shape:animateTarget
+},animationModel,dataIndex);
 }
 
 return sector;
-}};
-
+}
+};
 
 function removeRect(dataIndex,animationModel,el){
 // Not show text when animating
 el.style.text=null;
 graphic.updateProps(el,{
 shape:{
-width:0}},
-
-animationModel,dataIndex,function(){
+width:0
+}
+},animationModel,dataIndex,function(){
 el.parent&&el.parent.remove(el);
 });
 }
@@ -5213,9 +5948,9 @@ function removeSector(dataIndex,animationModel,el){
 el.style.text=null;
 graphic.updateProps(el,{
 shape:{
-r:el.shape.r0}},
-
-animationModel,dataIndex,function(){
+r:el.shape.r0
+}
+},animationModel,dataIndex,function(){
 el.parent&&el.parent.remove(el);
 });
 }
@@ -5233,8 +5968,8 @@ return {
 x:layout.x+signX*fixedLineWidth/2,
 y:layout.y+signY*fixedLineWidth/2,
 width:layout.width-signX*fixedLineWidth,
-height:layout.height-signY*fixedLineWidth};
-
+height:layout.height-signY*fixedLineWidth
+};
 },
 polar:function polar(data,dataIndex,itemModel){
 var layout=data.getItemLayout(dataIndex);
@@ -5244,10 +5979,10 @@ cy:layout.cy,
 r0:layout.r0,
 r:layout.r,
 startAngle:layout.startAngle,
-endAngle:layout.endAngle};
-
-}};
-
+endAngle:layout.endAngle
+};
+}
+};
 
 function isZeroOnPolar(layout){
 return layout.startAngle!=null&&layout.endAngle!=null&&layout.startAngle===layout.endAngle;
@@ -5267,8 +6002,8 @@ el.setShape('r',itemStyleModel.get('barBorderRadius')||0);
 el.useStyle(zrUtil.defaults({
 stroke:isZeroOnPolar(layout)?'none':stroke,
 fill:isZeroOnPolar(layout)?'none':color,
-opacity:opacity},
-itemStyleModel.getBarItemStyle()));
+opacity:opacity
+},itemStyleModel.getBarItemStyle()));
 var cursorStyle=itemModel.getShallow('cursor');
 cursorStyle&&el.attr('cursor',cursorStyle);
 var labelPositionOutside=isHorizontal?layout.height>0?'bottom':'top':layout.width>0?'left':'right';
@@ -5296,8 +6031,8 @@ return Math.min(lineWidth,width,height);
 var LargePath=Path.extend({
 type:'largeBar',
 shape:{
-points:[]},
-
+points:[]
+},
 buildPath:function buildPath(ctx,shape){
 // Drawing lines is more efficient than drawing
 // a whole line or drawing rects.
@@ -5310,8 +6045,8 @@ startPoint[baseDimIdx]=points[i+baseDimIdx];
 ctx.moveTo(startPoint[0],startPoint[1]);
 ctx.lineTo(points[i],points[i+1]);
 }
-}});
-
+}
+});
 
 function createLarge(seriesModel,group,incremental){
 // TODO support polar
@@ -5330,30 +6065,30 @@ var backgroundStartPoint=[];
 backgroundStartPoint[1-baseDimIdx]=data.getLayout('backgroundStart');
 var bgEl=new LargePath({
 shape:{
-points:points},
-
+points:points
+},
 incremental:!!incremental,
 __startPoint:backgroundStartPoint,
 __baseDimIdx:baseDimIdx,
 __largeDataIndices:largeDataIndices,
 __barWidth:barWidth,
 silent:true,
-z2:0});
-
+z2:0
+});
 setLargeBackgroundStyle(bgEl,backgroundModel,data);
 group.add(bgEl);
 }
 
 var el=new LargePath({
 shape:{
-points:data.getLayout('largePoints')},
-
+points:data.getLayout('largePoints')
+},
 incremental:!!incremental,
 __startPoint:startPoint,
 __baseDimIdx:baseDimIdx,
 __largeDataIndices:largeDataIndices,
-__barWidth:barWidth});
-
+__barWidth:barWidth
+});
 group.add(el);
 setLargeStyle(el,seriesModel,data);// Enable tooltip and user mouse/touch event handlers.
 
@@ -5434,15 +6169,15 @@ cy:coordLayout.cy,
 r0:isHorizontalOrRadial?coordLayout.r0:layout.r0,
 r:isHorizontalOrRadial?coordLayout.r:layout.r,
 startAngle:isHorizontalOrRadial?layout.startAngle:0,
-endAngle:isHorizontalOrRadial?layout.endAngle:Math.PI*2};
-
+endAngle:isHorizontalOrRadial?layout.endAngle:Math.PI*2
+};
 }else {
 return {
 x:isHorizontalOrRadial?layout.x:coordLayout.x,
 y:isHorizontalOrRadial?coordLayout.y:layout.y,
 width:isHorizontalOrRadial?layout.width:coordLayout.width,
-height:isHorizontalOrRadial?coordLayout.height:layout.height};
-
+height:isHorizontalOrRadial?coordLayout.height:layout.height
+};
 }
 }
 
@@ -5451,20 +6186,20 @@ var ElementClz=coord.type==='polar'?graphic.Sector:graphic.Rect;
 return new ElementClz({
 shape:createBackgroundShape(isHorizontalOrRadial,layout,coord),
 silent:true,
-z2:0});
-
+z2:0
+});
 }
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/bar/BaseBarSeries.js":
-
-
-
-
-function node_modulesEchartsLibChartBarBaseBarSeriesJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/bar/BaseBarSeries.js":(
+/*!*************************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/bar/BaseBarSeries.js ***!
+  \*************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_bar_BaseBarSeriesJs(module,exports,__webpack_require__){
 
 
 /*
@@ -5512,8 +6247,8 @@ var _default=SeriesModel.extend({
 type:'series.__base_bar__',
 getInitialData:function getInitialData(option,ecModel){
 return createListFromArray(this.getSource(),this,{
-useEncodeDefaulter:true});
-
+useEncodeDefaulter:true
+});
 },
 getMarkerPosition:function getMarkerPosition(value){
 var coordSys=this.coordinateSystem;
@@ -5564,20 +6299,20 @@ progressiveChunkMode:'mod',
 //      show: false
 // },
 itemStyle:{},
-emphasis:{}}});
-
-
+emphasis:{}
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/bar/barItemStyle.js":
-
-
-
-
-function node_modulesEchartsLibChartBarBarItemStyleJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/bar/barItemStyle.js":(
+/*!************************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/bar/barItemStyle.js ***!
+  \************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_bar_barItemStyleJs(module,exports,__webpack_require__){
 
 
 /*
@@ -5631,18 +6366,18 @@ lineDash&&(style.lineDash=lineDash);
 }
 
 return style;
-}};
-
+}
+};
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/bar/helper.js":
-
-
-
-
-function node_modulesEchartsLibChartBarHelperJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/bar/helper.js":(
+/*!******************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/bar/helper.js ***!
+  \******************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_bar_helperJs(module,exports,__webpack_require__){
 
 
 /*
@@ -5696,8 +6431,8 @@ labelFetcher:seriesModel,
 labelDataIndex:dataIndex,
 defaultText:getDefaultLabel(seriesModel.getData(),dataIndex),
 isRectText:true,
-autoColor:color});
-
+autoColor:color
+});
 fixPosition(normalStyle);
 fixPosition(hoverStyle);
 }
@@ -5710,14 +6445,14 @@ style.textPosition=labelPositionOutside;
 
 exports.setLabel=setLabel;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/helper/Symbol.js":
-
-
-
-
-function node_modulesEchartsLibChartHelperSymbolJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/helper/Symbol.js":(
+/*!*********************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/helper/Symbol.js ***!
+  \*********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_helper_SymbolJs(module,exports,__webpack_require__){
 
 
 /*
@@ -5826,8 +6561,8 @@ var symbolPath=createSymbol(symbolType,-1,-1,2,2,color,keepAspect);
 symbolPath.attr({
 z2:100,
 culling:true,
-scale:getScale(symbolSize)});
-// Rewrite drift method
+scale:getScale(symbolSize)
+});// Rewrite drift method
 
 symbolPath.drift=driftSymbol;
 this._symbolType=symbolType;
@@ -5932,8 +6667,8 @@ this._createSymbol(symbolType,data,idx,symbolSize,keepAspect);
 var symbolPath=this.childAt(0);
 symbolPath.silent=false;
 graphic.updateProps(symbolPath,{
-scale:getScale(symbolSize)},
-seriesModel,idx);
+scale:getScale(symbolSize)
+},seriesModel,idx);
 }
 
 this._updateCommon(data,idx,symbolSize,seriesScope);
@@ -5942,11 +6677,11 @@ if(isInit){
 var symbolPath=this.childAt(0);
 var fadeIn=seriesScope&&seriesScope.fadeIn;
 var target={
-scale:symbolPath.scale.slice()};
-
+scale:symbolPath.scale.slice()
+};
 fadeIn&&(target.style={
-opacity:symbolPath.style.opacity});
-
+opacity:symbolPath.style.opacity
+});
 symbolPath.scale=[0,0];
 fadeIn&&(symbolPath.style.opacity=0);
 graphic.initProps(symbolPath,target,seriesModel,idx);
@@ -5974,16 +6709,16 @@ var color=data.getItemVisual(idx,'color');// Reset style
 
 if(symbolPath.type!=='image'){
 symbolPath.useStyle({
-strokeNoScale:true});
-
+strokeNoScale:true
+});
 }else {
 symbolPath.setStyle({
 opacity:1,
 shadowBlur:null,
 shadowOffsetX:null,
 shadowOffsetY:null,
-shadowColor:null});
-
+shadowColor:null
+});
 }
 
 var itemStyle=seriesScope&&seriesScope.itemStyle;
@@ -6046,8 +6781,8 @@ labelFetcher:seriesModel,
 labelDataIndex:idx,
 defaultText:getLabelDefaultText,
 isRectText:true,
-autoColor:color});
-// Do not execute util needed.
+autoColor:color
+});// Do not execute util needed.
 
 function getLabelDefaultText(idx,opt){
 return useNameLabel?data.getName(idx):getDefaultLabel(data,idx);
@@ -6070,8 +6805,8 @@ if(toState==='emphasis'){
 var scale=this.__symbolOriginalScale;
 var ratio=scale[1]/scale[0];
 var emphasisOpt={
-scale:[Math.max(scale[0]*1.1,scale[0]+3),Math.max(scale[1]*1.1,scale[1]+3*ratio)]};
-// FIXME
+scale:[Math.max(scale[0]*1.1,scale[0]+3),Math.max(scale[1]*1.1,scale[1]+3*ratio)]
+};// FIXME
 // modify it after support stop specified animation.
 // toState === fromState
 //     ? (this.stopAnimation(), this.attr(emphasisOpt))
@@ -6079,8 +6814,8 @@ scale:[Math.max(scale[0]*1.1,scale[0]+3),Math.max(scale[1]*1.1,scale[1]+3*ratio)
 this.animateTo(emphasisOpt,400,'elasticOut');
 }else if(toState==='normal'){
 this.animateTo({
-scale:this.__symbolOriginalScale},
-400,'elasticOut');
+scale:this.__symbolOriginalScale
+},400,'elasticOut');
 }
 }
 /**
@@ -6098,24 +6833,24 @@ this.silent=symbolPath.silent=true;// Not show text when animating
 !(opt&&opt.keepLabel)&&(symbolPath.style.text=null);
 graphic.updateProps(symbolPath,{
 style:{
-opacity:0},
-
-scale:[0,0]},
-this._seriesModel,this.dataIndex,cb);
+opacity:0
+},
+scale:[0,0]
+},this._seriesModel,this.dataIndex,cb);
 };
 
 zrUtil.inherits(SymbolClz,graphic.Group);
 var _default=SymbolClz;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/helper/SymbolDraw.js":
-
-
-
-
-function node_modulesEchartsLibChartHelperSymbolDrawJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/helper/SymbolDraw.js":(
+/*!*************************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/helper/SymbolDraw.js ***!
+  \*************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_helper_SymbolDrawJs(module,exports,__webpack_require__){
 
 
 /*
@@ -6232,8 +6967,8 @@ symbolEl.attr('position',point);
 }else {
 symbolEl.updateData(data,newIdx,seriesScope);
 graphic.updateProps(symbolEl,{
-position:point},
-seriesModel);
+position:point
+},seriesModel);
 }// Add back
 
 
@@ -6303,8 +7038,8 @@ data.setItemGraphicEl(idx,el);
 function normalizeUpdateOpt(opt){
 if(opt!=null&&!isObject(opt)){
 opt={
-isIgnore:opt};
-
+isIgnore:opt
+};
 }
 
 return opt||{};
@@ -6335,21 +7070,21 @@ symbolOffset:seriesModel.get('symbolOffset'),
 hoverAnimation:seriesModel.get('hoverAnimation'),
 labelModel:seriesModel.getModel('label'),
 hoverLabelModel:seriesModel.getModel('emphasis.label'),
-cursorStyle:seriesModel.get('cursor')};
-
+cursorStyle:seriesModel.get('cursor')
+};
 }
 
 var _default=SymbolDraw;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/helper/createClipPathFromCoordSys.js":
-
-
-
-
-function node_modulesEchartsLibChartHelperCreateClipPathFromCoordSysJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/helper/createClipPathFromCoordSys.js":(
+/*!*****************************************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/helper/createClipPathFromCoordSys.js ***!
+  \*****************************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_helper_createClipPathFromCoordSysJs(module,exports,__webpack_require__){
 
 
 /*
@@ -6416,18 +7151,18 @@ shape:{
 x:x,
 y:y,
 width:width,
-height:height}});
-
-
+height:height
+}
+});
 
 if(hasAnimation){
 clipPath.shape[isHorizontal?'width':'height']=0;
 graphic.initProps(clipPath,{
 shape:{
 width:width,
-height:height}},
-
-seriesModel);
+height:height
+}
+},seriesModel);
 }
 
 return clipPath;
@@ -6444,17 +7179,17 @@ r0:round(sectorArea.r0,1),
 r:round(sectorArea.r,1),
 startAngle:sectorArea.startAngle,
 endAngle:sectorArea.endAngle,
-clockwise:sectorArea.clockwise}});
-
-
+clockwise:sectorArea.clockwise
+}
+});
 
 if(hasAnimation){
 clipPath.shape.endAngle=sectorArea.startAngle;
 graphic.initProps(clipPath,{
 shape:{
-endAngle:sectorArea.endAngle}},
-
-seriesModel);
+endAngle:sectorArea.endAngle
+}
+},seriesModel);
 }
 
 return clipPath;
@@ -6476,14 +7211,14 @@ exports.createGridClipPath=createGridClipPath;
 exports.createPolarClipPath=createPolarClipPath;
 exports.createClipPath=createClipPath;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/helper/createListFromArray.js":
-
-
-
-
-function node_modulesEchartsLibChartHelperCreateListFromArrayJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/helper/createListFromArray.js":(
+/*!**********************************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/helper/createListFromArray.js ***!
+  \**********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_helper_createListFromArrayJs(module,exports,__webpack_require__){
 
 
 /*
@@ -6580,8 +7315,8 @@ var coordSysDimDefs;
 if(coordSysInfo){
 coordSysDimDefs=zrUtil.map(coordSysInfo.coordSysDims,function(dim){
 var dimInfo={
-name:dim};
-
+name:dim
+};
 var axisModel=coordSysInfo.axisMap.get(dim);
 
 if(axisModel){
@@ -6601,8 +7336,8 @@ coordSysDimDefs=registeredCoordSys&&(registeredCoordSys.getDimensionsInfo?regist
 var dimInfoList=createDimensions(source,{
 coordDimensions:coordSysDimDefs,
 generateCoord:opt.generateCoord,
-encodeDefaulter:opt.useEncodeDefaulter?zrUtil.curry(makeSeriesEncodeForAxisCoordSys,coordSysDimDefs,seriesModel):null});
-
+encodeDefaulter:opt.useEncodeDefaulter?zrUtil.curry(makeSeriesEncodeForAxisCoordSys,coordSysDimDefs,seriesModel):null
+});
 var firstCategoryDimIndex;
 var hasNameEncode;
 coordSysInfo&&zrUtil.each(dimInfoList,function(dimInfo,dimIndex){
@@ -6658,14 +7393,14 @@ return data[i];
 var _default=createListFromArray;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/helper/createListSimply.js":
-
-
-
-
-function node_modulesEchartsLibChartHelperCreateListSimplyJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/helper/createListSimply.js":(
+/*!*******************************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/helper/createListSimply.js ***!
+  \*******************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_helper_createListSimplyJs(module,exports,__webpack_require__){
 
 
 /*
@@ -6733,8 +7468,8 @@ var isArray=_util.isArray;
  */
 function _default(seriesModel,opt,nameList){
 opt=isArray(opt)&&{
-coordDimensions:opt}||
-extend({},opt);
+coordDimensions:opt
+}||extend({},opt);
 var source=seriesModel.getSource();
 var dimensionsInfo=createDimensions(source,opt);
 var list=new List(dimensionsInfo,seriesModel);
@@ -6744,14 +7479,14 @@ return list;
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/helper/createRenderPlanner.js":
-
-
-
-
-function node_modulesEchartsLibChartHelperCreateRenderPlannerJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/helper/createRenderPlanner.js":(
+/*!**********************************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/helper/createRenderPlanner.js ***!
+  \**********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_helper_createRenderPlannerJs(module,exports,__webpack_require__){
 
 
 /*
@@ -6817,14 +7552,14 @@ return !!(originalLarge^large||originalProgressive^progressive)&&'reset';
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/helper/labelHelper.js":
-
-
-
-
-function node_modulesEchartsLibChartHelperLabelHelperJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/helper/labelHelper.js":(
+/*!**************************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/helper/labelHelper.js ***!
+  \**************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_helper_labelHelperJs(module,exports,__webpack_require__){
 
 
 /*
@@ -6894,14 +7629,14 @@ return vals.join(' ');
 
 exports.getDefaultLabel=getDefaultLabel;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/line.js":
-
-
-
-
-function node_modulesEchartsLibChartLineJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/line.js":(
+/*!************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/line.js ***!
+  \************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_lineJs(module,exports,__webpack_require__){
 
 
 /*
@@ -6961,14 +7696,14 @@ echarts.registerLayout(layoutPoints('line'));// Down sample after filter
 
 echarts.registerProcessor(echarts.PRIORITY.PROCESSOR.STATISTIC,dataSample('line'));
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/line/LineSeries.js":
-
-
-
-
-function node_modulesEchartsLibChartLineLineSeriesJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/line/LineSeries.js":(
+/*!***********************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/line/LineSeries.js ***!
+  \***********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_line_LineSeriesJs(module,exports,__webpack_require__){
 
 
 /*
@@ -7021,8 +7756,8 @@ type:'series.line',
 dependencies:['grid','polar'],
 getInitialData:function getInitialData(option,ecModel){
 return createListFromArray(this.getSource(),this,{
-useEncodeDefaulter:true});
-
+useEncodeDefaulter:true
+});
 },
 defaultOption:{
 zlevel:0,
@@ -7038,14 +7773,14 @@ hoverAnimation:true,
 clip:true,
 // cursor: null,
 label:{
-position:'top'},
-
+position:'top'
+},
 // itemStyle: {
 // },
 lineStyle:{
 width:2,
-type:'solid'},
-
+type:'solid'
+},
 // areaStyle: {
 // origin of areaStyle. Valid values:
 // `'auto'/null/undefined`: from axisLine to data
@@ -7074,20 +7809,20 @@ sampling:'none',
 animationEasing:'linear',
 // Disable progressive
 progressive:0,
-hoverLayerThreshold:Infinity}});
-
-
+hoverLayerThreshold:Infinity
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/line/LineView.js":
-
-
-
-
-function node_modulesEchartsLibChartLineLineViewJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/line/LineView.js":(
+/*!*********************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/line/LineView.js ***!
+  \*********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_line_LineViewJs(module,exports,__webpack_require__){
 
 
 /*
@@ -7252,8 +7987,8 @@ default:
 stepPt[baseIndex]=pt[baseIndex];
 stepPt[1-baseIndex]=nextPt[1-baseIndex];// default is start
 
-stepPoints.push(stepPt);}
-
+stepPoints.push(stepPt);
+}
 }// Last points
 
 
@@ -7303,8 +8038,8 @@ var axis=coordSys.getAxis(coordDim);// dataToCoor mapping may not be linear, but
 var colorStops=zrUtil.map(visualMeta.stops,function(stop){
 return {
 coord:axis.toGlobalCoord(axis.dataToCoord(stop.value)),
-color:stop.color};
-
+color:stop.color
+};
 });
 var stopLen=colorStops.length;
 var outerColors=visualMeta.outerColors.slice();
@@ -7329,13 +8064,13 @@ stop.offset=(stop.coord-minCoord)/coordSpan;
 });
 colorStops.push({
 offset:stopLen?colorStops[stopLen-1].offset:0.5,
-color:outerColors[1]||'transparent'});
-
+color:outerColors[1]||'transparent'
+});
 colorStops.unshift({
 // notice colorStops.length have been changed.
 offset:stopLen?colorStops[0].offset:0.5,
-color:outerColors[0]||'transparent'});
-// zrUtil.each(colorStops, function (colorStop) {
+color:outerColors[0]||'transparent'
+});// zrUtil.each(colorStops, function (colorStop) {
 //     // Make sure each offset has rounded px to avoid not sharp edge
 //     colorStop.offset = (Math.round(colorStop.offset * (end - start) + start) - start) / (end - start);
 // });
@@ -7494,8 +8229,8 @@ this._clipShapeForSymbol=clipShapeForSymbol;// Initialization animation or coord
 if(!(polyline&&prevCoordSys.type===coordSys.type&&step===this._step)){
 showSymbol&&symbolDraw.updateData(data,{
 isIgnore:isIgnoreFunc,
-clipShape:clipShapeForSymbol});
-
+clipShape:clipShapeForSymbol
+});
 
 if(step){
 // TODO If stacked series is not step
@@ -7526,8 +8261,8 @@ lineGroup.setClipPath(createLineClipPath(coordSys,false,seriesModel));// Always 
 
 showSymbol&&symbolDraw.updateData(data,{
 isIgnore:isIgnoreFunc,
-clipShape:clipShapeForSymbol});
-// Stop symbol animation and sync with line points
+clipShape:clipShapeForSymbol
+});// Stop symbol animation and sync with line points
 // FIXME performance?
 
 data.eachItemGraphicEl(function(el){
@@ -7547,12 +8282,12 @@ stackedOnPoints=turnPointsIntoStep(stackedOnPoints,coordSys,step);
 }
 
 polyline.setShape({
-points:points});
-
+points:points
+});
 polygon&&polygon.setShape({
 points:points,
-stackedOnPoints:stackedOnPoints});
-
+stackedOnPoints:stackedOnPoints
+});
 }
 }
 }
@@ -7562,15 +8297,15 @@ polyline.useStyle(zrUtil.defaults(// Use color in lineStyle first
 lineStyleModel.getLineStyle(),{
 fill:'none',
 stroke:visualColor,
-lineJoin:'bevel'}));
-
+lineJoin:'bevel'
+}));
 var smooth=seriesModel.get('smooth');
 smooth=getSmooth(seriesModel.get('smooth'));
 polyline.setShape({
 smooth:smooth,
 smoothMonotone:seriesModel.get('smoothMonotone'),
-connectNulls:seriesModel.get('connectNulls')});
-
+connectNulls:seriesModel.get('connectNulls')
+});
 
 if(polygon){
 var stackedOnSeries=data.getCalculationInfo('stackedOnSeries');
@@ -7578,8 +8313,8 @@ var stackedOnSmooth=0;
 polygon.useStyle(zrUtil.defaults(areaStyleModel.getAreaStyle(),{
 fill:visualColor,
 opacity:0.7,
-lineJoin:'bevel'}));
-
+lineJoin:'bevel'
+}));
 
 if(stackedOnSeries){
 stackedOnSmooth=getSmooth(stackedOnSeries.get('smooth'));
@@ -7589,8 +8324,8 @@ polygon.setShape({
 smooth:smooth,
 stackedOnSmooth:stackedOnSmooth,
 smoothMonotone:seriesModel.get('smoothMonotone'),
-connectNulls:seriesModel.get('connectNulls')});
-
+connectNulls:seriesModel.get('connectNulls')
+});
 }
 
 this._data=data;// Save the coordinate system for transition animation when data changed
@@ -7677,11 +8412,11 @@ this._lineGroup.remove(polyline);
 
 polyline=new Polyline({
 shape:{
-points:points},
-
+points:points
+},
 silent:true,
-z2:10});
-
+z2:10
+});
 
 this._lineGroup.add(polyline);
 
@@ -7705,10 +8440,10 @@ this._lineGroup.remove(polygon);
 polygon=new Polygon({
 shape:{
 points:points,
-stackedOnPoints:stackedOnPoints},
-
-silent:true});
-
+stackedOnPoints:stackedOnPoints
+},
+silent:true
+});
 
 this._lineGroup.add(polygon);
 
@@ -7743,14 +8478,14 @@ stackedOnNext=turnPointsIntoStep(diff.stackedOnNext,coordSys,step);
 
 if(getBoundingDiff(current,next)>3000||polygon&&getBoundingDiff(stackedOnCurrent,stackedOnNext)>3000){
 polyline.setShape({
-points:next});
-
+points:next
+});
 
 if(polygon){
 polygon.setShape({
 points:next,
-stackedOnPoints:stackedOnNext});
-
+stackedOnPoints:stackedOnNext
+});
 }
 
 return;
@@ -7763,21 +8498,21 @@ polyline.shape.__points=diff.current;
 polyline.shape.points=current;
 graphic.updateProps(polyline,{
 shape:{
-points:next}},
-
-seriesModel);
+points:next
+}
+},seriesModel);
 
 if(polygon){
 polygon.setShape({
 points:current,
-stackedOnPoints:stackedOnCurrent});
-
+stackedOnPoints:stackedOnCurrent
+});
 graphic.updateProps(polygon,{
 shape:{
 points:next,
-stackedOnPoints:stackedOnNext}},
-
-seriesModel);
+stackedOnPoints:stackedOnNext
+}
+},seriesModel);
 }
 
 var updatedDataInfo=[];
@@ -7793,8 +8528,8 @@ if(el){
 updatedDataInfo.push({
 el:el,
 ptIdx:i// Index of points
-});
 
+});
 }
 }
 }
@@ -7824,19 +8559,19 @@ oldData.setItemGraphicEl(idx,null);
 }
 });
 this._polyline=this._polygon=this._coordSys=this._points=this._stackedOnPoints=this._data=null;
-}});
-
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/line/helper.js":
-
-
-
-
-function node_modulesEchartsLibChartLineHelperJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/line/helper.js":(
+/*!*******************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/line/helper.js ***!
+  \*******************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_line_helperJs(module,exports,__webpack_require__){
 
 
 /*
@@ -7906,15 +8641,15 @@ var stacked;
 var stackResultDim=data.getCalculationInfo('stackResultDimension');
 
 if(stacked|=isDimensionStacked(data,dims[0]
-/*, dims[1]*/))
-{
+/*, dims[1]*/
+)){
 // jshint ignore:line
 dims[0]=stackResultDim;
 }
 
 if(stacked|=isDimensionStacked(data,dims[1]
-/*, dims[0]*/))
-{
+/*, dims[0]*/
+)){
 // jshint ignore:line
 dims[1]=stackResultDim;
 }
@@ -7928,8 +8663,8 @@ stacked:!!stacked,
 valueDim:valueDim,
 baseDim:baseDim,
 baseDataOffset:baseDataOffset,
-stackedOverDimension:data.getCalculationInfo('stackedOverDimension')};
-
+stackedOverDimension:data.getCalculationInfo('stackedOverDimension')
+};
 }
 
 function getValueStart(valueAxis,valueOrigin){
@@ -7976,14 +8711,14 @@ return coordSys.dataToPoint(stackedData);
 exports.prepareDataCoordInfo=prepareDataCoordInfo;
 exports.getStackedOnPoint=getStackedOnPoint;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/line/lineAnimationDiff.js":
-
-
-
-
-function node_modulesEchartsLibChartLineLineAnimationDiffJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/line/lineAnimationDiff.js":(
+/*!******************************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/line/lineAnimationDiff.js ***!
+  \******************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_line_lineAnimationDiffJs(module,exports,__webpack_require__){
 
 
 /*
@@ -8057,19 +8792,19 @@ var diffResult=[];
 newData.diff(oldData).add(function(idx){
 diffResult.push({
 cmd:'+',
-idx:idx});
-
+idx:idx
+});
 }).update(function(newIdx,oldIdx){
 diffResult.push({
 cmd:'=',
 idx:oldIdx,
-idx1:newIdx});
-
+idx1:newIdx
+});
 }).remove(function(idx){
 diffResult.push({
 cmd:'-',
-idx:idx});
-
+idx:idx
+});
 }).execute();
 return diffResult;
 }
@@ -8135,9 +8870,9 @@ nextStackedPoints.push(getStackedOnPoint(oldDataNewCoordInfo,newCoordSys,oldData
 rawIndices.push(rawIndex);
 }else {
 pointAdded=false;
-}}
+}
 
-// Original indices
+}// Original indices
 
 
 if(pointAdded){
@@ -8171,20 +8906,20 @@ current:sortedCurrPoints,
 next:sortedNextPoints,
 stackedOnCurrent:sortedCurrStackedPoints,
 stackedOnNext:sortedNextStackedPoints,
-status:sortedStatus};
-
+status:sortedStatus
+};
 }
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/line/poly.js":
-
-
-
-
-function node_modulesEchartsLibChartLinePolyJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/line/poly.js":(
+/*!*****************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/line/poly.js ***!
+  \*****************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_line_polyJs(module,exports,__webpack_require__){
 
 
 /*
@@ -8476,8 +9211,8 @@ ptMax[1]=pt[1];
 
 return {
 min:smoothConstraint?ptMin:ptMax,
-max:smoothConstraint?ptMax:ptMin};
-
+max:smoothConstraint?ptMax:ptMin
+};
 }
 
 var Polyline=Path.extend({
@@ -8487,12 +9222,12 @@ points:[],
 smooth:0,
 smoothConstraint:true,
 smoothMonotone:null,
-connectNulls:false},
-
+connectNulls:false
+},
 style:{
 fill:null,
-stroke:'#000'},
-
+stroke:'#000'
+},
 brush:fixClipWithShadow(Path.prototype.brush),
 buildPath:function buildPath(ctx,shape){
 var points=shape.points;
@@ -8518,8 +9253,8 @@ break;
 while(i<len){
 i+=drawSegment(ctx,points,i,len,len,1,result.min,result.max,shape.smooth,shape.smoothMonotone,shape.connectNulls)+1;
 }
-}});
-
+}
+});
 var Polygon=Path.extend({
 type:'ec-polygon',
 shape:{
@@ -8530,8 +9265,8 @@ smooth:0,
 stackedOnSmooth:0,
 smoothConstraint:true,
 smoothMonotone:null,
-connectNulls:false},
-
+connectNulls:false
+},
 brush:fixClipWithShadow(Path.prototype.brush),
 buildPath:function buildPath(ctx,shape){
 var points=shape.points;
@@ -8563,19 +9298,19 @@ drawSegment(ctx,stackedOnPoints,i+k-1,k,len,-1,stackedOnBBox.min,stackedOnBBox.m
 i+=k+1;
 ctx.closePath();
 }
-}});
-
+}
+});
 exports.Polyline=Polyline;
 exports.Polygon=Polygon;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/pie.js":
-
-
-
-
-function node_modulesEchartsLibChartPieJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/pie.js":(
+/*!***********************************************!*\
+  !*** ./node_modules/echarts/lib/chart/pie.js ***!
+  \***********************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_pieJs(module,exports,__webpack_require__){
 
 
 /*
@@ -8634,28 +9369,28 @@ var dataFilter=__webpack_require__(/*! ../processor/dataFilter */"./node_modules
 createDataSelectAction('pie',[{
 type:'pieToggleSelect',
 event:'pieselectchanged',
-method:'toggleSelected'},
-{
+method:'toggleSelected'
+},{
 type:'pieSelect',
 event:'pieselected',
-method:'select'},
-{
+method:'select'
+},{
 type:'pieUnSelect',
 event:'pieunselected',
-method:'unSelect'}]);
-
+method:'unSelect'
+}]);
 echarts.registerVisual(dataColor('pie'));
 echarts.registerLayout(zrUtil.curry(pieLayout,'pie'));
 echarts.registerProcessor(dataFilter('pie'));
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/pie/PieSeries.js":
-
-
-
-
-function node_modulesEchartsLibChartPiePieSeriesJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/pie/PieSeries.js":(
+/*!*********************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/pie/PieSeries.js ***!
+  \*********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_pie_PieSeriesJs(module,exports,__webpack_require__){
 
 
 /*
@@ -8739,8 +9474,8 @@ this.updateSelectedMap(this._createSelectableList());
 getInitialData:function getInitialData(option,ecModel){
 return createListSimply(this,{
 coordDimensions:['value'],
-encodeDefaulter:zrUtil.curry(makeSeriesEncodeForNameBased,this)});
-
+encodeDefaulter:zrUtil.curry(makeSeriesEncodeForNameBased,this)
+});
 },
 _createSelectableList:function _createSelectableList(){
 var data=this.getRawData();
@@ -8751,8 +9486,8 @@ for(var i=0,len=data.count();i<len;i++){
 targetList.push({
 name:data.getName(i),
 value:data.get(valueDim,i),
-selected:retrieveRawAttr(data,i,'selected')});
-
+selected:retrieveRawAttr(data,i,'selected')
+});
 }
 
 return targetList;
@@ -8832,8 +9567,8 @@ bleedMargin:10,
 distanceToLabelLine:5// formatter: 标签文本格式器，同Tooltip.formatter，不支持异步回调
 // 默认使用全局文本样式，详见TEXTSTYLE
 // distance: 当position为inner时有效，为label位置到圆心的距离与圆半径(环状图为内外半径和)的比例系数
-},
 
+},
 // Enabled when label.normal.position is 'outer'
 labelLine:{
 show:true,
@@ -8845,31 +9580,31 @@ smooth:false,
 lineStyle:{
 // color: 各异,
 width:1,
-type:'solid'}},
-
-
+type:'solid'
+}
+},
 itemStyle:{
-borderWidth:1},
-
+borderWidth:1
+},
 // Animation type. Valid values: expansion, scale
 animationType:'expansion',
 // Animation type when update. Valid values: transition, expansion
 animationTypeUpdate:'transition',
-animationEasing:'cubicOut'}});
-
-
+animationEasing:'cubicOut'
+}
+});
 zrUtil.mixin(PieSeries,dataSelectableMixin);
 var _default=PieSeries;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/pie/PieView.js":
-
-
-
-
-function node_modulesEchartsLibChartPiePieViewJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/pie/PieView.js":(
+/*!*******************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/pie/PieView.js ***!
+  \*******************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_pie_PieViewJs(module,exports,__webpack_require__){
 
 
 /*
@@ -8930,8 +9665,8 @@ api.dispatchAction({
 type:'pieToggleSelect',
 from:uid,
 name:name,
-seriesId:seriesModel.id});
-
+seriesId:seriesModel.id
+});
 data.each(function(idx){
 toggleItemSelected(data.getItemGraphicEl(idx),data.getItemLayout(idx),seriesModel.isSelected(data.getName(idx)),selectedOffset,hasAnimation);
 });
@@ -8954,8 +9689,8 @@ var offset=isSelected?selectedOffset:0;
 var position=[dx*offset,dy*offset];
 hasAnimation// animateTo will stop revious animation like update transition
 ?el.animate().when(200,{
-position:position}).
-start('bounceOut'):el.attr('position',position);
+position:position
+}).start('bounceOut'):el.attr('position',position);
 }
 /**
  * Piece of pie including Sector, Label, LabelLine
@@ -8967,8 +9702,8 @@ start('bounceOut'):el.attr('position',position);
 function PiePiece(data,idx){
 graphic.Group.call(this);
 var sector=new graphic.Sector({
-z2:2});
-
+z2:2
+});
 var polyline=new graphic.Polyline();
 var text=new graphic.Text();
 this.add(sector);
@@ -8998,17 +9733,17 @@ if(animationType==='scale'){
 sector.shape.r=layout.r0;
 graphic.initProps(sector,{
 shape:{
-r:layout.r}},
-
-seriesModel,idx);
+r:layout.r
+}
+},seriesModel,idx);
 }// Expansion
 else {
 sector.shape.endAngle=layout.startAngle;
 graphic.updateProps(sector,{
 shape:{
-endAngle:layout.endAngle}},
-
-seriesModel,idx);
+endAngle:layout.endAngle
+}
+},seriesModel,idx);
 }
 }else {
 if(animationTypeUpdate==='expansion'){
@@ -9017,8 +9752,8 @@ sector.setShape(sectorShape);
 }else {
 // Transition animation from the old shape
 graphic.updateProps(sector,{
-shape:sectorShape},
-seriesModel,idx);
+shape:sectorShape
+},seriesModel,idx);
 }
 }// Update common style
 
@@ -9026,8 +9761,8 @@ seriesModel,idx);
 var visualColor=data.getItemVisual(idx,'color');
 sector.useStyle(zrUtil.defaults({
 lineJoin:'bevel',
-fill:visualColor},
-itemModel.getModel('itemStyle').getItemStyle()));
+fill:visualColor
+},itemModel.getModel('itemStyle').getItemStyle()));
 sector.hoverStyle=itemModel.getModel('emphasis.itemStyle').getItemStyle();
 var cursorStyle=itemModel.getShallow('cursor');
 cursorStyle&&sector.attr('cursor',cursorStyle);// Toggle selected
@@ -9050,9 +9785,9 @@ if(hasAnimation){
 sector.stopAnimation(true);
 sector.animateTo({
 shape:{
-r:layout.r+seriesModel.get('hoverOffset')}},
-
-300,'elasticOut');
+r:layout.r+seriesModel.get('hoverOffset')
+}
+},300,'elasticOut');
 }
 }else {
 labelLine.ignore=labelLine.normalIgnore;
@@ -9062,9 +9797,9 @@ if(hasAnimation){
 sector.stopAnimation(true);
 sector.animateTo({
 shape:{
-r:layout.r}},
-
-300,'elasticOut');
+r:layout.r
+}
+},300,'elasticOut');
 }
 }
 }:null;
@@ -9086,34 +9821,34 @@ return;
 }
 
 var targetLineShape={
-points:labelLayout.linePoints||[[labelLayout.x,labelLayout.y],[labelLayout.x,labelLayout.y],[labelLayout.x,labelLayout.y]]};
-
+points:labelLayout.linePoints||[[labelLayout.x,labelLayout.y],[labelLayout.x,labelLayout.y],[labelLayout.x,labelLayout.y]]
+};
 var targetTextStyle={
 x:labelLayout.x,
-y:labelLayout.y};
-
+y:labelLayout.y
+};
 
 if(withAnimation){
 graphic.updateProps(labelLine,{
-shape:targetLineShape},
-seriesModel,idx);
+shape:targetLineShape
+},seriesModel,idx);
 graphic.updateProps(labelText,{
-style:targetTextStyle},
-seriesModel,idx);
+style:targetTextStyle
+},seriesModel,idx);
 }else {
 labelLine.attr({
-shape:targetLineShape});
-
+shape:targetLineShape
+});
 labelText.attr({
-style:targetTextStyle});
-
+style:targetTextStyle
+});
 }
 
 labelText.attr({
 rotation:labelLayout.rotation,
 origin:[labelLayout.x,labelLayout.y],
-z2:10});
-
+z2:10
+});
 var labelModel=itemModel.getModel('label');
 var labelHoverModel=itemModel.getModel('emphasis.label');
 var labelLineModel=itemModel.getModel('labelLine');
@@ -9124,12 +9859,12 @@ labelFetcher:data.hostModel,
 labelDataIndex:idx,
 defaultText:labelLayout.text,
 autoColor:visualColor,
-useInsideStyle:!!labelLayout.inside},
-{
+useInsideStyle:!!labelLayout.inside
+},{
 textAlign:labelLayout.textAlign,
 textVerticalAlign:labelLayout.verticalAlign,
-opacity:data.getItemVisual(idx,'opacity')});
-
+opacity:data.getItemVisual(idx,'opacity')
+});
 labelText.ignore=labelText.normalIgnore=!labelModel.get('show');
 labelText.hoverIgnore=!labelHoverModel.get('show');
 labelLine.ignore=labelLine.normalIgnore=!labelLineModel.get('show');
@@ -9137,8 +9872,8 @@ labelLine.hoverIgnore=!labelLineHoverModel.get('show');// Default use item visua
 
 labelLine.setStyle({
 stroke:visualColor,
-opacity:data.getItemVisual(idx,'opacity')});
-
+opacity:data.getItemVisual(idx,'opacity')
+});
 labelLine.setStyle(labelLineModel.getModel('lineStyle').getLineStyle());
 labelLine.hoverStyle=labelLineHoverModel.getModel('lineStyle').getLineStyle();
 var smooth=labelLineModel.get('smooth');
@@ -9148,8 +9883,8 @@ smooth=0.4;
 }
 
 labelLine.setShape({
-smooth:smooth});
-
+smooth:smooth
+});
 };
 
 zrUtil.inherits(PiePiece,graphic.Group);// Pie view
@@ -9232,15 +9967,15 @@ r0:0,
 r:r,
 startAngle:startAngle,
 endAngle:startAngle,
-clockwise:clockwise}});
-
-
+clockwise:clockwise
+}
+});
 var initOrUpdate=isFirstRender?graphic.initProps:graphic.updateProps;
 initOrUpdate(clipPath,{
 shape:{
-endAngle:startAngle+(clockwise?1:-1)*Math.PI*2}},
-
-seriesModel,cb);
+endAngle:startAngle+(clockwise?1:-1)*Math.PI*2
+}
+},seriesModel,cb);
 return clipPath;
 },
 
@@ -9257,19 +9992,19 @@ var dy=point[1]-itemLayout.cy;
 var radius=Math.sqrt(dx*dx+dy*dy);
 return radius<=itemLayout.r&&radius>=itemLayout.r0;
 }
-}});
-
+}
+});
 var _default=PieView;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/pie/labelLayout.js":
-
-
-
-
-function node_modulesEchartsLibChartPieLabelLayoutJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/pie/labelLayout.js":(
+/*!***********************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/pie/labelLayout.js ***!
+  \***********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_pie_labelLayoutJs(module,exports,__webpack_require__){
 
 
 /*
@@ -9612,8 +10347,8 @@ labelMargin:labelMargin,
 bleedMargin:bleedMargin,
 textRect:textRect,
 text:text,
-font:font};
-// Not layout the inside label
+font:font
+};// Not layout the inside label
 
 if(!isLabelInside){
 labelLayoutList.push(layout.label);
@@ -9627,14 +10362,14 @@ avoidOverlap(labelLayoutList,cx,cy,r,viewWidth,viewHeight,viewLeft,viewTop);
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/chart/pie/pieLayout.js":
-
-
-
-
-function node_modulesEchartsLibChartPiePieLayoutJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/chart/pie/pieLayout.js":(
+/*!*********************************************************!*\
+  !*** ./node_modules/echarts/lib/chart/pie/pieLayout.js ***!
+  \*********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_chart_pie_pieLayoutJs(module,exports,__webpack_require__){
 
 
 /*
@@ -9691,8 +10426,8 @@ var RADIAN=Math.PI/180;
 function getViewRect(seriesModel,api){
 return layout.getLayoutRect(seriesModel.getBoxLayoutParams(),{
 width:api.getWidth(),
-height:api.getHeight()});
-
+height:api.getHeight()
+});
 }
 
 function _default(seriesType,ecModel,api,payload){
@@ -9751,8 +10486,8 @@ cx:cx,
 cy:cy,
 r0:r0,
 r:roseType?NaN:r,
-viewRect:viewRect});
-
+viewRect:viewRect
+});
 return;
 }// FIXME 兼容 2.0 但是 roseType 是 area 的时候才是这样？
 
@@ -9780,8 +10515,8 @@ cx:cx,
 cy:cy,
 r0:r0,
 r:roseType?linearMap(value,extent,[r0,r]):r,
-viewRect:viewRect});
-
+viewRect:viewRect
+});
 currentAngle=endAngle;
 });// Some sector is constrained by minAngle
 // Rest sectors needs recalculate angle
@@ -9820,14 +10555,14 @@ labelLayout(seriesModel,r,viewRect.width,viewRect.height,viewRect.x,viewRect.y);
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/axis.js":
-
-
-
-
-function node_modulesEchartsLibComponentAxisJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/axis.js":(
+/*!****************************************************!*\
+  !*** ./node_modules/echarts/lib/component/axis.js ***!
+  \****************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_axisJs(module,exports,__webpack_require__){
 
 
 /*
@@ -9853,14 +10588,14 @@ __webpack_require__(/*! ../coord/cartesian/AxisModel */"./node_modules/echarts/l
 
 __webpack_require__(/*! ./axis/CartesianAxisView */"./node_modules/echarts/lib/component/axis/CartesianAxisView.js");
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/axis/AxisBuilder.js":
-
-
-
-
-function node_modulesEchartsLibComponentAxisAxisBuilderJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/axis/AxisBuilder.js":(
+/*!****************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/axis/AxisBuilder.js ***!
+  \****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_axis_AxisBuilderJs(module,exports,__webpack_require__){
 
 
 /*
@@ -9988,8 +10723,8 @@ labelOffset:0,
 nameDirection:1,
 tickDirection:1,
 labelDirection:1,
-silent:true});
-
+silent:true
+});
 /**
    * @readOnly
    */
@@ -9998,8 +10733,8 @@ this.group=new graphic.Group();// FIXME Not use a seperate text group?
 
 var dumbGroup=new graphic.Group({
 position:opt.position.slice(),
-rotation:opt.rotation});
-// this.group.add(dumbGroup);
+rotation:opt.rotation
+});// this.group.add(dumbGroup);
 // this._dumbGroup = dumbGroup;
 
 dumbGroup.updateTransform();
@@ -10017,8 +10752,8 @@ builders[name].call(this);
 },
 getGroup:function getGroup(){
 return this.group;
-}};
-
+}
+};
 var builders={
 /**
    * @private
@@ -10042,8 +10777,8 @@ v2ApplyTransform(pt2,pt2,matrix);
 }
 
 var lineStyle=extend({
-lineCap:'round'},
-axisModel.getModel('axisLine.lineStyle').getLineStyle());
+lineCap:'round'
+},axisModel.getModel('axisLine.lineStyle').getLineStyle());
 this.group.add(new graphic.Line({
 // Id for animation
 anid:'line',
@@ -10052,13 +10787,13 @@ shape:{
 x1:pt1[0],
 y1:pt1[1],
 x2:pt2[0],
-y2:pt2[1]},
-
+y2:pt2[1]
+},
 style:lineStyle,
 strokeContainThreshold:opt.strokeContainThreshold||5,
 silent:true,
-z2:1}));
-
+z2:1
+}));
 var arrows=axisModel.get('axisLine.symbol');
 var arrowSize=axisModel.get('axisLine.symbolSize');
 var arrowOffset=axisModel.get('axisLine.symbolOffset')||0;
@@ -10083,12 +10818,12 @@ var symbolHeight=arrowSize[1];
 each([{
 rotate:opt.rotation+Math.PI/2,
 offset:arrowOffset[0],
-r:0},
-{
+r:0
+},{
 rotate:opt.rotation-Math.PI/2,
 offset:arrowOffset[1],
-r:Math.sqrt((pt1[0]-pt2[0])*(pt1[0]-pt2[0])+(pt1[1]-pt2[1])*(pt1[1]-pt2[1]))}],
-function(point,index){
+r:Math.sqrt((pt1[0]-pt2[0])*(pt1[0]-pt2[0])+(pt1[1]-pt2[1])*(pt1[1]-pt2[1]))
+}],function(point,index){
 if(arrows[index]!=='none'&&arrows[index]!=null){
 var symbol=createSymbol(arrows[index],-symbolWidth/2,-symbolHeight/2,symbolWidth,symbolHeight,lineStyle.stroke,true);// Calculate arrow position with offset
 
@@ -10098,8 +10833,8 @@ symbol.attr({
 rotation:point.rotate,
 position:pos,
 silent:true,
-z2:11});
-
+z2:11
+});
 this.group.add(symbol);
 }
 },this);
@@ -10169,15 +10904,15 @@ var maxWidth=retrieve(opt.nameTruncateMaxWidth,truncateOpt.maxWidth,axisNameAvai
 
 var truncatedText=ellipsis!=null&&maxWidth!=null?formatUtil.truncateText(name,maxWidth,textFont,ellipsis,{
 minChar:2,
-placeholder:truncateOpt.placeholder}):
-name;
+placeholder:truncateOpt.placeholder
+}):name;
 var tooltipOpt=axisModel.get('tooltip',true);
 var mainType=axisModel.mainType;
 var formatterParams={
 componentType:mainType,
 name:name,
-$vars:['name']};
-
+$vars:['name']
+};
 formatterParams[mainType+'Index']=axisModel.componentIndex;
 var textEl=new graphic.Text({
 // Id for animation
@@ -10193,16 +10928,16 @@ content:name,
 formatter:function formatter(){
 return name;
 },
-formatterParams:formatterParams},
-tooltipOpt):null});
-
+formatterParams:formatterParams
+},tooltipOpt):null
+});
 graphic.setTextStyle(textEl.style,textStyleModel,{
 text:truncatedText,
 textFont:textFont,
 textFill:textStyleModel.getTextColor()||axisModel.get('axisLine.lineStyle.color'),
 textAlign:textStyleModel.get('align')||labelLayout.textAlign,
-textVerticalAlign:textStyleModel.get('verticalAlign')||labelLayout.textVerticalAlign});
-
+textVerticalAlign:textStyleModel.get('verticalAlign')||labelLayout.textVerticalAlign
+});
 
 if(axisModel.get('triggerEvent')){
 textEl.eventData=makeAxisEventDataBase(axisModel);
@@ -10216,14 +10951,14 @@ this._dumbGroup.add(textEl);
 textEl.updateTransform();
 this.group.add(textEl);
 textEl.decomposeTransform();
-}};
-
+}
+};
 
 var makeAxisEventDataBase=AxisBuilder.makeAxisEventDataBase=function(axisModel){
 var eventData={
 componentType:axisModel.mainType,
-componentIndex:axisModel.componentIndex};
-
+componentIndex:axisModel.componentIndex
+};
 eventData[axisModel.mainType+'Index']=axisModel.componentIndex;
 return eventData;
 };
@@ -10268,8 +11003,8 @@ textAlign=direction>0?'left':'right';
 return {
 rotation:rotationDiff,
 textAlign:textAlign,
-textVerticalAlign:textVerticalAlign};
-
+textVerticalAlign:textVerticalAlign
+};
 };
 
 function endTextLayout(opt,textPosition,textRotate,extent){
@@ -10298,8 +11033,8 @@ textAlign=onLeft?'right':'left';
 return {
 rotation:rotationDiff,
 textAlign:textAlign,
-textVerticalAlign:textVerticalAlign};
-
+textVerticalAlign:textVerticalAlign
+};
 }
 
 var isLabelSilent=AxisBuilder.isLabelSilent=function(axisModel){
@@ -10410,12 +11145,12 @@ shape:{
 x1:pt1[0],
 y1:pt1[1],
 x2:pt2[0],
-y2:pt2[1]},
-
+y2:pt2[1]
+},
 style:tickLineStyle,
 z2:2,
-silent:true});
-
+silent:true
+});
 tickEls.push(tickEl);
 }
 
@@ -10434,8 +11169,8 @@ var lineStyleModel=tickModel.getModel('lineStyle');
 var tickEndCoord=opt.tickDirection*tickModel.get('length');
 var ticksCoords=axis.getTicksCoords();
 var ticksEls=createTicks(ticksCoords,axisBuilder._transform,tickEndCoord,defaults(lineStyleModel.getLineStyle(),{
-stroke:axisModel.get('axisLine.lineStyle.color')}),
-'ticks');
+stroke:axisModel.get('axisLine.lineStyle.color')
+}),'ticks');
 
 for(var i=0;i<ticksEls.length;i++){
 axisBuilder.group.add(ticksEls[i]);
@@ -10461,8 +11196,8 @@ return;
 var lineStyleModel=minorTickModel.getModel('lineStyle');
 var tickEndCoord=opt.tickDirection*minorTickModel.get('length');
 var minorTickLineStyle=defaults(lineStyleModel.getLineStyle(),defaults(axisModel.getModel('axisTick').getLineStyle(),{
-stroke:axisModel.get('axisLine.lineStyle.color')}));
-
+stroke:axisModel.get('axisLine.lineStyle.color')
+}));
 
 for(var i=0;i<minorTicksCoords.length;i++){
 var minorTicksEls=createTicks(minorTicksCoords[i],axisBuilder._transform,tickEndCoord,minorTickLineStyle,'minorticks_'+i);
@@ -10510,8 +11245,8 @@ anid:'label_'+tickValue,
 position:pos,
 rotation:labelLayout.rotation,
 silent:silent,
-z2:10});
-
+z2:10
+});
 graphic.setTextStyle(textEl.style,itemLabelModel,{
 text:formattedLabel,
 textAlign:itemLabelModel.getShallow('align',true)||labelLayout.textAlign,
@@ -10523,8 +11258,8 @@ textFill:typeof textColor==='function'?textColor(// (1) In category axis with da
 // input. But in interval scale the formatted label is like '223,445', which
 // maked user repalce ','. So we modify it to return original val but remain
 // it as 'string' to avoid error in replacing.
-axis.type==='category'?rawLabel:axis.type==='value'?tickValue+'':tickValue,index):textColor});
-// Pack data for mouse event
+axis.type==='category'?rawLabel:axis.type==='value'?tickValue+'':tickValue,index):textColor
+});// Pack data for mouse event
 
 if(triggerEvent){
 textEl.eventData=makeAxisEventDataBase(axisModel);
@@ -10546,14 +11281,14 @@ return labelEls;
 var _default=AxisBuilder;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/axis/AxisView.js":
-
-
-
-
-function node_modulesEchartsLibComponentAxisAxisViewJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/axis/AxisView.js":(
+/*!*************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/axis/AxisView.js ***!
+  \*************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_axis_AxisViewJs(module,exports,__webpack_require__){
 
 
 /*
@@ -10660,8 +11395,8 @@ AxisView.superApply(this,'remove',arguments);
 dispose:function dispose(ecModel,api){
 disposeAxisPointer(this,api);
 AxisView.superApply(this,'dispose',arguments);
-}});
-
+}
+});
 
 function _updateAxisPointer(axisView,axisModel,ecModel,api,payload,forceRender){
 var Clazz=AxisView.getAxisPointerClass(axisView.axisPointerClass);
@@ -10693,14 +11428,14 @@ return type&&axisPointerClazz[type];
 var _default=AxisView;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/axis/CartesianAxisView.js":
-
-
-
-
-function node_modulesEchartsLibComponentAxisCartesianAxisViewJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/axis/CartesianAxisView.js":(
+/*!**********************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/axis/CartesianAxisView.js ***!
+  \**********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_axis_CartesianAxisViewJs(module,exports,__webpack_require__){
 
 
 /*
@@ -10813,8 +11548,8 @@ var gridRect=gridModel.coordinateSystem.getRect();
 var isHorizontal=axis.isHorizontal();
 var lineCount=0;
 var ticksCoords=axis.getTicksCoords({
-tickModel:splitLineModel});
-
+tickModel:splitLineModel
+});
 var p1=[];
 var p2=[];
 var lineStyle=lineStyleModel.getLineStyle();
@@ -10844,13 +11579,13 @@ shape:{
 x1:p1[0],
 y1:p1[1],
 x2:p2[0],
-y2:p2[1]},
-
+y2:p2[1]
+},
 style:zrUtil.defaults({
-stroke:lineColors[colorIndex]},
-lineStyle),
-silent:true}));
-
+stroke:lineColors[colorIndex]
+},lineStyle),
+silent:true
+}));
 }
 },
 
@@ -10898,11 +11633,11 @@ shape:{
 x1:p1[0],
 y1:p1[1],
 x2:p2[0],
-y2:p2[1]},
-
+y2:p2[1]
+},
 style:lineStyle,
-silent:true}));
-
+silent:true
+}));
 }
 }
 },
@@ -10914,23 +11649,23 @@ silent:true}));
    */
 _splitArea:function _splitArea(axisModel,gridModel){
 rectCoordAxisBuildSplitArea(this,this._axisGroup,axisModel,gridModel);
-}});
-
+}
+});
 CartesianAxisView.extend({
-type:'xAxis'});
-
+type:'xAxis'
+});
 CartesianAxisView.extend({
-type:'yAxis'});
+type:'yAxis'
+});
 
+/***/}),
 
-/***/},
-
-/***/"./node_modules/echarts/lib/component/axis/axisSplitHelper.js":
-
-
-
-
-function node_modulesEchartsLibComponentAxisAxisSplitHelperJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/axis/axisSplitHelper.js":(
+/*!********************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/axis/axisSplitHelper.js ***!
+  \********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_axis_axisSplitHelperJs(module,exports,__webpack_require__){
 
 
 /*
@@ -10987,8 +11722,8 @@ var areaColors=areaStyleModel.get('color');
 var gridRect=gridModel.coordinateSystem.getRect();
 var ticksCoords=axis.getTicksCoords({
 tickModel:splitAreaModel,
-clamp:true});
-
+clamp:true
+});
 
 if(!ticksCoords.length){
 return;
@@ -11045,13 +11780,13 @@ shape:{
 x:x,
 y:y,
 width:width,
-height:height},
-
+height:height
+},
 style:zrUtil.defaults({
-fill:areaColors[colorIndex]},
-areaStyle),
-silent:true}));
-
+fill:areaColors[colorIndex]
+},areaStyle),
+silent:true
+}));
 colorIndex=(colorIndex+1)%areaColorsLen;
 }
 
@@ -11065,14 +11800,14 @@ axisView.__splitAreaColors=null;
 exports.rectCoordAxisBuildSplitArea=rectCoordAxisBuildSplitArea;
 exports.rectCoordAxisHandleRemove=rectCoordAxisHandleRemove;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/axisPointer.js":
-
-
-
-
-function node_modulesEchartsLibComponentAxisPointerJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/axisPointer.js":(
+/*!***********************************************************!*\
+  !*** ./node_modules/echarts/lib/component/axisPointer.js ***!
+  \***********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_axisPointerJs(module,exports,__webpack_require__){
 
 
 /*
@@ -11153,17 +11888,17 @@ ecModel.getComponent('axisPointer').coordSysAxesInfo=axisPointerModelHelper.coll
 echarts.registerAction({
 type:'updateAxisPointer',
 event:'updateAxisPointer',
-update:':updateAxisPointer'},
-axisTrigger);
+update:':updateAxisPointer'
+},axisTrigger);
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/axisPointer/AxisPointerModel.js":
-
-
-
-
-function node_modulesEchartsLibComponentAxisPointerAxisPointerModelJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/axisPointer/AxisPointerModel.js":(
+/*!****************************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/axisPointer/AxisPointerModel.js ***!
+  \****************************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_axisPointer_AxisPointerModelJs(module,exports,__webpack_require__){
 
 
 /*
@@ -11244,11 +11979,11 @@ animationDurationUpdate:200,
 lineStyle:{
 color:'#aaa',
 width:1,
-type:'solid'},
-
+type:'solid'
+},
 shadowStyle:{
-color:'rgba(150,150,150,0.3)'},
-
+color:'rgba(150,150,150,0.3)'
+},
 label:{
 show:true,
 formatter:null,
@@ -11267,8 +12002,8 @@ shadowColor:'#aaa'// Considering applicability, common style should
 // better not have shadowOffset.
 // shadowOffsetX: 0,
 // shadowOffsetY: 2
-},
 
+},
 handle:{
 show:false,
 
@@ -11288,21 +12023,21 @@ shadowColor:'#aaa',
 shadowOffsetX:0,
 shadowOffsetY:2,
 // For mobile performance
-throttle:40}}});
-
-
-
+throttle:40
+}
+}
+});
 var _default=AxisPointerModel;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/axisPointer/AxisPointerView.js":
-
-
-
-
-function node_modulesEchartsLibComponentAxisPointerAxisPointerViewJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/axisPointer/AxisPointerView.js":(
+/*!***************************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/axisPointer/AxisPointerView.js ***!
+  \***************************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_axisPointer_AxisPointerViewJs(module,exports,__webpack_require__){
 
 
 /*
@@ -11360,8 +12095,8 @@ dispatchAction({
 type:'updateAxisPointer',
 currTrigger:currTrigger,
 x:e&&e.offsetX,
-y:e&&e.offsetY});
-
+y:e&&e.offsetY
+});
 }
 });
 },
@@ -11380,19 +12115,19 @@ AxisPointerView.superApply(this._model,'remove',arguments);
 dispose:function dispose(ecModel,api){
 globalListener.unregister('axisPointer',api);
 AxisPointerView.superApply(this._model,'dispose',arguments);
-}});
-
+}
+});
 var _default=AxisPointerView;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/axisPointer/BaseAxisPointer.js":
-
-
-
-
-function node_modulesEchartsLibComponentAxisPointerBaseAxisPointerJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/axisPointer/BaseAxisPointer.js":(
+/*!***************************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/axisPointer/BaseAxisPointer.js ***!
+  \***************************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_axisPointer_BaseAxisPointerJs(module,exports,__webpack_require__){
 
 
 /*
@@ -11616,9 +12351,9 @@ return animation===true;
    * add {pointer, label, graphicKey} to elOption
    * @protected
    */
-makeElOption:function makeElOption(elOption,value,axisModel,axisPointerModel,api){// Shoule be implemenented by sub-class.
+makeElOption:function makeElOption(elOption,value,axisModel,axisPointerModel,api){
+// Shoule be implemenented by sub-class.
 },
-
 /**
    * @protected
    */
@@ -11651,8 +12386,8 @@ var pointerEl=inner(group).pointerEl;
 if(pointerEl&&elOption.pointer){
 pointerEl.setStyle(elOption.pointer.style);
 updateProps(pointerEl,{
-shape:elOption.pointer.shape});
-
+shape:elOption.pointer.shape
+});
 }
 },
 
@@ -11668,8 +12403,8 @@ updateProps(labelEl,{
 // Consider text length change in vertical axis, animation should
 // be used on shape, otherwise the effect will be weird.
 shape:elOption.label.shape,
-position:elOption.label.position});
-
+position:elOption.label.position
+});
 updateLabelShowHide(labelEl,axisPointerModel);
 }
 },
@@ -11709,8 +12444,8 @@ eventTool.stop(e.event);
 },
 onmousedown:bind(this._onHandleDragMove,this,0,0),
 drift:bind(this._onHandleDragMove,this),
-ondragend:bind(this._onHandleDragEnd,this)});
-
+ondragend:bind(this._onHandleDragEnd,this)
+});
 zr.add(handle);
 }
 
@@ -11780,9 +12515,9 @@ y:payloadInfo.cursorPoint[1],
 tooltipOption:payloadInfo.tooltipOption,
 axesInfo:[{
 axisDim:axisModel.axis.dim,
-axisIndex:axisModel.componentIndex}]});
-
-
+axisIndex:axisModel.componentIndex
+}]
+});
 },
 
 /**
@@ -11806,8 +12541,8 @@ this._moveHandleToValue(value);// For the effect: tooltip will be shown when fin
 
 
 this._api.dispatchAction({
-type:'hideTip'});
-
+type:'hideTip'
+});
 },
 
 /**
@@ -11854,9 +12589,9 @@ this._payloadInfo=null;
 /**
    * @protected
    */
-doClear:function doClear(){// Implemented by sub-class if necessary.
+doClear:function doClear(){
+// Implemented by sub-class if necessary.
 },
-
 /**
    * @protected
    * @param {Array.<number>} xy
@@ -11869,10 +12604,10 @@ return {
 x:xy[xDimIndex],
 y:xy[1-xDimIndex],
 width:wh[xDimIndex],
-height:wh[1-xDimIndex]};
-
-}};
-
+height:wh[1-xDimIndex]
+};
+}
+};
 BaseAxisPointer.prototype.constructor=BaseAxisPointer;
 
 function updateProps(animationModel,moveAnimation,el,props){
@@ -11902,8 +12637,8 @@ labelEl[axisPointerModel.get('label.show')?'show':'hide']();
 function getHandleTransProps(trans){
 return {
 position:trans.position.slice(),
-rotation:trans.rotation||0};
-
+rotation:trans.rotation||0
+};
 }
 
 function updateMandatoryProps(group,axisPointerModel,silent){
@@ -11922,14 +12657,14 @@ clazzUtil.enableClassExtend(BaseAxisPointer);
 var _default=BaseAxisPointer;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/axisPointer/CartesianAxisPointer.js":
-
-
-
-
-function node_modulesEchartsLibComponentAxisPointerCartesianAxisPointerJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/axisPointer/CartesianAxisPointer.js":(
+/*!********************************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/axisPointer/CartesianAxisPointer.js ***!
+  \********************************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_axisPointer_CartesianAxisPointerJs(module,exports,__webpack_require__){
 
 
 /*
@@ -12005,13 +12740,13 @@ viewHelper.buildCartesianSingleLabelElOption(value,elOption,layoutInfo,axisModel
    */
 getHandleTransform:function getHandleTransform(value,axisModel,axisPointerModel){
 var layoutInfo=cartesianAxisHelper.layout(axisModel.axis.grid.model,axisModel,{
-labelInside:false});
-
+labelInside:false
+});
 layoutInfo.labelMargin=axisPointerModel.get('handle.margin');
 return {
 position:viewHelper.getTransformedPosition(axisModel.axis,value,layoutInfo),
-rotation:layoutInfo.rotation+(layoutInfo.labelDirection<0?Math.PI:0)};
-
+rotation:layoutInfo.rotation+(layoutInfo.labelDirection<0?Math.PI:0)
+};
 },
 
 /**
@@ -12032,18 +12767,18 @@ var cursorPoint=[cursorOtherValue,cursorOtherValue];
 cursorPoint[dimIndex]=currPosition[dimIndex];// Make tooltip do not overlap axisPointer and in the middle of the grid.
 
 var tooltipOptions=[{
-verticalAlign:'middle'},
-{
-align:'center'}];
-
+verticalAlign:'middle'
+},{
+align:'center'
+}];
 return {
 position:currPosition,
 rotation:transform.rotation,
 cursorPoint:cursorPoint,
-tooltipOption:tooltipOptions[dimIndex]};
-
-}});
-
+tooltipOption:tooltipOptions[dimIndex]
+};
+}
+});
 
 function getCartesian(grid,axis){
 var opt={};
@@ -12057,18 +12792,18 @@ var targetShape=viewHelper.makeLineShape([pixelValue,otherExtent[0]],[pixelValue
 return {
 type:'Line',
 subPixelOptimize:true,
-shape:targetShape};
-
+shape:targetShape
+};
 },
 shadow:function shadow(axis,pixelValue,otherExtent){
 var bandWidth=Math.max(1,axis.getBandWidth());
 var span=otherExtent[1]-otherExtent[0];
 return {
 type:'Rect',
-shape:viewHelper.makeRectShape([pixelValue-bandWidth/2,otherExtent[0]],[bandWidth,span],getAxisDimIndex(axis))};
-
-}};
-
+shape:viewHelper.makeRectShape([pixelValue-bandWidth/2,otherExtent[0]],[bandWidth,span],getAxisDimIndex(axis))
+};
+}
+};
 
 function getAxisDimIndex(axis){
 return axis.dim==='x'?0:1;
@@ -12078,14 +12813,14 @@ AxisView.registerAxisPointerClass('CartesianAxisPointer',CartesianAxisPointer);
 var _default=CartesianAxisPointer;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/axisPointer/axisTrigger.js":
-
-
-
-
-function node_modulesEchartsLibComponentAxisPointerAxisTriggerJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/axisPointer/axisTrigger.js":(
+/*!***********************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/axisPointer/axisTrigger.js ***!
+  \***********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_axisPointer_axisTriggerJs(module,exports,__webpack_require__){
 
 
 /*
@@ -12185,8 +12920,8 @@ point=findPointFromSeries({
 seriesIndex:finder.seriesIndex,
 // Do not use dataIndexInside from other ec instance.
 // FIXME: auto detect it?
-dataIndex:finder.dataIndex},
-ecModel).point;
+dataIndex:finder.dataIndex
+},ecModel).point;
 }
 
 var isIllegalPoint=illegalPoint(point);// Axis and value can be specified when calling dispatchAction({type: 'updateAxisPointer'}).
@@ -12201,12 +12936,12 @@ var outputFinder={};
 var showValueMap={};
 var dataByCoordSys={
 list:[],
-map:{}};
-
+map:{}
+};
 var updaters={
 showPointer:curry(showPointer,showValueMap),
-showTooltip:curry(showTooltip,dataByCoordSys)};
-// Process for triggered axes.
+showTooltip:curry(showTooltip,dataByCoordSys)
+};// Process for triggered axes.
 
 each(coordSysAxesInfo.coordSysMap,function(coordSys,coordSysKey){
 // If a point given, it must be contained by the coordinate system.
@@ -12336,22 +13071,22 @@ each(dataIndices,function(dataIndex){
 payloadBatch.push({
 seriesIndex:series.seriesIndex,
 dataIndexInside:dataIndex,
-dataIndex:series.getData().getRawIndex(dataIndex)});
-
+dataIndex:series.getData().getRawIndex(dataIndex)
+});
 });
 }
 });
 return {
 payloadBatch:payloadBatch,
-snapToValue:snapToValue};
-
+snapToValue:snapToValue
+};
 }
 
 function showPointer(showValueMap,axisInfo,value,payloadBatch){
 showValueMap[axisInfo.key]={
 value:value,
-payloadBatch:payloadBatch};
-
+payloadBatch:payloadBatch
+};
 }
 
 function showTooltip(dataByCoordSys,axisInfo,payloadInfo,value){
@@ -12375,8 +13110,8 @@ coordSysId:coordSysModel.id,
 coordSysIndex:coordSysModel.componentIndex,
 coordSysType:coordSysModel.type,
 coordSysMainType:coordSysModel.mainType,
-dataByAxis:[]};
-
+dataByAxis:[]
+};
 dataByCoordSys.list.push(coordSysItem);
 }
 
@@ -12392,10 +13127,10 @@ value:value,
 // to be retrieve in TooltipView, we prepare parameters here.
 valueLabelOpt:{
 precision:axisPointerModel.get('label.precision'),
-formatter:axisPointerModel.get('label.formatter')},
-
-seriesDataIndices:payloadBatch.slice()});
-
+formatter:axisPointerModel.get('label.formatter')
+},
+seriesDataIndices:payloadBatch.slice()
+});
 }
 
 function updateModelActually(showValueMap,axesInfo,outputFinder){
@@ -12422,8 +13157,8 @@ else {
 option.status==='show'&&outputAxesInfo.push({
 axisDim:axisInfo.axis.dim,
 axisIndex:axisInfo.axis.model.componentIndex,
-value:option.value});
-
+value:option.value
+});
 });
 }
 
@@ -12431,8 +13166,8 @@ function dispatchTooltipActually(dataByCoordSys,point,payload,dispatchAction){
 // Basic logic: If no showTip required, hideTip will be dispatched.
 if(illegalPoint(point)||!dataByCoordSys.list.length){
 dispatchAction({
-type:'hideTip'});
-
+type:'hideTip'
+});
 return;
 }// In most case only one axis (or event one series is used). It is
 // convinient to fetch payload.seriesIndex and payload.dataIndex
@@ -12451,8 +13186,8 @@ position:payload.position,
 dataIndexInside:sampleItem.dataIndexInside,
 dataIndex:sampleItem.dataIndex,
 seriesIndex:sampleItem.seriesIndex,
-dataByCoordSys:dataByCoordSys.list});
-
+dataByCoordSys:dataByCoordSys.list
+});
 }
 
 function dispatchHighDownActually(axesInfo,dispatchAction,api){
@@ -12484,13 +13219,13 @@ zrUtil.each(newHighlights,function(batchItem,key){
 toDownplay.length&&api.dispatchAction({
 type:'downplay',
 escapeConnect:true,
-batch:toDownplay});
-
+batch:toDownplay
+});
 toHighlight.length&&api.dispatchAction({
 type:'highlight',
 escapeConnect:true,
-batch:toHighlight});
-
+batch:toHighlight
+});
 }
 
 function findInputAxisInfo(inputAxesInfo,axisInfo){
@@ -12519,14 +13254,14 @@ return !point||point[0]==null||isNaN(point[0])||point[1]==null||isNaN(point[1]);
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/axisPointer/findPointFromSeries.js":
-
-
-
-
-function node_modulesEchartsLibComponentAxisPointerFindPointFromSeriesJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/axisPointer/findPointFromSeries.js":(
+/*!*******************************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/axisPointer/findPointFromSeries.js ***!
+  \*******************************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_axisPointer_findPointFromSeriesJs(module,exports,__webpack_require__){
 
 
 /*
@@ -12583,8 +13318,8 @@ var seriesModel;
 
 if(seriesIndex==null||!(seriesModel=ecModel.getSeriesByIndex(seriesIndex))){
 return {
-point:[]};
-
+point:[]
+};
 }
 
 var data=seriesModel.getData();
@@ -12592,8 +13327,8 @@ var dataIndex=modelUtil.queryDataIndex(data,finder);
 
 if(dataIndex==null||dataIndex<0||zrUtil.isArray(dataIndex)){
 return {
-point:[]};
-
+point:[]
+};
 }
 
 var el=data.getItemGraphicEl(dataIndex);
@@ -12614,20 +13349,20 @@ point=[rect.x+rect.width/2,rect.y+rect.height/2];
 
 return {
 point:point,
-el:el};
-
+el:el
+};
 }
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/axisPointer/globalListener.js":
-
-
-
-
-function node_modulesEchartsLibComponentAxisPointerGlobalListenerJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/axisPointer/globalListener.js":(
+/*!**************************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/axisPointer/globalListener.js ***!
+  \**************************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_axisPointer_globalListenerJs(module,exports,__webpack_require__){
 
 
 /*
@@ -12747,28 +13482,28 @@ record.handler(currTrigger,e,dispatchAction);
 function makeDispatchAction(api){
 var pendings={
 showTip:[],
-hideTip:[]};
-// FIXME
+hideTip:[]
+};// FIXME
 // better approach?
 // 'showTip' and 'hideTip' can be triggered by axisPointer and tooltip,
 // which may be conflict, (axisPointer call showTip but tooltip call hideTip);
 // So we have to add "final stage" to merge those dispatched actions.
 
-var dispatchAction=function dispatchAction(payload){
+var _dispatchAction=function dispatchAction(payload){
 var pendingList=pendings[payload.type];
 
 if(pendingList){
 pendingList.push(payload);
 }else {
-payload.dispatchAction=dispatchAction;
+payload.dispatchAction=_dispatchAction;
 api.dispatchAction(payload);
 }
 };
 
 return {
-dispatchAction:dispatchAction,
-pendings:pendings};
-
+dispatchAction:_dispatchAction,
+pendings:pendings
+};
 }
 /**
  * @param {string} key
@@ -12792,14 +13527,14 @@ inner(zr).records[key]=null;
 exports.register=register;
 exports.unregister=unregister;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/axisPointer/modelHelper.js":
-
-
-
-
-function node_modulesEchartsLibComponentAxisPointerModelHelperJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/axisPointer/modelHelper.js":(
+/*!***********************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/axisPointer/modelHelper.js ***!
+  \***********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_axisPointer_modelHelperJs(module,exports,__webpack_require__){
 
 
 /*
@@ -12870,8 +13605,8 @@ seriesInvolved:false,
      * value: Object: key makeKey(axis.model), value: axisInfo
      */
 coordSysAxesInfo:{},
-coordSysMap:{}};
-
+coordSysMap:{}
+};
 collectAxesInfo(result,ecModel,api);// Check seriesInvolved for performance, in case too many series in some chart.
 
 result.seriesInvolved&&collectSeriesInfo(result,ecModel);
@@ -12947,16 +13682,16 @@ triggerTooltip:triggerTooltip,
 involveSeries:involveSeries,
 snap:snap,
 useHandle:isHandleTrigger(axisPointerModel),
-seriesModels:[]};
-
+seriesModels:[]
+};
 axesInfoInCoordSys[key]=axisInfo;
 result.seriesInvolved|=involveSeries;
 var groupIndex=getLinkGroupIndex(linksOption,axis);
 
 if(groupIndex!=null){
 var linkGroup=linkGroups[groupIndex]||(linkGroups[groupIndex]={
-axesInfo:{}});
-
+axesInfo:{}
+});
 linkGroup.axesInfo[key]=axisInfo;
 linkGroup.mapper=linksOption[groupIndex].mapper;
 axisInfo.linkGroup=linkGroup;
@@ -13131,14 +13866,14 @@ exports.getAxisInfo=getAxisInfo;
 exports.getAxisPointerModel=getAxisPointerModel;
 exports.makeKey=makeKey;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/axisPointer/viewHelper.js":
-
-
-
-
-function node_modulesEchartsLibComponentAxisPointerViewHelperJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/axisPointer/viewHelper.js":(
+/*!**********************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/axisPointer/viewHelper.js ***!
+  \**********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_axisPointer_viewHelperJs(module,exports,__webpack_require__){
 
 
 /*
@@ -13220,8 +13955,8 @@ function buildLabelElOption(elOption,axisModel,axisPointerModel,api,labelPos){
 var value=axisPointerModel.get('value');
 var text=getValueLabel(value,axisModel.axis,axisModel.ecModel,axisPointerModel.get('seriesDataIndices'),{
 precision:axisPointerModel.get('label.precision'),
-formatter:axisPointerModel.get('label.formatter')});
-
+formatter:axisPointerModel.get('label.formatter')
+});
 var labelModel=axisPointerModel.getModel('label');
 var paddings=formatUtil.normalizeCssArray(labelModel.get('padding')||0);
 var font=labelModel.getFont();
@@ -13250,8 +13985,8 @@ x:0,
 y:0,
 width:width,
 height:height,
-r:labelModel.get('borderRadius')},
-
+r:labelModel.get('borderRadius')
+},
 position:position.slice(),
 // TODO: rich
 style:{
@@ -13266,11 +14001,11 @@ lineWidth:labelModel.get('borderWidth')||0,
 shadowBlur:labelModel.get('shadowBlur'),
 shadowColor:labelModel.get('shadowColor'),
 shadowOffsetX:labelModel.get('shadowOffsetX'),
-shadowOffsetY:labelModel.get('shadowOffsetY')},
-
+shadowOffsetY:labelModel.get('shadowOffsetY')
+},
 // Lable should be over axisPointer.
-z2:10};
-
+z2:10
+};
 }// Do not overflow ec container
 
 
@@ -13298,8 +14033,8 @@ value=axis.scale.parse(value);
 var text=axis.scale.getLabel(// If `precision` is set, width can be fixed (like '12.00500'), which
 // helps to debounce when when moving label.
 value,{
-precision:opt.precision});
-
+precision:opt.precision
+});
 var formatter=opt.formatter;
 
 if(formatter){
@@ -13307,8 +14042,8 @@ var params={
 value:axisHelper.getAxisRawValue(axis,value),
 axisDimension:axis.dim,
 axisIndex:axis.index,
-seriesData:[]};
-
+seriesData:[]
+};
 zrUtil.each(seriesDataIndices,function(idxItem){
 var series=ecModel.getSeriesByIndex(idxItem.seriesIndex);
 var dataIndex=idxItem.dataIndexInside;
@@ -13347,8 +14082,8 @@ layoutInfo.labelMargin=axisPointerModel.get('label.margin');
 buildLabelElOption(elOption,axisModel,axisPointerModel,api,{
 position:getTransformedPosition(axisModel.axis,value,layoutInfo),
 align:textLayout.textAlign,
-verticalAlign:textLayout.textVerticalAlign});
-
+verticalAlign:textLayout.textVerticalAlign
+});
 }
 /**
  * @param {Array.<number>} p1
@@ -13363,8 +14098,8 @@ return {
 x1:p1[xDimIndex],
 y1:p1[1-xDimIndex],
 x2:p2[xDimIndex],
-y2:p2[1-xDimIndex]};
-
+y2:p2[1-xDimIndex]
+};
 }
 /**
  * @param {Array.<number>} xy
@@ -13379,8 +14114,8 @@ return {
 x:xy[xDimIndex],
 y:xy[1-xDimIndex],
 width:wh[xDimIndex],
-height:wh[1-xDimIndex]};
-
+height:wh[1-xDimIndex]
+};
 }
 
 function makeSectorShape(cx,cy,r0,r,startAngle,endAngle){
@@ -13391,8 +14126,8 @@ r0:r0,
 r:r,
 startAngle:startAngle,
 endAngle:endAngle,
-clockwise:true};
-
+clockwise:true
+};
 }
 
 exports.buildElStyle=buildElStyle;
@@ -13404,14 +14139,14 @@ exports.makeLineShape=makeLineShape;
 exports.makeRectShape=makeRectShape;
 exports.makeSectorShape=makeSectorShape;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/dataset.js":
-
-
-
-
-function node_modulesEchartsLibComponentDatasetJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/dataset.js":(
+/*!*******************************************************!*\
+  !*** ./node_modules/echarts/lib/component/dataset.js ***!
+  \*******************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_datasetJs(module,exports,__webpack_require__){
 
 
 /*
@@ -13484,24 +14219,24 @@ seriesLayoutBy:SERIES_LAYOUT_BY_COLUMN,
 // null/'auto': auto detect header, see "module:echarts/data/helper/sourceHelper"
 sourceHeader:null,
 dimensions:null,
-source:null},
-
+source:null
+},
 optionUpdated:function optionUpdated(){
 detectSourceFormat(this);
-}});
-
+}
+});
 ComponentView.extend({
-type:'dataset'});
+type:'dataset'
+});
 
+/***/}),
 
-/***/},
-
-/***/"./node_modules/echarts/lib/component/gridSimple.js":
-
-
-
-
-function node_modulesEchartsLibComponentGridSimpleJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/gridSimple.js":(
+/*!**********************************************************!*\
+  !*** ./node_modules/echarts/lib/component/gridSimple.js ***!
+  \**********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_gridSimpleJs(module,exports,__webpack_require__){
 
 
 /*
@@ -13561,14 +14296,14 @@ if(gridModel.get('show')){
 this.group.add(new graphic.Rect({
 shape:gridModel.coordinateSystem.getRect(),
 style:zrUtil.defaults({
-fill:gridModel.get('backgroundColor')},
-gridModel.getItemStyle()),
+fill:gridModel.get('backgroundColor')
+},gridModel.getItemStyle()),
 silent:true,
-z2:-1}));
-
+z2:-1
+}));
 }
-}});
-
+}
+});
 echarts.registerPreprocessor(function(option){
 // Only create grid when need
 if(option.xAxis&&option.yAxis&&!option.grid){
@@ -13576,14 +14311,14 @@ option.grid={};
 }
 });
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/helper/listComponent.js":
-
-
-
-
-function node_modulesEchartsLibComponentHelperListComponentJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/helper/listComponent.js":(
+/*!********************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/helper/listComponent.js ***!
+  \********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_helper_listComponentJs(module,exports,__webpack_require__){
 
 
 /*
@@ -13646,8 +14381,8 @@ var boxLayoutParams=componentModel.getBoxLayoutParams();
 var padding=componentModel.get('padding');
 var viewportSize={
 width:api.getWidth(),
-height:api.getHeight()};
-
+height:api.getHeight()
+};
 var rect=getLayoutRect(boxLayoutParams,viewportSize,padding);
 layoutBox(componentModel.get('orient'),group,componentModel.get('itemGap'),rect.width,rect.height);
 positionElement(group,boxLayoutParams,viewportSize,padding);
@@ -13663,12 +14398,12 @@ x:rect.x-padding[3],
 y:rect.y-padding[0],
 width:rect.width+padding[1]+padding[3],
 height:rect.height+padding[0]+padding[2],
-r:componentModel.get('borderRadius')},
-
+r:componentModel.get('borderRadius')
+},
 style:style,
 silent:true,
-z2:-1});
-// FIXME
+z2:-1
+});// FIXME
 // `subPixelOptimizeRect` may bring some gap between edge of viewpart
 // and background rect when setting like `left: 0`, `top: 0`.
 // graphic.subPixelOptimizeRect(rect);
@@ -13679,14 +14414,14 @@ return rect;
 exports.layout=layout;
 exports.makeBackground=makeBackground;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/helper/selectableMixin.js":
-
-
-
-
-function node_modulesEchartsLibComponentHelperSelectableMixinJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/helper/selectableMixin.js":(
+/*!**********************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/helper/selectableMixin.js ***!
+  \**********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_helper_selectableMixinJs(module,exports,__webpack_require__){
 
 
 /*
@@ -13809,18 +14544,18 @@ return target.selected;
 isSelected:function isSelected(name,id){
 var target=id!=null?this._targetList[id]:this._selectTargetMap.get(name);
 return target&&target.selected;
-}};
-
+}
+};
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/legend.js":
-
-
-
-
-function node_modulesEchartsLibComponentLegendJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/legend.js":(
+/*!******************************************************!*\
+  !*** ./node_modules/echarts/lib/component/legend.js ***!
+  \******************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_legendJs(module,exports,__webpack_require__){
 
 
 /*
@@ -13880,14 +14615,14 @@ Component.registerSubTypeDefaulter('legend',function(){
 return 'plain';
 });
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/legend/LegendModel.js":
-
-
-
-
-function node_modulesEchartsLibComponentLegendLegendModelJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/legend/LegendModel.js":(
+/*!******************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/legend/LegendModel.js ***!
+  \******************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_legend_LegendModelJs(module,exports,__webpack_require__){
 
 
 /*
@@ -13943,13 +14678,13 @@ var langSelector=lang.legend.selector;
 var defaultSelectorOption={
 all:{
 type:'all',
-title:zrUtil.clone(langSelector.all)},
-
+title:zrUtil.clone(langSelector.all)
+},
 inverse:{
 type:'inverse',
-title:zrUtil.clone(langSelector.inverse)}};
-
-
+title:zrUtil.clone(langSelector.inverse)
+}
+};
 var LegendModel=echarts.extendComponentModel({
 type:'legend.plain',
 dependencies:['series'],
@@ -13962,8 +14697,8 @@ type:'box',
 // `setOption({legend: {left: 10});`
 // then `setOption({legend: {right: 10});`
 // The previous `left` should be cleared by setting `ignoreSize`.
-ignoreSize:true},
-
+ignoreSize:true
+},
 init:function init(option,parentModel,ecModel){
 this.mergeDefaultAndTheme(option,ecModel);
 option.selected=option.selected||{};
@@ -13985,8 +14720,8 @@ selector=option.selector=['all','inverse'];
 if(zrUtil.isArray(selector)){
 zrUtil.each(selector,function(item,index){
 zrUtil.isString(item)&&(item={
-type:item});
-
+type:item
+});
 selector[index]=zrUtil.merge(item,defaultSelectorOption[item.type]);
 });
 }
@@ -14056,8 +14791,8 @@ var legendData=zrUtil.map(rawData,function(dataItem){
 // Can be string or number
 if(typeof dataItem==='string'||typeof dataItem==='number'){
 dataItem={
-name:dataItem};
-
+name:dataItem
+};
 }
 
 return new Model(dataItem,this,this.ecModel);
@@ -14146,11 +14881,11 @@ return !(selected.hasOwnProperty(name)&&!selected[name])&&zrUtil.indexOf(this._a
 getOrient:function getOrient(){
 return this.get('orient')==='vertical'?{
 index:1,
-name:'vertical'}:
-{
+name:'vertical'
+}:{
 index:0,
-name:'horizontal'};
-
+name:'horizontal'
+};
 },
 defaultOption:{
 // 一级层叠
@@ -14191,12 +14926,12 @@ inactiveColor:'#ccc',
 inactiveBorderColor:'#ccc',
 itemStyle:{
 // the default borderWidth of legend symbol
-borderWidth:0},
-
+borderWidth:0
+},
 textStyle:{
 // 图例文字颜色
-color:'#333'},
-
+color:'#333'
+},
 // formatter: '',
 // 选择模式，默认开启图例开关
 selectedMode:true,
@@ -14219,36 +14954,36 @@ fontSize:12,
 fontFamily:' sans-serif',
 color:'#666',
 borderWidth:1,
-borderColor:'#666'},
-
+borderColor:'#666'
+},
 emphasis:{
 selectorLabel:{
 show:true,
 color:'#eee',
-backgroundColor:'#666'}},
-
-
+backgroundColor:'#666'
+}
+},
 // Value can be 'start' or 'end'
 selectorPosition:'auto',
 selectorItemGap:7,
 selectorButtonGap:10,
 // Tooltip 相关配置
 tooltip:{
-show:false}}});
-
-
-
+show:false
+}
+}
+});
 var _default=LegendModel;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/legend/LegendView.js":
-
-
-
-
-function node_modulesEchartsLibComponentLegendLegendViewJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/legend/LegendView.js":(
+/*!*****************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/legend/LegendView.js ***!
+  \*****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_legend_LegendViewJs(module,exports,__webpack_require__){
 
 
 /*
@@ -14392,16 +15127,16 @@ this.renderInner(itemAlign,legendModel,ecModel,api,selector,orient,selectorPosit
 var positionInfo=legendModel.getBoxLayoutParams();
 var viewportSize={
 width:api.getWidth(),
-height:api.getHeight()};
-
+height:api.getHeight()
+};
 var padding=legendModel.get('padding');
 var maxSize=layoutUtil.getLayoutRect(positionInfo,viewportSize,padding);
 var mainRect=this.layoutInner(legendModel,itemAlign,maxSize,isFirstRender,selector,selectorPosition);// Place mainGroup, based on the calculated `mainRect`.
 
 var layoutRect=layoutUtil.getLayoutRect(zrUtil.defaults({
 width:mainRect.width,
-height:mainRect.height},
-positionInfo),viewportSize,padding);
+height:mainRect.height
+},positionInfo),viewportSize,padding);
 this.group.attr('position',[layoutRect.x-mainRect.x,layoutRect.y-mainRect.y]);// Render background after group is layout.
 
 this.group.add(this._backgroundEl=makeBackground(mainRect,legendModel));
@@ -14432,8 +15167,8 @@ var name=itemModel.get('name');// Use empty string or \n as a newline string
 
 if(!this.newlineDisabled&&(name===''||name==='\n')){
 contentGroup.add(new Group({
-newline:true}));
-
+newline:true
+}));
 return;
 }// Representitive series.
 
@@ -14519,21 +15254,21 @@ style:{
 x:0,
 y:0,
 align:'center',
-verticalAlign:'middle'},
-
+verticalAlign:'middle'
+},
 onclick:function onclick(){
 api.dispatchAction({
-type:type==='all'?'legendAllSelect':'legendInverseSelect'});
-
-}});
-
+type:type==='all'?'legendAllSelect':'legendInverseSelect'
+});
+}
+});
 selectorGroup.add(labelText);
 var labelModel=legendModel.getModel('selectorLabel');
 var emphasisLabelModel=legendModel.getModel('emphasis.selectorLabel');
 graphic.setLabelStyle(labelText.style,labelText.hoverStyle={},labelModel,emphasisLabelModel,{
 defaultText:selectorItem.title,
-isRectText:false});
-
+isRectText:false
+});
 graphic.setHoverStyle(labelText);
 }
 },
@@ -14589,9 +15324,9 @@ x:textX,
 y:itemHeight/2,
 textFill:isSelected?textStyleModel.getTextColor():inactiveColor,
 textAlign:textAlign,
-textVerticalAlign:'middle'})}));
-
-// Add a invisible rect to increase the area of mouse hover
+textVerticalAlign:'middle'
+})
+}));// Add a invisible rect to increase the area of mouse hover
 
 var hitRect=new graphic.Rect({
 shape:itemGroup.getBoundingRect(),
@@ -14606,10 +15341,10 @@ formatterParams:{
 componentType:'legend',
 legendIndex:legendModel.componentIndex,
 name:name,
-$vars:['name']}},
-
-tooltipModel.option):null});
-
+$vars:['name']
+}
+},tooltipModel.option):null
+});
 itemGroup.add(hitRect);
 itemGroup.eachChild(function(child){
 child.silent=true;
@@ -14656,8 +15391,8 @@ selectorGroup.attr('position',selectorPos);
 contentGroup.attr('position',contentPos);
 var mainRect={
 x:0,
-y:0};
-
+y:0
+};
 mainRect[wh]=contentRect[wh]+selectorButtonGap+selectorRect[wh];
 mainRect[hw]=Math.max(contentRect[hw],selectorRect[hw]);
 mainRect[yx]=Math.min(0,selectorRect[yx]+selectorPos[1-orientIdx]);
@@ -14674,8 +15409,8 @@ return this.group.getBoundingRect();
 remove:function remove(){
 this.getContentGroup().removeAll();
 this._isFirstRender=true;
-}});
-
+}
+});
 
 function setSymbolStyle(symbol,symbolType,legendModelItemStyle,borderColor,inactiveBorderColor,isSelected){
 var itemStyle;
@@ -14699,8 +15434,8 @@ function dispatchSelectAction(seriesName,dataName,api,excludeSeriesId){
 dispatchDownplayAction(seriesName,dataName,api,excludeSeriesId);
 api.dispatchAction({
 type:'legendToggleSelect',
-name:seriesName!=null?seriesName:dataName});
-// highlight after select
+name:seriesName!=null?seriesName:dataName
+});// highlight after select
 
 dispatchHighlightAction(seriesName,dataName,api,excludeSeriesId);
 }
@@ -14714,8 +15449,8 @@ api.dispatchAction({
 type:'highlight',
 seriesName:seriesName,
 name:dataName,
-excludeSeriesId:excludeSeriesId});
-
+excludeSeriesId:excludeSeriesId
+});
 }
 }
 
@@ -14728,21 +15463,21 @@ api.dispatchAction({
 type:'downplay',
 seriesName:seriesName,
 name:dataName,
-excludeSeriesId:excludeSeriesId});
-
+excludeSeriesId:excludeSeriesId
+});
 }
 }
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/legend/legendAction.js":
-
-
-
-
-function node_modulesEchartsLibComponentLegendLegendActionJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/legend/legendAction.js":(
+/*!*******************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/legend/legendAction.js ***!
+  \*******************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_legend_legendActionJs(module,exports,__webpack_require__){
 
 
 /*
@@ -14825,11 +15560,11 @@ selectedMap[name]=isItemSelected;
 });// Return the event explicitly
 
 return methodName==='allSelect'||methodName==='inverseSelect'?{
-selected:selectedMap}:
-{
+selected:selectedMap
+}:{
 name:payload.name,
-selected:selectedMap};
-
+selected:selectedMap
+};
 }
 /**
  * @event legendToggleSelect
@@ -14860,14 +15595,14 @@ echarts.registerAction('legendSelect','legendselected',zrUtil.curry(legendSelect
 
 echarts.registerAction('legendUnSelect','legendunselected',zrUtil.curry(legendSelectActionHandler,'unSelect'));
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/legend/legendFilter.js":
-
-
-
-
-function node_modulesEchartsLibComponentLegendLegendFilterJs(module,exports){
+/***/"./node_modules/echarts/lib/component/legend/legendFilter.js":(
+/*!*******************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/legend/legendFilter.js ***!
+  \*******************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_legend_legendFilterJs(module,exports){
 
 
 /*
@@ -14909,8 +15644,8 @@ function node_modulesEchartsLibComponentLegendLegendFilterJs(module,exports){
 */
 function _default(ecModel){
 var legendModels=ecModel.findComponents({
-mainType:'legend'});
-
+mainType:'legend'
+});
 
 if(legendModels&&legendModels.length){
 ecModel.filterSeries(function(series){
@@ -14929,14 +15664,14 @@ return true;
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/tooltip.js":
-
-
-
-
-function node_modulesEchartsLibComponentTooltipJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/tooltip.js":(
+/*!*******************************************************!*\
+  !*** ./node_modules/echarts/lib/component/tooltip.js ***!
+  \*******************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_tooltipJs(module,exports,__webpack_require__){
 
 
 /*
@@ -14997,24 +15732,24 @@ __webpack_require__(/*! ./tooltip/TooltipView */"./node_modules/echarts/lib/comp
 echarts.registerAction({
 type:'showTip',
 event:'showTip',
-update:'tooltip:manuallyShowTip'},
-// noop
+update:'tooltip:manuallyShowTip'
+},// noop
 function(){});
 echarts.registerAction({
 type:'hideTip',
 event:'hideTip',
-update:'tooltip:manuallyHideTip'},
-// noop
+update:'tooltip:manuallyHideTip'
+},// noop
 function(){});
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/tooltip/TooltipContent.js":
-
-
-
-
-function node_modulesEchartsLibComponentTooltipTooltipContentJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/tooltip/TooltipContent.js":(
+/*!**********************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/tooltip/TooltipContent.js ***!
+  \**********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_tooltip_TooltipContentJs(module,exports,__webpack_require__){
 
 
 /*
@@ -15385,21 +16120,21 @@ height+=parseInt(stl.borderTopWidth,10)+parseInt(stl.borderBottomWidth,10);
 
 return {
 width:width,
-height:height};
-
-}};
-
+height:height
+};
+}
+};
 var _default=TooltipContent;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/tooltip/TooltipModel.js":
-
-
-
-
-function node_modulesEchartsLibComponentTooltipTooltipModelJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/tooltip/TooltipModel.js":(
+/*!********************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/tooltip/TooltipModel.js ***!
+  \********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_tooltip_TooltipModelJs(module,exports,__webpack_require__){
 
 
 /*
@@ -15511,26 +16246,26 @@ type:'dashed',
 // TODO formatter
 textStyle:{}// lineStyle and shadowStyle should not be specified here,
 // otherwise it will always override those styles on option.axisPointer.
-}},
 
-
+}
+},
 textStyle:{
 color:'#fff',
-fontSize:14}}});
-
-
-
+fontSize:14
+}
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/tooltip/TooltipRichContent.js":
-
-
-
-
-function node_modulesEchartsLibComponentTooltipTooltipRichContentJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/tooltip/TooltipRichContent.js":(
+/*!**************************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/tooltip/TooltipRichContent.js ***!
+  \**************************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_tooltip_TooltipRichContentJs(module,exports,__webpack_require__){
 
 
 /*
@@ -15673,15 +16408,15 @@ textHeight:4,
 textBorderRadius:2,
 textBackgroundColor:markerRich[name],
 // TODO: textOffset is not implemented for rich text
-textOffset:[3,0]};
-
+textOffset:[3,0]
+};
 }else {
 markers['marker'+name]={
 textWidth:10,
 textHeight:10,
 textBorderRadius:5,
-textBackgroundColor:markerRich[name]};
-
+textBackgroundColor:markerRich[name]
+};
 }
 
 text=text.substr(endId+1);
@@ -15704,10 +16439,10 @@ textBackgroundColor:tooltipModel.get('backgroundColor'),
 textBorderRadius:tooltipModel.get('borderRadius'),
 textFill:tooltipModel.get('textStyle.color'),
 textPadding:tooltipModel.get('padding'),
-textLineHeight:lineHeight}),
-
-z:tooltipModel.get('z')});
-
+textLineHeight:lineHeight
+}),
+z:tooltipModel.get('z')
+});
 
 this._zr.add(this.el);
 
@@ -15778,21 +16513,21 @@ getOuterSize:function getOuterSize(){
 var size=this.getSize();
 return {
 width:size[0],
-height:size[1]};
-
-}};
-
+height:size[1]
+};
+}
+};
 var _default=TooltipRichContent;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/component/tooltip/TooltipView.js":
-
-
-
-
-function node_modulesEchartsLibComponentTooltipTooltipViewJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/component/tooltip/TooltipView.js":(
+/*!*******************************************************************!*\
+  !*** ./node_modules/echarts/lib/component/tooltip/TooltipView.js ***!
+  \*******************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_component_tooltip_TooltipViewJs(module,exports,__webpack_require__){
 
 
 /*
@@ -15872,9 +16607,9 @@ shape:{
 x:-1,
 y:-1,
 width:2,
-height:2}});
-
-
+height:2
+}
+});
 
 var _default=echarts.extendComponentView({
 type:'tooltip',
@@ -15890,8 +16625,8 @@ var tooltipContent;
 
 if(this._renderMode==='html'){
 tooltipContent=new TooltipContent(api.getDom(),api,{
-appendToBody:tooltipModel.get('appendToBody',true)});
-
+appendToBody:tooltipModel.get('appendToBody',true)
+});
 this._newLine='<br/>';
 }else {
 tooltipContent=new TooltipRichContent(api);
@@ -15977,8 +16712,8 @@ this._refreshUpdateTimeout=setTimeout(function(){
 // FIXME
 !api.isDisposed()&&self.manuallyShowTip(tooltipModel,ecModel,api,{
 x:self._lastX,
-y:self._lastY});
-
+y:self._lastY
+});
 });
 }
 },
@@ -16019,16 +16754,16 @@ el.tooltip=payload.tooltip;// Manually show tooltip while view is not using zren
 this._tryShow({
 offsetX:payload.x,
 offsetY:payload.y,
-target:el},
-dispatchAction);
+target:el
+},dispatchAction);
 }else if(dataByCoordSys){
 this._tryShow({
 offsetX:payload.x,
 offsetY:payload.y,
 position:payload.position,
 dataByCoordSys:payload.dataByCoordSys,
-tooltipOption:payload.tooltipOption},
-dispatchAction);
+tooltipOption:payload.tooltipOption
+},dispatchAction);
 }else if(payload.seriesIndex!=null){
 if(this._manuallyAxisShowTip(tooltipModel,ecModel,api,payload)){
 return;
@@ -16043,8 +16778,8 @@ this._tryShow({
 offsetX:cx,
 offsetY:cy,
 position:payload.position,
-target:pointInfo.el},
-dispatchAction);
+target:pointInfo.el
+},dispatchAction);
 }
 }else if(payload.x!=null&&payload.y!=null){
 // FIXME
@@ -16052,15 +16787,15 @@ dispatchAction);
 api.dispatchAction({
 type:'updateAxisPointer',
 x:payload.x,
-y:payload.y});
-
+y:payload.y
+});
 
 this._tryShow({
 offsetX:payload.x,
 offsetY:payload.y,
 position:payload.position,
-target:api.getZr().findHover(payload.x,payload.y).target},
-dispatchAction);
+target:api.getZr().findHover(payload.x,payload.y).target
+},dispatchAction);
 }
 },
 manuallyHideTip:function manuallyHideTip(tooltipModel,ecModel,api,payload){
@@ -16105,8 +16840,8 @@ api.dispatchAction({
 type:'updateAxisPointer',
 seriesIndex:seriesIndex,
 dataIndex:dataIndex,
-position:payload.position});
-
+position:payload.position
+});
 return true;
 },
 _tryShow:function _tryShow(e,dispatchAction){
@@ -16281,8 +17016,8 @@ type:'showTip',
 dataIndexInside:dataIndex,
 dataIndex:data.getRawIndex(dataIndex),
 seriesIndex:seriesIndex,
-from:this.uid});
-
+from:this.uid
+});
 },
 _showComponentItemTooltip:function _showComponentItemTooltip(e,el,dispatchAction){
 var tooltipOpt=el.tooltip;
@@ -16292,8 +17027,8 @@ var content=tooltipOpt;
 tooltipOpt={
 content:content,
 // Fixed formatter
-formatter:content};
-
+formatter:content
+};
 }
 
 var subTooltipModel=new Model(tooltipOpt,this._tooltipModel,this._ecModel);
@@ -16309,8 +17044,8 @@ this._showTooltipContent(subTooltipModel,defaultHtml,subTooltipModel.get('format
 
 dispatchAction({
 type:'showTip',
-from:this.uid});
-
+from:this.uid
+});
 },
 _showTooltipContent:function _showTooltipContent(tooltipModel,defaultHtml,params,asyncTicket,x,y,positionExpr,el,markers){
 // Reset ticket
@@ -16371,8 +17106,8 @@ if(typeof positionExpr==='function'){
 // Callback of position can be an array or a string specify the position
 positionExpr=positionExpr([x,y],params,content.el,rect,{
 viewSize:[viewWidth,viewHeight],
-contentSize:contentSize.slice()});
-
+contentSize:contentSize.slice()
+});
 }
 
 if(zrUtil.isArray(positionExpr)){
@@ -16383,8 +17118,8 @@ positionExpr.width=contentSize[0];
 positionExpr.height=contentSize[1];
 var layoutRect=layoutUtil.getLayoutRect(positionExpr,{
 width:viewWidth,
-height:viewHeight});
-
+height:viewHeight
+});
 x=layoutRect.x;
 y=layoutRect.y;
 align=null;// When positionExpr is left/top/right/bottom,
@@ -16445,8 +17180,8 @@ _hide:function _hide(dispatchAction){
 this._lastDataByCoordSys=null;
 dispatchAction({
 type:'hideTip',
-from:this.uid});
-
+from:this.uid
+});
 },
 dispose:function dispose(ecModel,api){
 if(env.node){
@@ -16456,8 +17191,8 @@ return;
 this._tooltipContent.dispose();
 
 globalListener.unregister('itemTooltip',api);
-}});
-
+}
+});
 /**
  * @param {Array.<Object|module:echarts/model/Model>} modelCascade
  * From top to bottom. (the last one should be globalTooltipModel);
@@ -16482,8 +17217,8 @@ tooltipOpt=tooltipOpt.get('tooltip',true);
 
 if(typeof tooltipOpt==='string'){
 tooltipOpt={
-formatter:tooltipOpt};
-
+formatter:tooltipOpt
+};
 }
 
 resultModel=new Model(tooltipOpt,resultModel,resultModel.ecModel);
@@ -16564,8 +17299,8 @@ break;
 
 case'right':
 x=rect.x+rectWidth+gap;
-y=rect.y+rectHeight/2-domHeight/2;}
-
+y=rect.y+rectHeight/2-domHeight/2;
+}
 
 return [x,y];
 }
@@ -16576,14 +17311,14 @@ return align==='center'||align==='middle';
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/config.js":
-
-
-
-
-function node_modulesEchartsLibConfigJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/config.js":(
+/*!********************************************!*\
+  !*** ./node_modules/echarts/lib/config.js ***!
+  \********************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_configJs(module,exports,__webpack_require__){
 
 /* WEBPACK VAR INJECTION */(function(global){
 /*
@@ -16645,14 +17380,14 @@ var __DEV__=dev;
 exports.__DEV__=__DEV__;
 /* WEBPACK VAR INJECTION */}).call(this,__webpack_require__(/*! ./../../webpack/buildin/global.js */"./node_modules/webpack/buildin/global.js"));
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/coord/Axis.js":
-
-
-
-
-function node_modulesEchartsLibCoordAxisJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/coord/Axis.js":(
+/*!************************************************!*\
+  !*** ./node_modules/echarts/lib/coord/Axis.js ***!
+  \************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_coord_AxisJs(module,exports,__webpack_require__){
 
 
 /*
@@ -16842,9 +17577,9 @@ return this.scale.scale(t);
    * @param  {boolean} clamp
    * @return {number} data
    */
-pointToData:function pointToData(point,clamp){// Should be implemented in derived class if necessary.
+pointToData:function pointToData(point,clamp){
+// Should be implemented in derived class if necessary.
 },
-
 /**
    * Different from `zrUtil.map(axis.getTicks(), axis.dataToCoord, axis)`,
    * `axis.getTicksCoords` considers `onBand`, which is used by
@@ -16867,8 +17602,8 @@ var ticks=result.ticks;
 var ticksCoords=map(ticks,function(tickValue){
 return {
 coord:this.dataToCoord(tickValue),
-tickValue:tickValue};
-
+tickValue:tickValue
+};
 },this);
 var alignWithLabel=tickModel.get('alignWithLabel');
 fixOnBandTicksCoords(this,ticksCoords,alignWithLabel,opt.clamp);
@@ -16896,8 +17631,8 @@ var minorTicksCoords=map(minorTicks,function(minorTicksGroup){
 return map(minorTicksGroup,function(minorTick){
 return {
 coord:this.dataToCoord(minorTick),
-tickValue:minorTick};
-
+tickValue:minorTick
+};
 },this);
 },this);
 return minorTicksCoords;
@@ -16966,8 +17701,8 @@ getRotate:null,
    */
 calculateCategoryInterval:function calculateCategoryInterval(){
 return _calculateCategoryInterval(this);
-}};
-
+}
+};
 
 function fixExtentWithBands(extent,nTick){
 var size=extent[1]-extent[0];
@@ -17000,8 +17735,8 @@ var diffSize;
 if(ticksLen===1){
 ticksCoords[0].coord=axisExtent[0];
 last=ticksCoords[1]={
-coord:axisExtent[0]};
-
+coord:axisExtent[0]
+};
 }else {
 var crossLen=ticksCoords[ticksLen-1].tickValue-ticksCoords[0].tickValue;
 var shift=(ticksCoords[ticksLen-1].coord-ticksCoords[0].coord)/crossLen;
@@ -17011,8 +17746,8 @@ ticksItem.coord-=shift/2;
 var dataExtent=axis.scale.getExtent();
 diffSize=1+dataExtent[1]-ticksCoords[ticksLen-1].tickValue;
 last={
-coord:ticksCoords[ticksLen-1].coord+shift*diffSize};
-
+coord:ticksCoords[ticksLen-1].coord+shift*diffSize
+};
 ticksCoords.push(last);
 }
 
@@ -17024,8 +17759,8 @@ clamp?ticksCoords[0].coord=axisExtent[0]:ticksCoords.shift();
 
 if(clamp&&littleThan(axisExtent[0],ticksCoords[0].coord)){
 ticksCoords.unshift({
-coord:axisExtent[0]});
-
+coord:axisExtent[0]
+});
 }
 
 if(littleThan(axisExtent[1],last.coord)){
@@ -17034,8 +17769,8 @@ clamp?last.coord=axisExtent[1]:ticksCoords.pop();
 
 if(clamp&&littleThan(last.coord,axisExtent[1])){
 ticksCoords.push({
-coord:axisExtent[1]});
-
+coord:axisExtent[1]
+});
 }
 
 function littleThan(a,b){
@@ -17050,14 +17785,14 @@ return inverse?a>b:a<b;
 var _default=Axis;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/coord/axisDefault.js":
-
-
-
-
-function node_modulesEchartsLibCoordAxisDefaultJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/coord/axisDefault.js":(
+/*!*******************************************************!*\
+  !*** ./node_modules/echarts/lib/coord/axisDefault.js ***!
+  \*******************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_coord_axisDefaultJs(module,exports,__webpack_require__){
 
 
 /*
@@ -17114,8 +17849,8 @@ nameRotate:null,
 nameTruncate:{
 maxWidth:null,
 ellipsis:'...',
-placeholder:'.'},
-
+placeholder:'.'
+},
 // Use global text style by default.
 nameTextStyle:{},
 // The gap between axisName and axisLine.
@@ -17125,8 +17860,8 @@ silent:false,
 // Default `false` to avoid legacy user event listener fail.
 triggerEvent:false,
 tooltip:{
-show:false},
-
+show:false
+},
 axisPointer:{},
 axisLine:{
 show:true,
@@ -17135,12 +17870,12 @@ onZeroAxisIndex:null,
 lineStyle:{
 color:'#333',
 width:1,
-type:'solid'},
-
+type:'solid'
+},
 // The arrow at both ends the the axis.
 symbol:['none','none'],
-symbolSize:[10,15]},
-
+symbolSize:[10,15]
+},
 axisTick:{
 show:true,
 // Whether axisTick is inside the grid or outside the grid.
@@ -17148,9 +17883,9 @@ inside:false,
 // The length of axisTick.
 length:5,
 lineStyle:{
-width:1}},
-
-
+width:1
+}
+},
 axisLabel:{
 show:true,
 // Whether axisLabel is inside the grid or outside the grid.
@@ -17162,23 +17897,23 @@ showMinLabel:null,
 showMaxLabel:null,
 margin:8,
 // formatter: null,
-fontSize:12},
-
+fontSize:12
+},
 splitLine:{
 show:true,
 lineStyle:{
 color:['#ccc'],
 width:1,
-type:'solid'}},
-
-
+type:'solid'
+}
+},
 splitArea:{
 show:false,
 areaStyle:{
-color:['rgba(250,250,250,0.3)','rgba(200,200,200,0.3)']}}};
-
-
-
+color:['rgba(250,250,250,0.3)','rgba(200,200,200,0.3)']
+}
+}
+};
 var axisDefault={};
 axisDefault.categoryAxis=zrUtil.merge({
 // The gap at both ends of the axis. For categoryAxis, boolean.
@@ -17195,17 +17930,17 @@ deduplication:null,
 // show: false
 // },
 splitLine:{
-show:false},
-
+show:false
+},
 axisTick:{
 // If tick is align with label when boundaryGap is true
 alignWithLabel:false,
-interval:'auto'},
-
+interval:'auto'
+},
 axisLabel:{
-interval:'auto'}},
-
-defaultOption);
+interval:'auto'
+}
+},defaultOption);
 axisDefault.valueAxis=zrUtil.merge({
 // The gap at both ends of the axis. For value axis, [GAP, GAP], where
 // `GAP` can be an absolute pixel number (like `35`), or percent (like `'30%'`)
@@ -17247,37 +17982,37 @@ splitNumber:5,
 length:3,
 // Same inside with axisTick
 // Line style
-lineStyle:{// Default to be same with axisTick
+lineStyle:{
+// Default to be same with axisTick
 }},
-
 minorSplitLine:{
 show:false,
 lineStyle:{
 color:'#eee',
-width:1}}},
-
-
-defaultOption);
+width:1
+}
+}
+},defaultOption);
 axisDefault.timeAxis=zrUtil.defaults({
 scale:true,
 min:'dataMin',
-max:'dataMax'},
-axisDefault.valueAxis);
+max:'dataMax'
+},axisDefault.valueAxis);
 axisDefault.logAxis=zrUtil.defaults({
 scale:true,
-logBase:10},
-axisDefault.valueAxis);
+logBase:10
+},axisDefault.valueAxis);
 var _default=axisDefault;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/coord/axisHelper.js":
-
-
-
-
-function node_modulesEchartsLibCoordAxisHelperJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/coord/axisHelper.js":(
+/*!******************************************************!*\
+  !*** ./node_modules/echarts/lib/coord/axisHelper.js ***!
+  \******************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_coord_axisHelperJs(module,exports,__webpack_require__){
 
 
 /*
@@ -17393,8 +18128,8 @@ min=originalExtent[0];
 }else if(typeof min==='function'){
 min=min({
 min:originalExtent[0],
-max:originalExtent[1]});
-
+max:originalExtent[1]
+});
 }
 
 if(max==='dataMax'){
@@ -17402,8 +18137,8 @@ max=originalExtent[1];
 }else if(typeof max==='function'){
 max=max({
 min:originalExtent[0],
-max:originalExtent[1]});
-
+max:originalExtent[1]
+});
 }
 
 var fixMin=min!=null;
@@ -17468,8 +18203,8 @@ extent:[min,max],
 // "fix" means "fixed", the value should not be
 // changed in the subsequent steps.
 fixMin:fixMin,
-fixMax:fixMax};
-
+fixMax:fixMax
+};
 }
 
 function adjustScaleForOverflow(min,max,model,barWidthAndOffset){
@@ -17482,8 +18217,8 @@ var barsOnCurrentAxis=retrieveColumnLayout(barWidthAndOffset,model.axis);
 if(barsOnCurrentAxis===undefined){
 return {
 min:min,
-max:max};
-
+max:max
+};
 }
 
 var minOverflow=Infinity;
@@ -17505,8 +18240,8 @@ max+=overflowBuffer*(maxOverflow/totalOverFlow);
 min-=overflowBuffer*(minOverflow/totalOverFlow);
 return {
 min:min,
-max:max};
-
+max:max
+};
 }
 
 function niceScaleExtent(scale,model){
@@ -17525,8 +18260,8 @@ splitNumber:splitNumber,
 fixMin:extentInfo.fixMin,
 fixMax:extentInfo.fixMax,
 minInterval:scaleType==='interval'||scaleType==='time'?model.get('minInterval'):null,
-maxInterval:scaleType==='interval'||scaleType==='time'?model.get('maxInterval'):null});
-// If some one specified the min, max. And the default calculated interval
+maxInterval:scaleType==='interval'||scaleType==='time'?model.get('maxInterval'):null
+});// If some one specified the min, max. And the default calculated interval
 // is not good enough. He can specify the interval. It is often appeared
 // in angle axis with angle 0 - 360. Interval calculated in interval scale is hard
 // to be 60.
@@ -17559,8 +18294,8 @@ return new IntervalScale();
 // Extended scale, like time and log
 
 default:
-return (Scale.getClass(axisType)||IntervalScale).create(model);}
-
+return (Scale.getClass(axisType)||IntervalScale).create(model);
+}
 }
 }
 /**
@@ -17715,14 +18450,14 @@ exports.estimateLabelUnionRect=estimateLabelUnionRect;
 exports.getOptionCategoryInterval=getOptionCategoryInterval;
 exports.shouldShowAllLabels=shouldShowAllLabels;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/coord/axisModelCommonMixin.js":
-
-
-
-
-function node_modulesEchartsLibCoordAxisModelCommonMixinJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/coord/axisModelCommonMixin.js":(
+/*!****************************************************************!*\
+  !*** ./node_modules/echarts/lib/coord/axisModelCommonMixin.js ***!
+  \****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_coord_axisModelCommonMixinJs(module,exports,__webpack_require__){
 
 
 /*
@@ -17825,18 +18560,18 @@ this.option.rangeEnd=rangeEnd;
 resetRange:function resetRange(){
 // rangeStart and rangeEnd is readonly.
 this.option.rangeStart=this.option.rangeEnd=null;
-}};
-
+}
+};
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/coord/axisModelCreator.js":
-
-
-
-
-function node_modulesEchartsLibCoordAxisModelCreatorJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/coord/axisModelCreator.js":(
+/*!************************************************************!*\
+  !*** ./node_modules/echarts/lib/coord/axisModelCreator.js ***!
+  \************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_coord_axisModelCreatorJs(module,exports,__webpack_require__){
 
 
 /*
@@ -17949,22 +18684,22 @@ return this.__ordinalMeta.categories;
 getOrdinalMeta:function getOrdinalMeta(){
 return this.__ordinalMeta;
 },
-defaultOption:zrUtil.mergeAll([{},axisDefault[axisType+'Axis'],extraDefaultOption],true)});
-
+defaultOption:zrUtil.mergeAll([{},axisDefault[axisType+'Axis'],extraDefaultOption],true)
+});
 });
 ComponentModel.registerSubTypeDefaulter(axisName+'Axis',zrUtil.curry(axisTypeDefaulter,axisName));
 }
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/coord/axisTickLabelBuilder.js":
-
-
-
-
-function node_modulesEchartsLibCoordAxisTickLabelBuilderJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/coord/axisTickLabelBuilder.js":(
+/*!****************************************************************!*\
+  !*** ./node_modules/echarts/lib/coord/axisTickLabelBuilder.js ***!
+  \****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_coord_axisTickLabelBuilderJs(module,exports,__webpack_require__){
 
 
 /*
@@ -18048,8 +18783,8 @@ return axis.type==='category'?makeCategoryLabels(axis):makeRealNumberLabels(axis
 function createAxisTicks(axis,tickModel){
 // Only ordinal scale support tick interval
 return axis.type==='category'?makeCategoryTicks(axis,tickModel):{
-ticks:axis.scale.getTicks()};
-
+ticks:axis.scale.getTicks()
+};
 }
 
 function makeCategoryLabels(axis){
@@ -18057,8 +18792,8 @@ var labelModel=axis.getLabelModel();
 var result=makeCategoryLabelsActually(axis,labelModel);
 return !labelModel.get('show')||axis.scale.isBlank()?{
 labels:[],
-labelCategoryInterval:result.labelCategoryInterval}:
-result;
+labelCategoryInterval:result.labelCategoryInterval
+}:result;
 }
 
 function makeCategoryLabelsActually(axis,labelModel){
@@ -18083,8 +18818,8 @@ labels=makeLabelsByNumericCategoryInterval(axis,numericLabelInterval);
 
 return listCacheSet(labelsCache,optionLabelInterval,{
 labels:labels,
-labelCategoryInterval:numericLabelInterval});
-
+labelCategoryInterval:numericLabelInterval
+});
 }
 
 function makeCategoryTicks(axis,tickModel){
@@ -18123,8 +18858,8 @@ ticks=makeLabelsByNumericCategoryInterval(axis,tickCategoryInterval,true);
 
 return listCacheSet(ticksCache,optionTickInterval,{
 ticks:ticks,
-tickCategoryInterval:tickCategoryInterval});
-
+tickCategoryInterval:tickCategoryInterval
+});
 }
 
 function makeRealNumberLabels(axis){
@@ -18135,10 +18870,10 @@ labels:zrUtil.map(ticks,function(tickValue,idx){
 return {
 formattedLabel:labelFormatter(tickValue,idx),
 rawLabel:axis.scale.getLabel(tickValue),
-tickValue:tickValue};
-
-})};
-
+tickValue:tickValue
+};
+})
+};
 }// Large category data calculation is performence sensitive, and ticks and label
 // probably be fetched by multiple times. So we cache the result.
 // axis is created each time during a ec process, so we do not need to clear cache.
@@ -18160,8 +18895,8 @@ return cache[i].value;
 function listCacheSet(cache,key,value){
 cache.push({
 key:key,
-value:value});
-
+value:value
+});
 return value;
 }
 
@@ -18258,8 +18993,8 @@ var labelModel=axis.getLabelModel();
 return {
 axisRotate:axis.getRotate?axis.getRotate():axis.isHorizontal&&!axis.isHorizontal()?90:0,
 labelRotate:labelModel.get('rotate')||0,
-font:labelModel.getFont()};
-
+font:labelModel.getFont()
+};
 }
 
 function makeLabelsByNumericCategoryInterval(axis,categoryInterval,onlyTick){
@@ -18308,8 +19043,8 @@ function addItem(tVal){
 result.push(onlyTick?tVal:{
 formattedLabel:labelFormatter(tVal),
 rawLabel:ordinalScale.getLabel(tVal),
-tickValue:tVal});
-
+tickValue:tVal
+});
 }
 
 return result;
@@ -18328,8 +19063,8 @@ if(categoryInterval(tickValue,rawLabel)){
 result.push(onlyTick?tickValue:{
 formattedLabel:labelFormatter(tickValue),
 rawLabel:rawLabel,
-tickValue:tickValue});
-
+tickValue:tickValue
+});
 }
 });
 return result;
@@ -18339,14 +19074,14 @@ exports.createAxisLabels=createAxisLabels;
 exports.createAxisTicks=createAxisTicks;
 exports.calculateCategoryInterval=calculateCategoryInterval;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/coord/cartesian/Axis2D.js":
-
-
-
-
-function node_modulesEchartsLibCoordCartesianAxis2DJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/coord/cartesian/Axis2D.js":(
+/*!************************************************************!*\
+  !*** ./node_modules/echarts/lib/coord/cartesian/Axis2D.js ***!
+  \************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_coord_cartesian_Axis2DJs(module,exports,__webpack_require__){
 
 
 /*
@@ -18490,20 +19225,20 @@ toLocalCoord:null,
    * designate by module:echarts/coord/cartesian/Grid.
    * @type {Function}
    */
-toGlobalCoord:null};
-
+toGlobalCoord:null
+};
 zrUtil.inherits(Axis2D,Axis);
 var _default=Axis2D;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/coord/cartesian/AxisModel.js":
-
-
-
-
-function node_modulesEchartsLibCoordCartesianAxisModelJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/coord/cartesian/AxisModel.js":(
+/*!***************************************************************!*\
+  !*** ./node_modules/echarts/lib/coord/cartesian/AxisModel.js ***!
+  \***************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_coord_cartesian_AxisModelJs(module,exports,__webpack_require__){
 
 
 /*
@@ -18591,10 +19326,10 @@ getCoordSysModel:function getCoordSysModel(){
 return this.ecModel.queryComponents({
 mainType:'grid',
 index:this.option.gridIndex,
-id:this.option.gridId})[
-0];
-}});
-
+id:this.option.gridId
+})[0];
+}
+});
 
 function getAxisType(axisDim,option){
 // Default axis with data is category axis
@@ -18606,21 +19341,21 @@ var extraOption={
 // gridIndex: 0,
 // gridId: '',
 // Offset is for multiple axis on the same position
-offset:0};
-
+offset:0
+};
 axisModelCreator('x',AxisModel,getAxisType,extraOption);
 axisModelCreator('y',AxisModel,getAxisType,extraOption);
 var _default=AxisModel;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/coord/cartesian/Cartesian.js":
-
-
-
-
-function node_modulesEchartsLibCoordCartesianCartesianJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/coord/cartesian/Cartesian.js":(
+/*!***************************************************************!*\
+  !*** ./node_modules/echarts/lib/coord/cartesian/Cartesian.js ***!
+  \***************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_coord_cartesian_CartesianJs(module,exports,__webpack_require__){
 
 
 /*
@@ -18757,19 +19492,19 @@ output[dim]=axis[method](input[dim]);
 }
 
 return output;
-}};
-
+}
+};
 var _default=Cartesian;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/coord/cartesian/Cartesian2D.js":
-
-
-
-
-function node_modulesEchartsLibCoordCartesianCartesian2DJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/coord/cartesian/Cartesian2D.js":(
+/*!*****************************************************************!*\
+  !*** ./node_modules/echarts/lib/coord/cartesian/Cartesian2D.js ***!
+  \*****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_coord_cartesian_Cartesian2DJs(module,exports,__webpack_require__){
 
 
 /*
@@ -18926,20 +19661,20 @@ var width=Math.max(xExtent[0],xExtent[1])-x;
 var height=Math.max(yExtent[0],yExtent[1])-y;
 var rect=new BoundingRect(x,y,width,height);
 return rect;
-}};
-
+}
+};
 zrUtil.inherits(Cartesian2D,Cartesian);
 var _default=Cartesian2D;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/coord/cartesian/Grid.js":
-
-
-
-
-function node_modulesEchartsLibCoordCartesianGridJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/coord/cartesian/Grid.js":(
+/*!**********************************************************!*\
+  !*** ./node_modules/echarts/lib/coord/cartesian/Grid.js ***!
+  \**********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_coord_cartesian_GridJs(module,exports,__webpack_require__){
 
 
 /*
@@ -19150,8 +19885,8 @@ return axis&&axis.type!=='category'&&axis.type!=='time'&&ifAxisCrossZero(axis);
 gridProto.resize=function(gridModel,api,ignoreContainLabel){
 var gridRect=getLayoutRect(gridModel.getBoxLayoutParams(),{
 width:api.getWidth(),
-height:api.getHeight()});
-
+height:api.getHeight()
+});
 this._rect=gridRect;
 var axesList=this._axesList;
 adjustAxes();// Minus label size
@@ -19307,8 +20042,8 @@ cartesian=this._coordsList[0];
 
 return {
 cartesian:cartesian,
-axis:axis};
-
+axis:axis
+};
 };
 /**
  * @implements
@@ -19334,16 +20069,16 @@ var axisPositionUsed={
 left:false,
 right:false,
 top:false,
-bottom:false};
-
+bottom:false
+};
 var axesMap={
 x:{},
-y:{}};
-
+y:{}
+};
 var axesCount={
 x:0,
-y:0};
-/// Create axis
+y:0
+};/// Create axis
 
 ecModel.eachComponent('xAxis',createAxisCreator('x'),this);
 ecModel.eachComponent('yAxis',createAxisCreator('y'),this);
@@ -19475,8 +20210,8 @@ indexOf(otherAxes,otherAxis)<0&&otherAxes.push(otherAxis);
 });
 return {
 baseAxes:baseAxes,
-otherAxes:otherAxes};
-
+otherAxes:otherAxes
+};
 };
 /**
  * @inner
@@ -19552,14 +20287,14 @@ CoordinateSystem.register('cartesian2d',Grid);
 var _default=Grid;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/coord/cartesian/GridModel.js":
-
-
-
-
-function node_modulesEchartsLibCoordCartesianGridModelJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/coord/cartesian/GridModel.js":(
+/*!***************************************************************!*\
+  !*** ./node_modules/echarts/lib/coord/cartesian/GridModel.js ***!
+  \***************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_coord_cartesian_GridModelJs(module,exports,__webpack_require__){
 
 
 /*
@@ -19628,20 +20363,20 @@ containLabel:false,
 // height: {totalHeight} - top - bottom,
 backgroundColor:'rgba(0,0,0,0)',
 borderWidth:1,
-borderColor:'#ccc'}});
-
-
+borderColor:'#ccc'
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/coord/cartesian/cartesianAxisHelper.js":
-
-
-
-
-function node_modulesEchartsLibCoordCartesianCartesianAxisHelperJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/coord/cartesian/cartesianAxisHelper.js":(
+/*!*************************************************************************!*\
+  !*** ./node_modules/echarts/lib/coord/cartesian/cartesianAxisHelper.js ***!
+  \*************************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_coord_cartesian_cartesianAxisHelperJs(module,exports,__webpack_require__){
 
 
 /*
@@ -19710,8 +20445,8 @@ left:0,
 right:1,
 top:0,
 bottom:1,
-onZero:2};
-
+onZero:2
+};
 var axisOffset=axisModel.get('offset')||0;
 var posBound=axisDim==='x'?[rectBound[2]-axisOffset,rectBound[3]+axisOffset]:[rectBound[0]-axisOffset,rectBound[1]+axisOffset];
 
@@ -19729,8 +20464,8 @@ var dirMap={
 top:-1,
 bottom:1,
 left:-1,
-right:1};
-
+right:1
+};
 layout.labelDirection=layout.tickDirection=layout.nameDirection=dirMap[rawAxisPosition];
 layout.labelOffset=otherAxisOnZeroOf?posBound[idx[rawAxisPosition]]-posBound[idx.onZero]:0;
 
@@ -19752,14 +20487,14 @@ return layout;
 
 exports.layout=layout;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/coord/geo/Region.js":
-
-
-
-
-function node_modulesEchartsLibCoordGeoRegionJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/coord/geo/Region.js":(
+/*!******************************************************!*\
+  !*** ./node_modules/echarts/lib/coord/geo/Region.js ***!
+  \******************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_coord_geo_RegionJs(module,exports,__webpack_require__){
 
 
 /*
@@ -19967,19 +20702,19 @@ newRegion._rect=this._rect;
 newRegion.transformTo=null;// Simply avoid to be called.
 
 return newRegion;
-}};
-
+}
+};
 var _default=Region;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/coord/geo/mapDataStorage.js":
-
-
-
-
-function node_modulesEchartsLibCoordGeoMapDataStorageJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/coord/geo/mapDataStorage.js":(
+/*!**************************************************************!*\
+  !*** ./node_modules/echarts/lib/coord/geo/mapDataStorage.js ***!
+  \**************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_coord_geo_mapDataStorageJs(module,exports,__webpack_require__){
 
 
 /*
@@ -20050,8 +20785,8 @@ records=rawGeoJson;
 records=[{
 type:'svg',
 source:rawGeoJson.svg,
-specialAreas:rawGeoJson.specialAreas}];
-
+specialAreas:rawGeoJson.specialAreas
+}];
 }else {
 // Backward compatibility.
 if(rawGeoJson.geoJson&&!rawGeoJson.features){
@@ -20062,8 +20797,8 @@ rawGeoJson=rawGeoJson.geoJson;
 records=[{
 type:'geoJSON',
 source:rawGeoJson,
-specialAreas:rawSpecialAreas}];
-
+specialAreas:rawSpecialAreas
+}];
 }
 
 each(records,function(record){
@@ -20076,8 +20811,8 @@ return storage.set(mapName,records);
 },
 retrieveMap:function retrieveMap(mapName){
 return storage.get(mapName);
-}};
-
+}
+};
 var parsers={
 geoJSON:function geoJSON(record){
 var source=record.source;
@@ -20091,18 +20826,18 @@ record.geoJSON=!isString(source)?source:typeof JSON!=='undefined'&&JSON.parse?JS
 // performance issues call for optimizing it.
 svg:function svg(record){
 record.svgXML=parseXML(record.source);
-}};
-
+}
+};
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/coord/geo/parseGeoJson.js":
-
-
-
-
-function node_modulesEchartsLibCoordGeoParseGeoJsonJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/coord/geo/parseGeoJson.js":(
+/*!************************************************************!*\
+  !*** ./node_modules/echarts/lib/coord/geo/parseGeoJson.js ***!
+  \************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_coord_geo_parseGeoJsonJs(module,exports,__webpack_require__){
 
 
 /*
@@ -20236,8 +20971,8 @@ type:'polygon',
 // According to the GeoJSON specification.
 // First must be exterior, and the rest are all interior(holes).
 exterior:coordinates[0],
-interiors:coordinates.slice(1)});
-
+interiors:coordinates.slice(1)
+});
 }
 
 if(geo.type==='MultiPolygon'){
@@ -20246,8 +20981,8 @@ if(item[0]){
 geometries.push({
 type:'polygon',
 exterior:item[0],
-interiors:item.slice(1)});
-
+interiors:item.slice(1)
+});
 }
 });
 }
@@ -20260,14 +20995,14 @@ return region;
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/data/DataDiffer.js":
-
-
-
-
-function node_modulesEchartsLibDataDataDifferJs(module,exports){
+/***/"./node_modules/echarts/lib/data/DataDiffer.js":(
+/*!*****************************************************!*\
+  !*** ./node_modules/echarts/lib/data/DataDiffer.js ***!
+  \*****************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_data_DataDifferJs(module,exports){
 
 
 /*
@@ -20406,8 +21141,8 @@ this._add&&this._add(idx[j]);
 }
 }
 }
-}};
-
+}
+};
 
 function initIndexMap(arr,map,keyArr,keyGetterName,dataDiffer){
 for(var i=0;i<arr.length;i++){
@@ -20431,14 +21166,14 @@ existence.push(i);
 var _default=DataDiffer;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/data/DataDimensionInfo.js":
-
-
-
-
-function node_modulesEchartsLibDataDataDimensionInfoJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/data/DataDimensionInfo.js":(
+/*!************************************************************!*\
+  !*** ./node_modules/echarts/lib/data/DataDimensionInfo.js ***!
+  \************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_data_DataDimensionInfoJs(module,exports,__webpack_require__){
 
 
 /*
@@ -20596,14 +21331,14 @@ this.otherDims={};
 var _default=DataDimensionInfo;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/data/List.js":
-
-
-
-
-function node_modulesEchartsLibDataListJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/data/List.js":(
+/*!***********************************************!*\
+  !*** ./node_modules/echarts/lib/data/List.js ***!
+  \***********************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_data_ListJs(module,exports,__webpack_require__){
 
 
 /*
@@ -20685,8 +21420,8 @@ var dataCtors={
 // Ordinal data type can be string or int
 'ordinal':Array,
 'number':Array,
-'time':Array};
-// Caution: MUST not use `new CtorUint32Array(arr, 0, len)`, because the Ctor of array is
+'time':Array
+};// Caution: MUST not use `new CtorUint32Array(arr, 0, len)`, because the Ctor of array is
 // different from the Ctor of typed array.
 
 var CtorUint32Array=typeof Uint32Array===UNDEFINED?Array:Uint32Array;
@@ -20742,8 +21477,8 @@ var dimensionInfo=dimensions[i];
 
 if(zrUtil.isString(dimensionInfo)){
 dimensionInfo=new DataDimensionInfo({
-name:dimensionInfo});
-
+name:dimensionInfo
+});
 }else if(!(dimensionInfo instanceof DataDimensionInfo)){
 dimensionInfo=new DataDimensionInfo(dimensionInfo);
 }
@@ -21503,8 +22238,8 @@ dimensions=this.dimensions;
 
 for(var i=0,len=dimensions.length;i<len;i++){
 values.push(this.get(dimensions[i],idx
-/*, stack */));
-
+/*, stack */
+));
 }
 
 return values;
@@ -21601,8 +22336,8 @@ listProto.getApproximateExtent=function(dim
 {
 dim=this.getDimension(dim);
 return this._approximateExtent[dim]||this.getDataExtent(dim
-/*, stack */);
-
+/*, stack */
+);
 };
 
 listProto.setApproximateExtent=function(extent,dim
@@ -21644,8 +22379,8 @@ var sum=0;
 if(dimData){
 for(var i=0,len=this.count();i<len;i++){
 var value=this.get(dim,i
-/*, stack */);
-
+/*, stack */
+);
 
 if(!isNaN(value)){
 sum+=value;
@@ -21978,8 +22713,8 @@ value[k]=this.get(dims[k],i);
 
 
 value[k]=i;
-cb.apply(context,value);}
-
+cb.apply(context,value);
+}
 }
 };
 /**
@@ -22282,8 +23017,8 @@ var rawExtent=list._rawExtent;
 for(var dataIndex=0;dataIndex<dataCount;dataIndex++){
 for(var dimIndex=0;dimIndex<dimSize;dimIndex++){
 values[dimIndex]=this.get(dimensions[dimIndex],dataIndex
-/*, stack */);
-
+/*, stack */
+);
 }
 
 values[dimSize]=dataIndex;
@@ -22676,14 +23411,14 @@ listProto.CHANGABLE_METHODS=['filterSelf','selectRange'];
 var _default=List;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/data/OrdinalMeta.js":
-
-
-
-
-function node_modulesEchartsLibDataOrdinalMetaJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/data/OrdinalMeta.js":(
+/*!******************************************************!*\
+  !*** ./node_modules/echarts/lib/data/OrdinalMeta.js ***!
+  \******************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_data_OrdinalMetaJs(module,exports,__webpack_require__){
 
 
 /*
@@ -22776,8 +23511,8 @@ return new OrdinalMeta({
 categories:categories,
 needCollect:!categories,
 // deduplication is default in axis.
-deduplication:option.dedplication!==false});
-
+deduplication:option.dedplication!==false
+});
 };
 
 var proto=OrdinalMeta.prototype;
@@ -22853,14 +23588,14 @@ return obj+'';
 var _default=OrdinalMeta;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/data/Source.js":
-
-
-
-
-function node_modulesEchartsLibDataSourceJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/data/Source.js":(
+/*!*************************************************!*\
+  !*** ./node_modules/echarts/lib/data/Source.js ***!
+  \*************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_data_SourceJs(module,exports,__webpack_require__){
 
 
 /*
@@ -23027,22 +23762,22 @@ Source.seriesDataToSource=function(data){
 return new Source({
 data:data,
 sourceFormat:isTypedArray(data)?SOURCE_FORMAT_TYPED_ARRAY:SOURCE_FORMAT_ORIGINAL,
-fromDataset:false});
-
+fromDataset:false
+});
 };
 
 enableClassCheck(Source);
 var _default=Source;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/data/helper/completeDimensions.js":
-
-
-
-
-function node_modulesEchartsLibDataHelperCompleteDimensionsJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/data/helper/completeDimensions.js":(
+/*!********************************************************************!*\
+  !*** ./node_modules/echarts/lib/data/helper/completeDimensions.js ***!
+  \********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_data_helper_completeDimensionsJs(module,exports,__webpack_require__){
 
 
 /*
@@ -23170,8 +23905,8 @@ var dimCount=getDimCount(source,sysDims,dimsDef,opt.dimCount);// Apply user defi
 
 for(var i=0;i<dimCount;i++){
 var dimDefItem=dimsDef[i]=extend({},isObject(dimsDef[i])?dimsDef[i]:{
-name:dimsDef[i]});
-
+name:dimsDef[i]
+});
 var userDimName=dimDefItem.name;
 var resultItem=result[i]=new DataDimensionInfo();// Name will be applied later for avoiding duplication.
 
@@ -23265,8 +24000,8 @@ applyDim(defaults(resultItem,sysDimItem),coordDim,coordDimIndex);
 if(resultItem.name==null&&sysDimItemDimsDef){
 var sysDimItemDimsDefItem=sysDimItemDimsDef[coordDimIndex];
 !isObject(sysDimItemDimsDefItem)&&(sysDimItemDimsDefItem={
-name:sysDimItemDimsDefItem});
-
+name:sysDimItemDimsDefItem
+});
 resultItem.name=resultItem.displayName=sysDimItemDimsDefItem.name;
 resultItem.defaultTooltip=sysDimItemDimsDefItem.defaultTooltip;
 }// FIXME refactor, currently only used in case: {otherDims: {tooltip: false}}
@@ -23369,14 +24104,14 @@ return name;
 var _default=completeDimensions;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/data/helper/createDimensions.js":
-
-
-
-
-function node_modulesEchartsLibDataHelperCreateDimensionsJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/data/helper/createDimensions.js":(
+/*!******************************************************************!*\
+  !*** ./node_modules/echarts/lib/data/helper/createDimensions.js ***!
+  \******************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_data_helper_createDimensionsJs(module,exports,__webpack_require__){
 
 
 /*
@@ -23444,20 +24179,20 @@ encodeDef:opt.encodeDefine||source.encodeDefine,
 dimCount:opt.dimensionsCount,
 encodeDefaulter:opt.encodeDefaulter,
 generateCoord:opt.generateCoord,
-generateCoordCount:opt.generateCoordCount});
-
+generateCoordCount:opt.generateCoordCount
+});
 }
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/data/helper/dataProvider.js":
-
-
-
-
-function node_modulesEchartsLibDataHelperDataProviderJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/data/helper/dataProvider.js":(
+/*!**************************************************************!*\
+  !*** ./node_modules/echarts/lib/data/helper/dataProvider.js ***!
+  \**************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_data_helper_dataProviderJs(module,exports,__webpack_require__){
 
 
 /*
@@ -23573,8 +24308,8 @@ return Math.max(0,this._data.length-this._source.startIndex);
 getItem:function getItem(idx){
 return this._data[idx+this._source.startIndex];
 },
-appendData:appendDataSimply},
-
+appendData:appendDataSimply
+},
 'arrayRows_row':{
 pure:true,
 count:function count(){
@@ -23595,14 +24330,14 @@ return item;
 },
 appendData:function appendData(){
 throw new Error('Do not support appendData when set seriesLayoutBy: "row".');
-}},
-
+}
+},
 'objectRows':{
 pure:true,
 count:countSimply,
 getItem:getItemSimply,
-appendData:appendDataSimply},
-
+appendData:appendDataSimply
+},
 'keyedColumns':{
 pure:true,
 count:function count(){
@@ -23630,13 +24365,13 @@ for(var i=0;i<(newCol||[]).length;i++){
 oldCol.push(newCol[i]);
 }
 });
-}},
-
+}
+},
 'original':{
 count:countSimply,
 getItem:getItemSimply,
-appendData:appendDataSimply},
-
+appendData:appendDataSimply
+},
 'typedArray':{
 persistent:false,
 pure:true,
@@ -23662,9 +24397,9 @@ clean:function clean(){
 // PENDING
 this._offset+=this.count();
 this._data=null;
-}}};
-
-
+}
+}
+};
 
 function countSimply(){
 return this._data.length;
@@ -23693,8 +24428,8 @@ original:function original(dataItem,dataIndex,dimIndex,dimName){
 var value=getDataItemValue(dataItem);
 return dimIndex==null||!(value instanceof Array)?value:value[dimIndex];
 },
-typedArray:getRawValueSimply};
-
+typedArray:getRawValueSimply
+};
 
 function getRawValueSimply(dataItem,dataIndex,dimIndex,dimName){
 return dimIndex!=null?dataItem[dimIndex]:dataItem;
@@ -23722,8 +24457,8 @@ return converDataValue(value instanceof Array?value[dimIndex]// If value is a si
 },
 typedArray:function typedArray(dataItem,dimName,dataIndex,dimIndex){
 return dataItem[dimIndex];
-}};
-
+}
+};
 
 function getDimValueSimply(dataItem,dimName,dataIndex,dimIndex){
 return converDataValue(dataItem[dimIndex],this._dimensionInfos[dimName]);
@@ -23838,14 +24573,14 @@ exports.defaultDimValueGetters=defaultDimValueGetters;
 exports.retrieveRawValue=retrieveRawValue;
 exports.retrieveRawAttr=retrieveRawAttr;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/data/helper/dataStackHelper.js":
-
-
-
-
-function node_modulesEchartsLibDataHelperDataStackHelperJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/data/helper/dataStackHelper.js":(
+/*!*****************************************************************!*\
+  !*** ./node_modules/echarts/lib/data/helper/dataStackHelper.js ***!
+  \*****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_data_helper_dataStackHelperJs(module,exports,__webpack_require__){
 
 
 /*
@@ -23924,8 +24659,8 @@ var stackedOverDimension;
 each(dimensionInfoList,function(dimensionInfo,index){
 if(isString(dimensionInfo)){
 dimensionInfoList[index]=dimensionInfo={
-name:dimensionInfo};
-
+name:dimensionInfo
+};
 }
 
 if(mayStack&&!dimensionInfo.isExtraCoord){
@@ -23973,8 +24708,8 @@ coordDim:stackedDimCoordDim,
 coordDimIndex:stackedDimCoordIndex,
 type:stackedDimType,
 isExtraCoord:true,
-isCalculationCoord:true});
-
+isCalculationCoord:true
+});
 stackedDimCoordIndex++;
 dimensionInfoList.push({
 name:stackedOverDimension,
@@ -23984,8 +24719,8 @@ coordDim:stackedOverDimension,
 coordDimIndex:stackedDimCoordIndex,
 type:stackedDimType,
 isExtraCoord:true,
-isCalculationCoord:true});
-
+isCalculationCoord:true
+});
 }
 
 return {
@@ -23993,8 +24728,8 @@ stackedDimension:stackedDimInfo&&stackedDimInfo.name,
 stackedByDimension:stackedByDimInfo&&stackedByDimInfo.name,
 isStackedByIndex:byIndex,
 stackedOverDimension:stackedOverDimension,
-stackResultDimension:stackResultDimension};
-
+stackResultDimension:stackResultDimension
+};
 }
 /**
  * @param {module:echarts/data/List} data
@@ -24030,14 +24765,14 @@ exports.enableDataStack=enableDataStack;
 exports.isDimensionStacked=isDimensionStacked;
 exports.getStackedDimension=getStackedDimension;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/data/helper/dimensionHelper.js":
-
-
-
-
-function node_modulesEchartsLibDataHelperDimensionHelperJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/data/helper/dimensionHelper.js":(
+/*!*****************************************************************!*\
+  !*** ./node_modules/echarts/lib/data/helper/dimensionHelper.js ***!
+  \*****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_data_helper_dimensionHelperJs(module,exports,__webpack_require__){
 
 
 /*
@@ -24098,8 +24833,8 @@ var defaultedTooltip=[];// See the comment of `List.js#userOutput`.
 
 var userOutput=summary.userOutput={
 dimensionNames:data.dimensions.slice(),
-encode:{}};
-
+encode:{}
+};
 each(data.dimensions,function(dimName){
 var dimItem=data.getDimensionInfo(dimName);
 var coordDim=dimItem.coordDim;
@@ -24205,14 +24940,14 @@ exports.OTHER_DIMENSIONS=OTHER_DIMENSIONS;
 exports.summarizeDimensions=summarizeDimensions;
 exports.getDimensionTypeByAxis=getDimensionTypeByAxis;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/data/helper/sourceHelper.js":
-
-
-
-
-function node_modulesEchartsLibDataHelperSourceHelperJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/data/helper/sourceHelper.js":(
+/*!**************************************************************!*\
+  !*** ./node_modules/echarts/lib/data/helper/sourceHelper.js ***!
+  \**************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_data_helper_sourceHelperJs(module,exports,__webpack_require__){
 
 
 /*
@@ -24293,8 +25028,8 @@ Must:1,
 Might:2,
 // Encounter string but number-like.
 Not:3// Other cases
-};
 
+};
 var inner=makeInner();
 /**
  * @see {module:echarts/data/Source}
@@ -24427,16 +25162,16 @@ dimensionsDefine:completeResult.dimensionsDefine,
 startIndex:completeResult.startIndex,
 dimensionsDetectCount:completeResult.dimensionsDetectCount,
 // Note: dataset option does not have `encode`.
-encodeDefine:seriesOption.encode});
-
+encodeDefine:seriesOption.encode
+});
 }// return {startIndex, dimensionsDefine, dimensionsCount}
 
 
 function completeBySourceData(data,sourceFormat,seriesLayoutBy,sourceHeader,dimensionsDefine){
 if(!data){
 return {
-dimensionsDefine:normalizeDimensionsDefine(dimensionsDefine)};
-
+dimensionsDefine:normalizeDimensionsDefine(dimensionsDefine)
+};
 }
 
 var dimensionsDetectCount;
@@ -24490,8 +25225,8 @@ dimensionsDetectCount=isArray(value0)&&value0.length||1;
 return {
 startIndex:startIndex,
 dimensionsDefine:normalizeDimensionsDefine(dimensionsDefine),
-dimensionsDetectCount:dimensionsDetectCount};
-
+dimensionsDetectCount:dimensionsDetectCount
+};
 }// Consider dimensions defined like ['A', 'price', 'B', 'price', 'C', 'price'],
 // which is reasonable. But dimension name is duplicated.
 // Returns undefined or an array contains only object without null/undefiend or string.
@@ -24506,8 +25241,8 @@ return;
 var nameMap=createHashMap();
 return map(dimensionsDefine,function(item,index){
 item=extend({},isObject(item)?item:{
-name:item});
-// User can set null in dimensions.
+name:item
+});// User can set null in dimensions.
 // We dont auto specify name, othewise a given name may
 // cause it be refered unexpectedly.
 
@@ -24530,8 +25265,8 @@ var exist=nameMap.get(item.name);
 
 if(!exist){
 nameMap.set(item.name,{
-count:1});
-
+count:1
+});
 }else {
 item.name+='-'+exist.count++;
 }
@@ -24609,8 +25344,8 @@ var categoryWayValueDimStart;
 coordDimensions=coordDimensions.slice();
 each(coordDimensions,function(coordDimInfo,coordDimIdx){
 !isObject(coordDimInfo)&&(coordDimensions[coordDimIdx]={
-name:coordDimInfo});
-
+name:coordDimInfo
+});
 
 if(coordDimInfo.type==='ordinal'&&baseCategoryDimIndex==null){
 baseCategoryDimIndex=coordDimIdx;
@@ -24621,8 +25356,8 @@ encode[coordDimInfo.name]=[];
 });
 var datasetRecord=datasetMap.get(key)||datasetMap.set(key,{
 categoryWayDim:categoryWayValueDimStart,
-valueWayDim:0});
-// TODO
+valueWayDim:0
+});// TODO
 // Auto detect first time axis and do arrangement.
 
 each(coordDimensions,function(coordDimInfo,coordDimIdx){
@@ -24905,14 +25640,14 @@ exports.makeSeriesEncodeForAxisCoordSys=makeSeriesEncodeForAxisCoordSys;
 exports.makeSeriesEncodeForNameBased=makeSeriesEncodeForNameBased;
 exports.guessOrdinal=guessOrdinal;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/data/helper/sourceType.js":
-
-
-
-
-function node_modulesEchartsLibDataHelperSourceTypeJs(module,exports){
+/***/"./node_modules/echarts/lib/data/helper/sourceType.js":(
+/*!************************************************************!*\
+  !*** ./node_modules/echarts/lib/data/helper/sourceType.js ***!
+  \************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_data_helper_sourceTypeJs(module,exports){
 
 
 /*
@@ -24971,14 +25706,14 @@ exports.SOURCE_FORMAT_TYPED_ARRAY=SOURCE_FORMAT_TYPED_ARRAY;
 exports.SERIES_LAYOUT_BY_COLUMN=SERIES_LAYOUT_BY_COLUMN;
 exports.SERIES_LAYOUT_BY_ROW=SERIES_LAYOUT_BY_ROW;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/echarts.js":
-
-
-
-
-function node_modulesEchartsLibEchartsJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/echarts.js":(
+/*!*********************************************!*\
+  !*** ./node_modules/echarts/lib/echarts.js ***!
+  \*********************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_echartsJs(module,exports,__webpack_require__){
 
 
 /*
@@ -25085,8 +25820,8 @@ var isObject=zrUtil.isObject;
 var parseClassType=ComponentModel.parseClassType;
 var version='4.9.0';
 var dependencies={
-zrender:'4.3.2'};
-
+zrender:'4.3.2'
+};
 var TEST_FRAME_REMAIN_TIME=1;
 var PRIORITY_PROCESSOR_FILTER=1000;
 var PRIORITY_PROCESSOR_SERIES_FILTER=800;
@@ -25105,8 +25840,8 @@ var PRIORITY={
 PROCESSOR:{
 FILTER:PRIORITY_PROCESSOR_FILTER,
 SERIES_FILTER:PRIORITY_PROCESSOR_SERIES_FILTER,
-STATISTIC:PRIORITY_PROCESSOR_STATISTIC},
-
+STATISTIC:PRIORITY_PROCESSOR_STATISTIC
+},
 VISUAL:{
 LAYOUT:PRIORITY_VISUAL_LAYOUT,
 PROGRESSIVE_LAYOUT:PRIORITY_VISUAL_PROGRESSIVE_LAYOUT,
@@ -25114,9 +25849,9 @@ GLOBAL:PRIORITY_VISUAL_GLOBAL,
 CHART:PRIORITY_VISUAL_CHART,
 POST_CHART_LAYOUT:PRIORITY_VISUAL_POST_CHART_LAYOUT,
 COMPONENT:PRIORITY_VISUAL_COMPONENT,
-BRUSH:PRIORITY_VISUAL_BRUSH}};
-
-// Main process have three entries: `setOption`, `dispatchAction` and `resize`,
+BRUSH:PRIORITY_VISUAL_BRUSH
+}
+};// Main process have three entries: `setOption`, `dispatchAction` and `resize`,
 // where they must not be invoked nestedly, except the only case: invoke
 // dispatchAction with updateMethod "none" in main process.
 // This flag is used to carry out this rule.
@@ -25189,8 +25924,8 @@ var zr=this._zr=zrender.init(dom,{
 renderer:opts.renderer||defaultRenderer,
 devicePixelRatio:opts.devicePixelRatio,
 width:opts.width,
-height:opts.height});
-
+height:opts.height
+});
 /**
    * Expect 60 fps.
    * @type {Function}
@@ -25385,8 +26120,8 @@ this._model.setOption(option,optionPreprocessorFuncs);
 
 if(lazyUpdate){
 this[OPTION_UPDATED]={
-silent:silent};
-
+silent:silent
+};
 this[IN_MAIN_PROCESS]=false;
 }else {
 prepare(this);
@@ -25516,8 +26251,8 @@ var excludesComponentViews=[];
 var self=this;
 each(excludeComponents,function(componentType){
 ecModel.eachComponent({
-mainType:componentType},
-function(component){
+mainType:componentType
+},function(component){
 var view=self._componentsMap[component.__viewId];
 
 if(!view.group.ignore){
@@ -25575,8 +26310,8 @@ bottom=mathMax(boundingRect.bottom,bottom);
 canvasList.push({
 dom:canvas,
 left:boundingRect.left,
-top:boundingRect.top});
-
+top:boundingRect.top
+});
 }
 });
 left*=dpr;
@@ -25587,12 +26322,12 @@ var width=right-left;
 var height=bottom-top;
 var targetCanvas=zrUtil.createCanvas();
 var zr=zrender.init(targetCanvas,{
-renderer:isSvg?'svg':'canvas'});
-
+renderer:isSvg?'svg':'canvas'
+});
 zr.resize({
 width:width,
-height:height});
-
+height:height
+});
 
 if(isSvg){
 var content='';
@@ -25617,12 +26352,12 @@ shape:{
 x:0,
 y:0,
 width:width,
-height:height},
-
+height:height
+},
 style:{
-fill:opts.connectedBackgroundColor}}));
-
-
+fill:opts.connectedBackgroundColor
+}
+}));
 }
 
 each(canvasList,function(item){
@@ -25630,9 +26365,9 @@ var img=new graphic.Image({
 style:{
 x:item.left*dpr-left,
 y:item.top*dpr-top,
-image:item.dom}});
-
-
+image:item.dom
+}
+});
 zr.add(img);
 });
 zr.refreshImmediately();
@@ -25770,8 +26505,8 @@ return !!result;
 echartsProto.getVisual=function(finder,visualType){
 var ecModel=this._model;
 finder=modelUtil.parseFinder(ecModel,finder,{
-defaultMainType:'series'});
-
+defaultMainType:'series'
+});
 var seriesModel=finder.seriesModel;
 var data=seriesModel.getData();
 var dataIndexInside=finder.hasOwnProperty('dataIndexInside')?finder.dataIndexInside:finder.hasOwnProperty('dataIndex')?data.indexOfRawIndex(finder.dataIndex):null;
@@ -25901,8 +26636,8 @@ clearColorPalette(ecModel);// Keep pipe to the exist pipeline because it depends
 
 this._scheduler.performVisualTasks(ecModel,payload,{
 setDirty:true,
-dirtyMap:seriesDirtyMap});
-// Currently, not call render of components. Geo render cost a lot.
+dirtyMap:seriesDirtyMap
+});// Currently, not call render of components. Geo render cost a lot.
 // renderComponents(ecIns, ecModel, api, payload, componentDirtyList);
 
 
@@ -25925,8 +26660,8 @@ ChartView.markUpdateMethod(payload,'updateView');
 clearColorPalette(ecModel);// Keep pipe to the exist pipeline because it depends on the render task of the full pipeline.
 
 this._scheduler.performVisualTasks(ecModel,payload,{
-setDirty:true});
-
+setDirty:true
+});
 
 render(this,this._model,this._api,payload);
 performPostUpdateFuncs(ecModel,this._api);
@@ -25966,8 +26701,8 @@ updateMethods.update.call(this,payload);// var ecModel = this._model;
 // this._scheduler.performVisualTasks(ecModel, payload, {setDirty: true});
 // render(this, this._model, this._api, payload);
 // performPostUpdateFuncs(ecModel, this._api);
-}};
-
+}
+};
 
 function prepare(ecIns){
 var ecModel=ecIns._model;
@@ -26000,8 +26735,8 @@ query[mainType+'Index']=payload[mainType+'Index'];
 query[mainType+'Name']=payload[mainType+'Name'];
 var condition={
 mainType:mainType,
-query:query};
-
+query:query
+};
 subType&&(condition.subType=subType);// subType may be '' by parseClassType;
 
 var excludeSeriesId=payload.excludeSeriesId;
@@ -26140,8 +26875,8 @@ return;
 
 if(!isObject(opt)){
 opt={
-silent:!!opt};
-
+silent:!!opt
+};
 }
 
 if(!actions[payload.type]){
@@ -26235,8 +26970,8 @@ if(batched){
 eventObj={
 type:actionInfo.event||payloadType,
 escapeConnect:escapeConnect,
-batch:eventObjBatch};
-
+batch:eventObjBatch
+};
 }else {
 eventObj=eventObjBatch[0];
 }
@@ -26362,8 +27097,8 @@ view.__alive=true;
 view.__model=model;
 view.group.__ecComponentInfo={
 mainType:model.mainType,
-index:model.componentIndex};
-
+index:model.componentIndex
+};
 !isComponent&&scheduler.prepareView(view,model,ecModel,api);
 }
 
@@ -26522,8 +27257,8 @@ this._ecEventProcessor.eventInfo={
 targetEl:el,
 packedEvent:params,
 model:model,
-view:view};
-
+view:view
+};
 this.trigger(eveName,params);
 }
 };// Consider that some component (like tooltip, brush, ...)
@@ -26563,8 +27298,8 @@ return;
 }
 
 this.setOption({
-series:[]},
-true);
+series:[]
+},true);
 };
 /**
  * Dispose instance
@@ -26680,8 +27415,8 @@ return ecInstance._model.getComponent(modelInfo.mainType,modelInfo.index);
 
 el=el.parent;
 }
-}});
-
+}
+});
 }
 /**
  * @class
@@ -26728,8 +27463,8 @@ var suffixes=['Index','Name','Id'];
 var dataKeys={
 name:1,
 dataIndex:1,
-dataType:1};
-
+dataType:1
+};
 zrUtil.each(query,function(val,key){
 var reserved=false;
 
@@ -26762,8 +27497,8 @@ otherQuery[key]=val;
 return {
 cptQuery:cptQuery,
 dataQuery:dataQuery,
-otherQuery:otherQuery};
-
+otherQuery:otherQuery
+};
 },
 filter:function filter(eventType,query,args){
 // They should be assigned before each trigger call.
@@ -26793,8 +27528,8 @@ return query[prop]==null||host[propOnHost||prop]===query[prop];
 afterTrigger:function afterTrigger(){
 // Make sure the eventInfo wont be used in next trigger.
 this.eventInfo=null;
-}};
-
+}
+};
 /**
  * @type {Object} key: actionType.
  * @inner
@@ -27049,8 +27784,8 @@ eventName='';
 }
 
 var actionType=isObject(actionInfo)?actionInfo.type:[actionInfo,actionInfo={
-event:eventName}][
-0];// Event name is all lowercase
+event:eventName
+}][0];// Event name is all lowercase
 
 actionInfo.event=(actionInfo.event||actionType).toLowerCase();
 eventName=actionInfo.event;// Validate action type and event name.
@@ -27060,8 +27795,8 @@ assert(ACTION_REG.test(actionType)&&ACTION_REG.test(eventName));
 if(!actions[actionType]){
 actions[actionType]={
 action:action,
-actionInfo:actionInfo};
-
+actionInfo:actionInfo
+};
 }
 
 eventActionMap[eventName]=actionType;
@@ -27265,8 +28000,8 @@ function getMap(mapName){
 var records=mapDataStorage.retrieveMap(mapName);
 return records&&records[0]&&{
 geoJson:records[0].geoJSON,
-specialAreas:records[0].specialAreas};
-
+specialAreas:records[0].specialAreas
+};
 }
 
 registerVisual(PRIORITY_VISUAL_GLOBAL,seriesColor);
@@ -27277,13 +28012,13 @@ registerLoading('default',loadingDefault);// Default actions
 registerAction({
 type:'highlight',
 event:'highlight',
-update:'highlight'},
-zrUtil.noop);
+update:'highlight'
+},zrUtil.noop);
 registerAction({
 type:'downplay',
 event:'downplay',
-update:'downplay'},
-zrUtil.noop);// Default theme
+update:'downplay'
+},zrUtil.noop);// Default theme
 
 registerTheme('light',lightTheme);
 registerTheme('dark',darkTheme);// For backward compatibility, where the namespace `dataTool` will
@@ -27327,14 +28062,14 @@ exports[key]=___ec_export[key];
 }
 })();
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/export.js":
-
-
-
-
-function node_modulesEchartsLibExportJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/export.js":(
+/*!********************************************!*\
+  !*** ./node_modules/echarts/lib/export.js ***!
+  \********************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_exportJs(module,exports,__webpack_require__){
 
 
 /*
@@ -27448,14 +28183,14 @@ exports.parseGeoJson=parseGeoJson;
 exports.util=ecUtil;
 exports.graphic=graphic;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/helper.js":
-
-
-
-
-function node_modulesEchartsLibHelperJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/helper.js":(
+/*!********************************************!*\
+  !*** ./node_modules/echarts/lib/helper.js ***!
+  \********************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_helperJs(module,exports,__webpack_require__){
 
 
 /*
@@ -27547,8 +28282,8 @@ return createListFromArray(seriesModel.getSource(),seriesModel);
 var dataStack={
 isDimensionStacked:isDimensionStacked,
 enableDataStack:enableDataStack,
-getStackedDimension:getStackedDimension};
-
+getStackedDimension:getStackedDimension
+};
 /**
  * Create a symbol element with given symbol configuration: shape, x, y, width, height, color
  * @param {string} symbolDesc
@@ -27600,14 +28335,14 @@ exports.dataStack=dataStack;
 exports.createScale=createScale;
 exports.mixinAxisModelCommonMethods=mixinAxisModelCommonMethods;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/lang.js":
-
-
-
-
-function node_modulesEchartsLibLangJs(module,exports){
+/***/"./node_modules/echarts/lib/lang.js":(
+/*!******************************************!*\
+  !*** ./node_modules/echarts/lib/lang.js ***!
+  \******************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_langJs(module,exports){
 
 
 /*
@@ -27655,9 +28390,9 @@ var _default={
 legend:{
 selector:{
 all:'全选',
-inverse:'反选'}},
-
-
+inverse:'反选'
+}
+},
 toolbox:{
 brush:{
 title:{
@@ -27666,35 +28401,35 @@ polygon:'圈选',
 lineX:'横向选择',
 lineY:'纵向选择',
 keep:'保持选择',
-clear:'清除选择'}},
-
-
+clear:'清除选择'
+}
+},
 dataView:{
 title:'数据视图',
-lang:['数据视图','关闭','刷新']},
-
+lang:['数据视图','关闭','刷新']
+},
 dataZoom:{
 title:{
 zoom:'区域缩放',
-back:'区域缩放还原'}},
-
-
+back:'区域缩放还原'
+}
+},
 magicType:{
 title:{
 line:'切换为折线图',
 bar:'切换为柱状图',
 stack:'切换为堆叠',
-tiled:'切换为平铺'}},
-
-
+tiled:'切换为平铺'
+}
+},
 restore:{
-title:'还原'},
-
+title:'还原'
+},
 saveAsImage:{
 title:'保存为图片',
-lang:['右键另存为图片']}},
-
-
+lang:['右键另存为图片']
+}
+},
 series:{
 typeNames:{
 pie:'饼图',
@@ -27718,30 +28453,30 @@ funnel:'漏斗图',
 gauge:'仪表盘图',
 pictorialBar:'象形柱图',
 themeRiver:'主题河流图',
-sunburst:'旭日图'}},
-
-
+sunburst:'旭日图'
+}
+},
 aria:{
 general:{
 withTitle:'这是一个关于“{title}”的图表。',
-withoutTitle:'这是一个图表，'},
-
+withoutTitle:'这是一个图表，'
+},
 series:{
 single:{
 prefix:'',
 withName:'图表类型是{seriesType}，表示{seriesName}。',
-withoutName:'图表类型是{seriesType}。'},
-
+withoutName:'图表类型是{seriesType}。'
+},
 multiple:{
 prefix:'它由{seriesCount}个图表系列组成。',
 withName:'第{seriesId}个系列是一个表示{seriesName}的{seriesType}，',
 withoutName:'第{seriesId}个系列是一个{seriesType}，',
 separator:{
 middle:'；',
-end:'。'}}},
-
-
-
+end:'。'
+}
+}
+},
 data:{
 allData:'其数据是——',
 partialData:'其中，前{displayCnt}项是——',
@@ -27749,21 +28484,21 @@ withName:'{name}的数据是{value}',
 withoutName:'{value}',
 separator:{
 middle:'，',
-end:''}}}};
-
-
-
-
+end:''
+}
+}
+}
+};
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/layout/barGrid.js":
-
-
-
-
-function node_modulesEchartsLibLayoutBarGridJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/layout/barGrid.js":(
+/*!****************************************************!*\
+  !*** ./node_modules/echarts/lib/layout/barGrid.js ***!
+  \****************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_layout_barGridJs(module,exports,__webpack_require__){
 
 
 /*
@@ -27856,8 +28591,8 @@ for(var i=0;i<opt.count||0;i++){
 params.push(zrUtil.defaults({
 bandWidth:bandWidth,
 axisKey:axisKey,
-stackId:STACK_PREFIX+i},
-opt));
+stackId:STACK_PREFIX+i
+},opt));
 }
 
 var widthAndOffsets=doCalBarWidthAndOffset(params);
@@ -27995,8 +28730,8 @@ barMinWidth:barMinWidth,
 barGap:barGap,
 barCategoryGap:barCategoryGap,
 axisKey:getAxisKey(baseAxis),
-stackId:getSeriesStackId(seriesModel)});
-
+stackId:getSeriesStackId(seriesModel)
+});
 });
 return doCalBarWidthAndOffset(seriesInfoList);
 }
@@ -28013,8 +28748,8 @@ remainedWidth:bandWidth,
 autoWidthCount:0,
 categoryGap:'20%',
 gap:'30%',
-stacks:{}};
-
+stacks:{}
+};
 var stacks=columnsOnAxis.stacks;
 columnsMap[axisKey]=columnsOnAxis;
 var stackId=seriesInfo.stackId;
@@ -28025,8 +28760,8 @@ columnsOnAxis.autoWidthCount++;
 
 stacks[stackId]=stacks[stackId]||{
 width:0,
-maxWidth:0};
-// Caution: In a single coordinate system, these barGrid attributes
+maxWidth:0
+};// Caution: In a single coordinate system, these barGrid attributes
 // will be shared by series. Consider that they have default values,
 // only the attributes set on the last series will work.
 // Do not change this fact unless there will be a break change.
@@ -28129,8 +28864,8 @@ zrUtil.each(stacks,function(column,stackId){
 result[coordSysName][stackId]=result[coordSysName][stackId]||{
 bandWidth:bandWidth,
 offset:offset,
-width:column.width};
-
+width:column.width
+};
 offset+=column.width*(1+barGapPercent);
 });
 });
@@ -28180,13 +28915,13 @@ lastStackCoords[stackId]=lastStackCoords[stackId]||[];
 data.setLayout({
 bandWidth:columnLayoutInfo.bandWidth,
 offset:columnOffset,
-size:columnWidth});
-
+size:columnWidth
+});
 var valueDim=data.mapDimension(valueAxis.dim);
 var baseDim=data.mapDimension(baseAxis.dim);
 var stacked=isDimensionStacked(data,valueDim
-/*, baseDim*/);
-
+/*, baseDim*/
+);
 var isValueAxisH=valueAxis.isHorizontal();
 var valueAxisStart=getValueAxisStart(baseAxis,valueAxis);
 
@@ -28204,8 +28939,8 @@ lastStackCoords[stackId][baseValue]={
 p:valueAxisStart,
 // Positive stack
 n:valueAxisStart// Negative stack
-};
 
+};
 }// Should also consider #4243
 
 
@@ -28254,8 +28989,8 @@ data.setItemLayout(idx,{
 x:x,
 y:y,
 width:width,
-height:height});
-
+height:height
+});
 }
 },this);
 }// TODO: Do not support stack in large mode yet.
@@ -28286,8 +29021,8 @@ barWidth=LARGE_BAR_MIN_WIDTH;
 }
 
 return {
-progress:progress};
-
+progress:progress
+};
 
 function progress(params,data){
 var count=params.count;
@@ -28319,11 +29054,11 @@ largeBackgroundPoints:largeBackgroundPoints,
 barWidth:barWidth,
 valueAxisStart:getValueAxisStart(baseAxis,valueAxis),
 backgroundStart:valueAxisHorizontal?coordLayout.x:coordLayout.y,
-valueAxisHorizontal:valueAxisHorizontal});
-
+valueAxisHorizontal:valueAxisHorizontal
+});
 }
-}};
-
+}
+};
 
 function isOnCartesian(seriesModel){
 return seriesModel.coordinateSystem&&seriesModel.coordinateSystem.type==='cartesian2d';
@@ -28345,14 +29080,14 @@ exports.retrieveColumnLayout=retrieveColumnLayout;
 exports.layout=layout;
 exports.largeLayout=largeLayout;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/layout/points.js":
-
-
-
-
-function node_modulesEchartsLibLayoutPointsJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/layout/points.js":(
+/*!***************************************************!*\
+  !*** ./node_modules/echarts/lib/layout/points.js ***!
+  \***************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_layout_pointsJs(module,exports,__webpack_require__){
 
 
 /*
@@ -28425,14 +29160,14 @@ var dimLen=dims.length;
 var stackResultDim=data.getCalculationInfo('stackResultDimension');
 
 if(isDimensionStacked(data,dims[0]
-/*, dims[1]*/))
-{
+/*, dims[1]*/
+)){
 dims[0]=stackResultDim;
 }
 
 if(isDimensionStacked(data,dims[1]
-/*, dims[0]*/))
-{
+/*, dims[0]*/
+)){
 dims[1]=stackResultDim;
 }
 
@@ -28465,22 +29200,22 @@ isLargeRender&&data.setLayout('symbolPoints',points);
 }
 
 return dimLen&&{
-progress:progress};
-
-}};
-
+progress:progress
+};
+}
+};
 }
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/loading/default.js":
-
-
-
-
-function node_modulesEchartsLibLoadingDefaultJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/loading/default.js":(
+/*!*****************************************************!*\
+  !*** ./node_modules/echarts/lib/loading/default.js ***!
+  \*****************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_loading_defaultJs(module,exports,__webpack_require__){
 
 
 /*
@@ -28547,16 +29282,16 @@ showSpinner:true,
 color:'#c23531',
 spinnerRadius:10,
 lineWidth:5,
-zlevel:0});
-
+zlevel:0
+});
 var group=new graphic.Group();
 var mask=new graphic.Rect({
 style:{
-fill:opts.maskColor},
-
+fill:opts.maskColor
+},
 zlevel:opts.zlevel,
-z:10000});
-
+z:10000
+});
 group.add(mask);
 var font=opts.fontSize+' sans-serif';
 var labelRect=new graphic.Rect({
@@ -28566,11 +29301,11 @@ text:opts.text,
 font:font,
 textPosition:'right',
 textDistance:10,
-textFill:opts.textColor},
-
+textFill:opts.textColor
+},
 zlevel:opts.zlevel,
-z:10001});
-
+z:10001
+});
 group.add(labelRect);
 
 if(opts.showSpinner){
@@ -28578,22 +29313,22 @@ var arc=new graphic.Arc({
 shape:{
 startAngle:-PI/2,
 endAngle:-PI/2+0.1,
-r:opts.spinnerRadius},
-
+r:opts.spinnerRadius
+},
 style:{
 stroke:opts.color,
 lineCap:'round',
-lineWidth:opts.lineWidth},
-
+lineWidth:opts.lineWidth
+},
 zlevel:opts.zlevel,
-z:10001});
-
+z:10001
+});
 arc.animateShape(true).when(1000,{
-endAngle:PI*3/2}).
-start('circularInOut');
+endAngle:PI*3/2
+}).start('circularInOut');
 arc.animateShape(true).when(1000,{
-startAngle:PI*3/2}).
-delay(300).start('circularInOut');
+startAngle:PI*3/2
+}).delay(300).start('circularInOut');
 group.add(arc);
 }// Inject resize
 
@@ -28608,20 +29343,20 @@ var cx=(api.getWidth()-r*2-(opts.showSpinner&&textWidth?10:0)-textWidth)/2// onl
 var cy=api.getHeight()/2;
 opts.showSpinner&&arc.setShape({
 cx:cx,
-cy:cy});
-
+cy:cy
+});
 labelRect.setShape({
 x:cx-r,
 y:cy-r,
 width:r*2,
-height:r*2});
-
+height:r*2
+});
 mask.setShape({
 x:0,
 y:0,
 width:api.getWidth(),
-height:api.getHeight()});
-
+height:api.getHeight()
+});
 };
 
 group.resize();
@@ -28630,14 +29365,14 @@ return group;
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/model/Component.js":
-
-
-
-
-function node_modulesEchartsLibModelComponentJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/model/Component.js":(
+/*!*****************************************************!*\
+  !*** ./node_modules/echarts/lib/model/Component.js ***!
+  \*****************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_model_ComponentJs(module,exports,__webpack_require__){
 
 
 /*
@@ -28838,10 +29573,10 @@ getReferringComponents:function getReferringComponents(mainType){
 return this.ecModel.queryComponents({
 mainType:mainType,
 index:this.get(mainType+'Index',true),
-id:this.get(mainType+'Id',true)});
-
-}});
-// Reset ComponentModel.extend, add preConstruct.
+id:this.get(mainType+'Id',true)
+});
+}
+});// Reset ComponentModel.extend, add preConstruct.
 // clazzUtil.enableClassExtend(
 //     ComponentModel,
 //     function (option, parentModel, ecModel, extraOpt) {
@@ -28857,8 +29592,8 @@ id:this.get(mainType+'Id',true)});
 // Add capability of registerClass, getClass, hasClass, registerSubTypeDefaulter and so on.
 
 enableClassManagement(ComponentModel,{
-registerWhenExtend:true});
-
+registerWhenExtend:true
+});
 componentUtil.enableSubTypeDefaulter(ComponentModel);// Add capability of ComponentModel.topologicalTravel.
 
 componentUtil.enableTopologicalTravel(ComponentModel,getDependencies);
@@ -28884,14 +29619,14 @@ zrUtil.mixin(ComponentModel,boxLayoutMixin);
 var _default=ComponentModel;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/model/Global.js":
-
-
-
-
-function node_modulesEchartsLibModelGlobalJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/model/Global.js":(
+/*!**************************************************!*\
+  !*** ./node_modules/echarts/lib/model/Global.js ***!
+  \**************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_model_GlobalJs(module,exports,__webpack_require__){
 
 
 /*
@@ -29126,8 +29861,8 @@ componentModel.optionUpdated(newCptOption,false);
 // PENDING Global as parent ?
 var extraOpt=extend({
 dependentModels:dependentModels,
-componentIndex:index},
-resultItem.keyInfo);
+componentIndex:index
+},resultItem.keyInfo);
 componentModel=new ComponentModelClass(newCptOption,this,this,extraOpt);
 extend(componentModel,extraOpt);
 componentModel.init(newCptOption,this,this,extraOpt);// Call optionUpdated after init.
@@ -29297,8 +30032,8 @@ mainType:mainType,
 // subType will be filtered finally.
 index:q[indexAttr],
 id:q[idAttr],
-name:q[nameAttr]}:
-null;
+name:q[nameAttr]
+}:null;
 }
 
 function doFilter(res){
@@ -29485,8 +30220,8 @@ each(componentsMap.get(componentType),function(component){
 (componentType!=='series'||!isNotTargetSeries(component,payload))&&component.restoreData();
 });
 });
-}});
-
+}
+});
 
 function isNotTargetSeries(seriesModel,payload){
 if(payload){
@@ -29537,8 +30272,8 @@ this.option[OPTION_INNER_KEY]=1;
    */
 
 this._componentsMap=createHashMap({
-series:[]});
-
+series:[]
+});
 /**
    * Mapping between filtered series list and raw series list.
    * key: filtered series indices, value: raw series indices.
@@ -29609,14 +30344,14 @@ mixin(GlobalModel,colorPaletteMixin);
 var _default=GlobalModel;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/model/Model.js":
-
-
-
-
-function node_modulesEchartsLibModelModelJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/model/Model.js":(
+/*!*************************************************!*\
+  !*** ./node_modules/echarts/lib/model/Model.js ***!
+  \*************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_model_ModelJs(module,exports,__webpack_require__){
 
 
 /*
@@ -29789,9 +30524,9 @@ clone:function clone(){
 var Ctor=this.constructor;
 return new Ctor(zrUtil.clone(this.option));
 },
-setReadOnly:function setReadOnly(properties){// clazzUtil.setReadOnly(this, properties);
-},
-// If path is null/undefined, return null/undefined.
+setReadOnly:function setReadOnly(properties){
+// clazzUtil.setReadOnly(this, properties);
+},// If path is null/undefined, return null/undefined.
 parsePath:function parsePath(path){
 if(typeof path==='string'){
 path=path.split('.');
@@ -29816,8 +30551,8 @@ return !!this.option.animation;
 return this.parentModel.isAnimationEnabled();
 }
 }
-}};
-
+}
+};
 
 function doGet(obj,pathArr,parentModel){
 for(var i=0;i<pathArr.length;i++){
@@ -29857,14 +30592,14 @@ mixin(Model,itemStyleMixin);
 var _default=Model;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/model/OptionManager.js":
-
-
-
-
-function node_modulesEchartsLibModelOptionManagerJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/model/OptionManager.js":(
+/*!*********************************************************!*\
+  !*** ./node_modules/echarts/lib/model/OptionManager.js ***!
+  \*********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_model_OptionManagerJs(module,exports,__webpack_require__){
 
 
 /*
@@ -30162,8 +30897,8 @@ return clone(index===-1?mediaDefault.option:mediaList[index].option);
 
 this._currentMediaIndices=indices;
 return result;
-}};
-
+}
+};
 
 function parseRawOption(rawOption,optionPreprocessorFuncs,isNew){
 var timelineOptions=[];
@@ -30222,8 +30957,8 @@ return {
 baseOption:baseOption,
 timelineOptions:timelineOptions,
 mediaDefault:mediaDefault,
-mediaList:mediaList};
-
+mediaList:mediaList
+};
 }
 /**
  * @see <http://www.w3.org/TR/css3-mediaqueries/#media1>
@@ -30237,8 +30972,8 @@ var realMap={
 width:ecWidth,
 height:ecHeight,
 aspectratio:ecWidth/ecHeight// lowser case for convenientce.
-};
 
+};
 var applicatable=true;
 zrUtil.each(query,function(value,attr){
 var matched=attr.match(QUERY_REG);
@@ -30320,14 +31055,14 @@ return item.option&&item.exist?merge(item.exist,item.option,true):item.exist||it
 var _default=OptionManager;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/model/Series.js":
-
-
-
-
-function node_modulesEchartsLibModelSeriesJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/model/Series.js":(
+/*!**************************************************!*\
+  !*** ./node_modules/echarts/lib/model/Series.js ***!
+  \**************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_model_SeriesJs(module,exports,__webpack_require__){
 
 
 /*
@@ -30457,11 +31192,11 @@ init:function init(option,parentModel,ecModel,extraOpt){
 this.seriesIndex=this.componentIndex;
 this.dataTask=createTask({
 count:dataTaskCount,
-reset:dataTaskReset});
-
+reset:dataTaskReset
+});
 this.dataTask.context={
-model:this};
-
+model:this
+};
 this.mergeDefaultAndTheme(option,ecModel);
 prepareSource(this);
 var data=this.getInitialData(option,ecModel);
@@ -30694,8 +31429,8 @@ var dimHead=getTooltipMarker({
 color:color,
 type:'subItem',
 renderMode:renderMode,
-markerId:markName});
-
+markerId:markName
+});
 var dimHeadStr=typeof dimHead==='string'?dimHead:dimHead.content;
 var valStr=(vertially?dimHeadStr+encodeHTML(dimInfo.displayName||'-')+': ':'')+// FIXME should not format time for raw data?
 encodeHTML(dimType==='ordinal'?val+'':dimType==='time'?multipleSeries?'':formatTime('yyyy/MM/dd hh:mm:ss',val):addCommas(val));
@@ -30712,8 +31447,8 @@ var content=newLine+result.join(newLine||', ');
 return {
 renderMode:renderMode,
 content:content,
-style:markers};
-
+style:markers
+};
 }
 
 function formatSingleValue(val){
@@ -30721,8 +31456,8 @@ function formatSingleValue(val){
 return {
 renderMode:renderMode,
 content:encodeHTML(addCommas(val)),
-style:markers};
-
+style:markers
+};
 }
 
 var data=this.getData();
@@ -30745,8 +31480,8 @@ var colorEl=getTooltipMarker({
 color:color,
 type:'item',
 renderMode:renderMode,
-markerId:markName});
-
+markerId:markName
+});
 markers[markName]=color;
 ++markerId;
 var name=data.getName(dataIndex);
@@ -30761,8 +31496,8 @@ var colorStr=typeof colorEl==='string'?colorEl:colorEl.content;
 var html=!multipleSeries?seriesName+colorStr+(name?encodeHTML(name)+': '+content:content):colorStr+seriesName+content;
 return {
 html:html,
-markers:markers};
-
+markers:markers
+};
 },
 
 /**
@@ -30857,8 +31592,8 @@ preventIncremental:null,
    * @readOnly
    * @type {Object}
    */
-pipelineContext:null});
-
+pipelineContext:null
+});
 zrUtil.mixin(SeriesModel,dataFormatMixin);
 zrUtil.mixin(SeriesModel,colorPaletteMixin);
 /**
@@ -30945,14 +31680,14 @@ return task;
 var _default=SeriesModel;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/model/globalDefault.js":
-
-
-
-
-function node_modulesEchartsLibModelGlobalDefaultJs(module,exports){
+/***/"./node_modules/echarts/lib/model/globalDefault.js":(
+/*!*********************************************************!*\
+  !*** ./node_modules/echarts/lib/model/globalDefault.js ***!
+  \*********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_model_globalDefaultJs(module,exports){
 
 
 /*
@@ -31018,8 +31753,8 @@ fontFamily:platform.match(/^Win/)?'Microsoft YaHei':'sans-serif',
 // fontFamily: 'Arial, Verdana, sans-serif',
 fontSize:12,
 fontStyle:'normal',
-fontWeight:'normal'},
-
+fontWeight:'normal'
+},
 // http://blogs.adobe.com/webplatform/2014/02/24/using-blend-modes-in-html-canvas/
 // https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/globalCompositeOperation
 // Default is source-over
@@ -31040,18 +31775,18 @@ progressive:400,
 // see example <echarts/test/heatmap-large.html>.
 hoverLayerThreshold:3000,
 // See: module:echarts/scale/Time
-useUTC:false};
-
+useUTC:false
+};
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/model/mixin/areaStyle.js":
-
-
-
-
-function node_modulesEchartsLibModelMixinAreaStyleJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/model/mixin/areaStyle.js":(
+/*!***********************************************************!*\
+  !*** ./node_modules/echarts/lib/model/mixin/areaStyle.js ***!
+  \***********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_model_mixin_areaStyleJs(module,exports,__webpack_require__){
 
 
 /*
@@ -31097,18 +31832,18 @@ var _getAreaStyle=makeStyleMapper([['fill','color'],['shadowBlur'],['shadowOffse
 var _default={
 getAreaStyle:function getAreaStyle(excludes,includes){
 return _getAreaStyle(this,excludes,includes);
-}};
-
+}
+};
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/model/mixin/boxLayout.js":
-
-
-
-
-function node_modulesEchartsLibModelMixinBoxLayoutJs(module,exports){
+/***/"./node_modules/echarts/lib/model/mixin/boxLayout.js":(
+/*!***********************************************************!*\
+  !*** ./node_modules/echarts/lib/model/mixin/boxLayout.js ***!
+  \***********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_model_mixin_boxLayoutJs(module,exports){
 
 
 /*
@@ -31156,20 +31891,20 @@ top:this.get('top'),
 right:this.get('right'),
 bottom:this.get('bottom'),
 width:this.get('width'),
-height:this.get('height')};
-
-}};
-
+height:this.get('height')
+};
+}
+};
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/model/mixin/colorPalette.js":
-
-
-
-
-function node_modulesEchartsLibModelMixinColorPaletteJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/model/mixin/colorPalette.js":(
+/*!**************************************************************!*\
+  !*** ./node_modules/echarts/lib/model/mixin/colorPalette.js ***!
+  \**************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_model_mixin_colorPaletteJs(module,exports,__webpack_require__){
 
 
 /*
@@ -31269,18 +32004,18 @@ colorNameMap[name]=color;
 
 scopeFields.colorIdx=(colorIdx+1)%colorPalette.length;
 return color;
-}};
-
+}
+};
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/model/mixin/dataFormat.js":
-
-
-
-
-function node_modulesEchartsLibModelMixinDataFormatJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/model/mixin/dataFormat.js":(
+/*!************************************************************!*\
+  !*** ./node_modules/echarts/lib/model/mixin/dataFormat.js ***!
+  \************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_model_mixin_dataFormatJs(module,exports,__webpack_require__){
 
 
 /*
@@ -31375,11 +32110,11 @@ dimensionNames:userOutput?userOutput.dimensionNames:null,
 encode:userOutput?userOutput.encode:null,
 marker:getTooltipMarker({
 color:color,
-renderMode:renderMode}),
-
+renderMode:renderMode
+}),
 // Param name list for mapping `a`, `b`, `c`, `d`, `e`
-$vars:['seriesName','name','value']};
-
+$vars:['seriesName','name','value']
+};
 },
 
 /**
@@ -31441,19 +32176,19 @@ return retrieveRawValue(this.getData(dataType),idx);
    * @param {number} [dataType]
    * @return {string} tooltip string
    */
-formatTooltip:function formatTooltip(){// Empty function
+formatTooltip:function formatTooltip(){
+// Empty function
 }};
-
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/model/mixin/itemStyle.js":
-
-
-
-
-function node_modulesEchartsLibModelMixinItemStyleJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/model/mixin/itemStyle.js":(
+/*!***********************************************************!*\
+  !*** ./node_modules/echarts/lib/model/mixin/itemStyle.js ***!
+  \***********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_model_mixin_itemStyleJs(module,exports,__webpack_require__){
 
 
 /*
@@ -31506,18 +32241,18 @@ return style;
 getBorderLineDash:function getBorderLineDash(){
 var lineType=this.get('borderType');
 return lineType==='solid'||lineType==null?null:lineType==='dashed'?[5,5]:[1,1];
-}};
-
+}
+};
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/model/mixin/lineStyle.js":
-
-
-
-
-function node_modulesEchartsLibModelMixinLineStyleJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/model/mixin/lineStyle.js":(
+/*!***********************************************************!*\
+  !*** ./node_modules/echarts/lib/model/mixin/lineStyle.js ***!
+  \***********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_model_mixin_lineStyleJs(module,exports,__webpack_require__){
 
 
 /*
@@ -31582,18 +32317,18 @@ return lineType==='solid'||lineType==null?// Use `false` but not `null` for the 
 // `lineDash` gotten form the latter one is not able to erase that from the former
 // one if using `null` here according to the emhpsis strategy in `util/graphic.js`.
 false:lineType==='dashed'?[dashSize,dashSize]:[dotSize,dotSize];
-}};
-
+}
+};
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/model/mixin/makeStyleMapper.js":
-
-
-
-
-function node_modulesEchartsLibModelMixinMakeStyleMapperJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/model/mixin/makeStyleMapper.js":(
+/*!*****************************************************************!*\
+  !*** ./node_modules/echarts/lib/model/mixin/makeStyleMapper.js ***!
+  \*****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_model_mixin_makeStyleMapperJs(module,exports,__webpack_require__){
 
 
 /*
@@ -31668,14 +32403,14 @@ return style;
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/model/mixin/textStyle.js":
-
-
-
-
-function node_modulesEchartsLibModelMixinTextStyleJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/model/mixin/textStyle.js":(
+/*!***********************************************************!*\
+  !*** ./node_modules/echarts/lib/model/mixin/textStyle.js ***!
+  \***********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_model_mixin_textStyleJs(module,exports,__webpack_require__){
 
 
 /*
@@ -31740,23 +32475,23 @@ return graphicUtil.getFont({
 fontStyle:this.getShallow('fontStyle'),
 fontWeight:this.getShallow('fontWeight'),
 fontSize:this.getShallow('fontSize'),
-fontFamily:this.getShallow('fontFamily')},
-this.ecModel);
+fontFamily:this.getShallow('fontFamily')
+},this.ecModel);
 },
 getTextRect:function getTextRect(text){
 return textContain.getBoundingRect(text,this.getFont(),this.getShallow('align'),this.getShallow('verticalAlign')||this.getShallow('baseline'),this.getShallow('padding'),this.getShallow('lineHeight'),this.getShallow('rich'),this.getShallow('truncateText'));
-}};
-
+}
+};
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/model/referHelper.js":
-
-
-
-
-function node_modulesEchartsLibModelReferHelperJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/model/referHelper.js":(
+/*!*******************************************************!*\
+  !*** ./node_modules/echarts/lib/model/referHelper.js ***!
+  \*******************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_model_referHelperJs(module,exports,__webpack_require__){
 
 
 /*
@@ -31940,8 +32675,8 @@ categoryAxisMap.set(axisDim,axisModel);
 result.firstCategoryDimIndex=index;
 }
 });
-}};
-
+}
+};
 
 function isCategory(axisModel){
 return axisModel.get('type')==='category';
@@ -31949,14 +32684,14 @@ return axisModel.get('type')==='category';
 
 exports.getCoordSysInfoBySeries=getCoordSysInfoBySeries;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/preprocessor/backwardCompat.js":
-
-
-
-
-function node_modulesEchartsLibPreprocessorBackwardCompatJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/preprocessor/backwardCompat.js":(
+/*!*****************************************************************!*\
+  !*** ./node_modules/echarts/lib/preprocessor/backwardCompat.js ***!
+  \*****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_preprocessor_backwardCompatJs(module,exports,__webpack_require__){
 
 
 /*
@@ -32103,14 +32838,14 @@ compatLayoutProperties(option);
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/preprocessor/helper/compatStyle.js":
-
-
-
-
-function node_modulesEchartsLibPreprocessorHelperCompatStyleJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/preprocessor/helper/compatStyle.js":(
+/*!*********************************************************************!*\
+  !*** ./node_modules/echarts/lib/preprocessor/helper/compatStyle.js ***!
+  \*********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_preprocessor_helper_compatStyleJs(module,exports,__webpack_require__){
 
 
 /*
@@ -32432,14 +33167,14 @@ compatTextStyle(toObj(option.tooltip).axisPointer,'label');
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/processor/dataFilter.js":
-
-
-
-
-function node_modulesEchartsLibProcessorDataFilterJs(module,exports){
+/***/"./node_modules/echarts/lib/processor/dataFilter.js":(
+/*!**********************************************************!*\
+  !*** ./node_modules/echarts/lib/processor/dataFilter.js ***!
+  \**********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_processor_dataFilterJs(module,exports){
 
 
 /*
@@ -32484,8 +33219,8 @@ return {
 seriesType:seriesType,
 reset:function reset(seriesModel,ecModel){
 var legendModels=ecModel.findComponents({
-mainType:'legend'});
-
+mainType:'legend'
+});
 
 if(!legendModels||!legendModels.length){
 return;
@@ -32503,20 +33238,20 @@ return false;
 
 return true;
 });
-}};
-
+}
+};
 }
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/processor/dataSample.js":
-
-
-
-
-function node_modulesEchartsLibProcessorDataSampleJs(module,exports){
+/***/"./node_modules/echarts/lib/processor/dataSample.js":(
+/*!**********************************************************!*\
+  !*** ./node_modules/echarts/lib/processor/dataSample.js ***!
+  \**********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_processor_dataSampleJs(module,exports){
 
 
 /*
@@ -32605,8 +33340,8 @@ return isFinite(min)?min:NaN;
 // Median
 nearest:function nearest(frame){
 return frame[0];
-}};
-
+}
+};
 
 var indexSampler=function indexSampler(frame,value){
 return Math.round(frame.length/2);
@@ -32644,20 +33379,20 @@ seriesModel.setData(data.downSample(data.mapDimension(valueAxis.dim),1/rate,samp
 }
 }
 }
-}};
-
+}
+};
 }
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/processor/dataStack.js":
-
-
-
-
-function node_modulesEchartsLibProcessorDataStackJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/processor/dataStack.js":(
+/*!*********************************************************!*\
+  !*** ./node_modules/echarts/lib/processor/dataStack.js ***!
+  \*********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_processor_dataStackJs(module,exports,__webpack_require__){
 
 
 /*
@@ -32723,8 +33458,8 @@ stackedDimension:data.getCalculationInfo('stackedDimension'),
 stackedByDimension:data.getCalculationInfo('stackedByDimension'),
 isStackedByIndex:data.getCalculationInfo('isStackedByIndex'),
 data:data,
-seriesModel:seriesModel};
-// If stacked on axis that do not support data stack.
+seriesModel:seriesModel
+};// If stacked on axis that do not support data stack.
 
 if(!stackInfo.stackedDimension||!(stackInfo.isStackedByIndex||stackInfo.stackedByDimension)){
 return;
@@ -32798,14 +33533,14 @@ targetStackInfo.data=newData;
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/scale/Interval.js":
-
-
-
-
-function node_modulesEchartsLibScaleIntervalJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/scale/Interval.js":(
+/*!****************************************************!*\
+  !*** ./node_modules/echarts/lib/scale/Interval.js ***!
+  \****************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_scale_IntervalJs(module,exports,__webpack_require__){
 
 
 /*
@@ -33103,8 +33838,8 @@ extent[0]=roundNumber(Math.floor(extent[0]/interval)*interval);
 if(!opt.fixMax){
 extent[1]=roundNumber(Math.ceil(extent[1]/interval)*interval);
 }
-}});
-
+}
+});
 /**
  * @return {module:echarts/scale/Time}
  */
@@ -33116,14 +33851,14 @@ return new IntervalScale();
 var _default=IntervalScale;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/scale/Log.js":
-
-
-
-
-function node_modulesEchartsLibScaleLogJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/scale/Log.js":(
+/*!***********************************************!*\
+  !*** ./node_modules/echarts/lib/scale/Log.js ***!
+  \***********************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_scale_LogJs(module,exports,__webpack_require__){
 
 
 /*
@@ -33318,8 +34053,8 @@ intervalScaleProto.niceExtent.call(this,opt);
 var originalScale=this._originalScale;
 originalScale.__fixMin=opt.fixMin;
 originalScale.__fixMax=opt.fixMax;
-}});
-
+}
+});
 zrUtil.each(['contain','normalize'],function(methodName){
 LogScale.prototype[methodName]=function(val){
 val=mathLog(val)/mathLog(this.base);
@@ -33338,14 +34073,14 @@ return roundingErrorFix(val,getPrecisionSafe(originalVal));
 var _default=LogScale;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/scale/Ordinal.js":
-
-
-
-
-function node_modulesEchartsLibScaleOrdinalJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/scale/Ordinal.js":(
+/*!***************************************************!*\
+  !*** ./node_modules/echarts/lib/scale/Ordinal.js ***!
+  \***************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_scale_OrdinalJs(module,exports,__webpack_require__){
 
 
 /*
@@ -33411,8 +34146,8 @@ init:function init(ordinalMeta,extent){
 // import approach to get OrdinalMeta class.
 if(!ordinalMeta||zrUtil.isArray(ordinalMeta)){
 ordinalMeta=new OrdinalMeta({
-categories:ordinalMeta});
-
+categories:ordinalMeta
+});
 }
 
 this._ordinalMeta=ordinalMeta;
@@ -33484,8 +34219,8 @@ getOrdinalMeta:function getOrdinalMeta(){
 return this._ordinalMeta;
 },
 niceTicks:zrUtil.noop,
-niceExtent:zrUtil.noop});
-
+niceExtent:zrUtil.noop
+});
 /**
  * @return {module:echarts/scale/Time}
  */
@@ -33497,14 +34232,14 @@ return new OrdinalScale();
 var _default=OrdinalScale;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/scale/Scale.js":
-
-
-
-
-function node_modulesEchartsLibScaleScaleJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/scale/Scale.js":(
+/*!*************************************************!*\
+  !*** ./node_modules/echarts/lib/scale/Scale.js ***!
+  \*************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_scale_ScaleJs(module,exports,__webpack_require__){
 
 
 /*
@@ -33697,19 +34432,19 @@ this._isBlank=isBlank;
 Scale.prototype.getLabel=null;
 clazzUtil.enableClassExtend(Scale);
 clazzUtil.enableClassManagement(Scale,{
-registerWhenExtend:true});
-
+registerWhenExtend:true
+});
 var _default=Scale;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/scale/Time.js":
-
-
-
-
-function node_modulesEchartsLibScaleTimeJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/scale/Time.js":(
+/*!************************************************!*\
+  !*** ./node_modules/echarts/lib/scale/Time.js ***!
+  \************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_scale_TimeJs(module,exports,__webpack_require__){
 
 
 /*
@@ -33890,8 +34625,8 @@ this._niceExtent=niceExtent;
 parse:function parse(val){
 // val might be float.
 return +numberUtil.parseDate(val);
-}});
-
+}
+});
 zrUtil.each(['contain','normalize'],function(methodName){
 TimeScale.prototype[methodName]=function(val){
 return intervalScaleProto[methodName].call(this,this.parse(val));
@@ -33948,21 +34683,21 @@ var scaleLevels=[// Format              interval
 
 TimeScale.create=function(model){
 return new TimeScale({
-useUTC:model.ecModel.get('useUTC')});
-
+useUTC:model.ecModel.get('useUTC')
+});
 };
 
 var _default=TimeScale;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/scale/helper.js":
-
-
-
-
-function node_modulesEchartsLibScaleHelperJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/scale/helper.js":(
+/*!**************************************************!*\
+  !*** ./node_modules/echarts/lib/scale/helper.js ***!
+  \**************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_scale_helperJs(module,exports,__webpack_require__){
 
 
 /*
@@ -34069,14 +34804,14 @@ exports.intervalScaleNiceTicks=intervalScaleNiceTicks;
 exports.getIntervalPrecision=getIntervalPrecision;
 exports.fixExtent=fixExtent;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/stream/Scheduler.js":
-
-
-
-
-function node_modulesEchartsLibStreamSchedulerJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/stream/Scheduler.js":(
+/*!******************************************************!*\
+  !*** ./node_modules/echarts/lib/stream/Scheduler.js ***!
+  \******************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_stream_SchedulerJs(module,exports,__webpack_require__){
 
 
 /*
@@ -34228,8 +34963,8 @@ var modBy=modDataCount!=null?Math.ceil(modDataCount/step):null;
 return {
 step:step,
 modBy:modBy,
-modDataCount:modDataCount};
-
+modDataCount:modDataCount
+};
 };
 
 proto.getPipeline=function(pipelineId){
@@ -34262,8 +34997,8 @@ var modDataCount=seriesModel.get('progressiveChunkMode')==='mod'?dataLen:null;
 seriesModel.pipelineContext=pipeline.context={
 progressiveRender:progressiveRender,
 modDataCount:modDataCount,
-large:large};
-
+large:large
+};
 };
 
 proto.restorePipelines=function(ecModel){
@@ -34280,8 +35015,8 @@ threshold:seriesModel.getProgressiveThreshold(),
 progressiveEnabled:progressive&&!(seriesModel.preventIncremental&&seriesModel.preventIncremental()),
 blockIndex:-1,
 step:Math.round(progressive||700),
-count:0});
-
+count:0
+});
 pipe(scheduler,seriesModel,seriesModel.dataTask);
 });
 };
@@ -34310,8 +35045,8 @@ pipe(this,model,renderTask);
 proto.performDataProcessorTasks=function(ecModel,payload){
 // If we do not use `block` here, it should be considered when to update modes.
 performStageTasks(this,this._dataProcessorHandlers,ecModel,payload,{
-block:true});
-
+block:true
+});
 };// opt
 // opt.visualType: 'visual' or 'layout'
 // opt.setDirty
@@ -34434,8 +35169,8 @@ var pipelineId=seriesModel.uid;// Init tasks for each seriesModel only once.
 var task=seriesTaskMap.get(pipelineId)||seriesTaskMap.set(pipelineId,createTask({
 plan:seriesTaskPlan,
 reset:seriesTaskReset,
-count:seriesTaskCount}));
-
+count:seriesTaskCount
+}));
 task.context={
 model:seriesModel,
 ecModel:ecModel,
@@ -34443,8 +35178,8 @@ api:api,
 useClearVisual:stageHandler.isVisual&&!stageHandler.isLayout,
 plan:stageHandler.plan,
 reset:stageHandler.reset,
-scheduler:scheduler};
-
+scheduler:scheduler
+};
 pipe(scheduler,seriesModel,task);
 }// Clear unused series tasks.
 
@@ -34461,14 +35196,14 @@ seriesTaskMap.removeKey(pipelineId);
 function createOverallStageTask(scheduler,stageHandler,stageHandlerRecord,ecModel,api){
 var overallTask=stageHandlerRecord.overallTask=stageHandlerRecord.overallTask// For overall task, the function only be called on reset stage.
 ||createTask({
-reset:overallTaskReset});
-
+reset:overallTaskReset
+});
 overallTask.context={
 ecModel:ecModel,
 api:api,
 overallReset:stageHandler.overallReset,
-scheduler:scheduler};
-// Reuse orignal stubs.
+scheduler:scheduler
+};// Reuse orignal stubs.
 
 var agentStubMap=overallTask.agentStubMap=overallTask.agentStubMap||createHashMap();
 var seriesType=stageHandler.seriesType;
@@ -34499,8 +35234,8 @@ var stub=agentStubMap.get(pipelineId);
 if(!stub){
 stub=agentStubMap.set(pipelineId,createTask({
 reset:stubReset,
-onDirty:stubOnDirty}));
-// When the result of `getTargetSeries` changed, the overallTask
+onDirty:stubOnDirty
+}));// When the result of `getTargetSeries` changed, the overallTask
 // should be set as dirty and re-performed.
 
 overallTask.dirty();
@@ -34509,8 +35244,8 @@ overallTask.dirty();
 stub.context={
 model:seriesModel,
 overallProgress:overallProgress,
-modifyOutputEnd:modifyOutputEnd};
-
+modifyOutputEnd:modifyOutputEnd
+};
 stub.agent=overallTask;
 stub.__block=overallProgress;
 pipe(scheduler,seriesModel,stub);
@@ -34598,8 +35333,8 @@ Scheduler.wrapStageHandler=function(stageHandler,visualType){
 if(isFunction(stageHandler)){
 stageHandler={
 overallReset:stageHandler,
-seriesType:detectSeriseType(stageHandler)};
-
+seriesType:detectSeriseType(stageHandler)
+};
 }
 
 stageHandler.uid=getUID('stageHandler');
@@ -34655,14 +35390,14 @@ target[name]=noop;
 var _default=Scheduler;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/stream/task.js":
-
-
-
-
-function node_modulesEchartsLibStreamTaskJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/stream/task.js":(
+/*!*************************************************!*\
+  !*** ./node_modules/echarts/lib/stream/task.js ***!
+  \*************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_stream_taskJs(module,exports,__webpack_require__){
 
 
 /*
@@ -34853,8 +35588,8 @@ modBy=sStep;
 modDataCount=sCount;
 winCount=Math.ceil(modDataCount/modBy);
 it.next=modBy>1&&modDataCount>0?modNext:sequentialNext;
-}};
-
+}
+};
 return it;
 
 function sequentialNext(){
@@ -34884,8 +35619,8 @@ taskIns._callingProgress({
 start:start,
 end:end,
 count:end-start,
-next:iterator.next},
-taskIns.context);
+next:iterator.next
+},taskIns.context);
 }
 
 function reset(taskIns,skip){
@@ -35010,14 +35745,14 @@ this._outputDueEnd=this._settedOutputEnd=end;
 
 exports.createTask=createTask;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/theme/dark.js":
-
-
-
-
-function node_modulesEchartsLibThemeDarkJs(module,exports){
+/***/"./node_modules/echarts/lib/theme/dark.js":(
+/*!************************************************!*\
+  !*** ./node_modules/echarts/lib/theme/dark.js ***!
+  \************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_theme_darkJs(module,exports){
 
 
 /*
@@ -35063,31 +35798,31 @@ var axisCommon=function axisCommon(){
 return {
 axisLine:{
 lineStyle:{
-color:contrastColor}},
-
-
+color:contrastColor
+}
+},
 axisTick:{
 lineStyle:{
-color:contrastColor}},
-
-
+color:contrastColor
+}
+},
 axisLabel:{
 textStyle:{
-color:contrastColor}},
-
-
+color:contrastColor
+}
+},
 splitLine:{
 lineStyle:{
 type:'dashed',
-color:'#aaa'}},
-
-
+color:'#aaa'
+}
+},
 splitArea:{
 areaStyle:{
-color:contrastColor}}};
-
-
-
+color:contrastColor
+}
+}
+};
 };
 
 var colorPalette=['#dd6b66','#759aa0','#e69d87','#8dc1a9','#ea7e53','#eedd78','#73a373','#73b9bc','#7289ab','#91ca8c','#f49f42'];
@@ -35097,109 +35832,109 @@ backgroundColor:'#333',
 tooltip:{
 axisPointer:{
 lineStyle:{
-color:contrastColor},
-
+color:contrastColor
+},
 crossStyle:{
-color:contrastColor},
-
+color:contrastColor
+},
 label:{
-color:'#000'}}},
-
-
-
+color:'#000'
+}
+}
+},
 legend:{
 textStyle:{
-color:contrastColor}},
-
-
+color:contrastColor
+}
+},
 textStyle:{
-color:contrastColor},
-
+color:contrastColor
+},
 title:{
 textStyle:{
-color:contrastColor}},
-
-
+color:contrastColor
+}
+},
 toolbox:{
 iconStyle:{
 normal:{
-borderColor:contrastColor}}},
-
-
-
+borderColor:contrastColor
+}
+}
+},
 dataZoom:{
 textStyle:{
-color:contrastColor}},
-
-
+color:contrastColor
+}
+},
 visualMap:{
 textStyle:{
-color:contrastColor}},
-
-
+color:contrastColor
+}
+},
 timeline:{
 lineStyle:{
-color:contrastColor},
-
+color:contrastColor
+},
 itemStyle:{
 normal:{
-color:colorPalette[1]}},
-
-
+color:colorPalette[1]
+}
+},
 label:{
 normal:{
 textStyle:{
-color:contrastColor}}},
-
-
-
+color:contrastColor
+}
+}
+},
 controlStyle:{
 normal:{
 color:contrastColor,
-borderColor:contrastColor}}},
-
-
-
+borderColor:contrastColor
+}
+}
+},
 timeAxis:axisCommon(),
 logAxis:axisCommon(),
 valueAxis:axisCommon(),
 categoryAxis:axisCommon(),
 line:{
-symbol:'circle'},
-
+symbol:'circle'
+},
 graph:{
-color:colorPalette},
-
+color:colorPalette
+},
 gauge:{
 title:{
 textStyle:{
-color:contrastColor}}},
-
-
-
+color:contrastColor
+}
+}
+},
 candlestick:{
 itemStyle:{
 normal:{
 color:'#FD1050',
 color0:'#0CF49B',
 borderColor:'#FD1050',
-borderColor0:'#0CF49B'}}}};
-
-
-
-
+borderColor0:'#0CF49B'
+}
+}
+}
+};
 theme.categoryAxis.splitLine.show=false;
 var _default=theme;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/theme/light.js":
-
-
-
-
-function node_modulesEchartsLibThemeLightJs(module,exports){
+/***/"./node_modules/echarts/lib/theme/light.js":(
+/*!*************************************************!*\
+  !*** ./node_modules/echarts/lib/theme/light.js ***!
+  \*************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_theme_lightJs(module,exports){
 
 
 /*
@@ -35242,18 +35977,18 @@ function node_modulesEchartsLibThemeLightJs(module,exports){
 var colorAll=['#37A2DA','#32C5E9','#67E0E3','#9FE6B8','#FFDB5C','#ff9f7f','#fb7293','#E062AE','#E690D1','#e7bcf3','#9d96f5','#8378EA','#96BFFF'];
 var _default={
 color:colorAll,
-colorLayer:[['#37A2DA','#ffd85c','#fd7b5f'],['#37A2DA','#67E0E3','#FFDB5C','#ff9f7f','#E062AE','#9d96f5'],['#37A2DA','#32C5E9','#9FE6B8','#FFDB5C','#ff9f7f','#fb7293','#e7bcf3','#8378EA','#96BFFF'],colorAll]};
-
+colorLayer:[['#37A2DA','#ffd85c','#fd7b5f'],['#37A2DA','#67E0E3','#FFDB5C','#ff9f7f','#E062AE','#9d96f5'],['#37A2DA','#32C5E9','#9FE6B8','#FFDB5C','#ff9f7f','#fb7293','#e7bcf3','#8378EA','#96BFFF'],colorAll]
+};
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/util/clazz.js":
-
-
-
-
-function node_modulesEchartsLibUtilClazzJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/util/clazz.js":(
+/*!************************************************!*\
+  !*** ./node_modules/echarts/lib/util/clazz.js ***!
+  \************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_util_clazzJs(module,exports,__webpack_require__){
 
 
 /*
@@ -35309,8 +36044,8 @@ var IS_CONTAINER='___EC__COMPONENT__CONTAINER___';
 function parseClassType(componentType){
 var ret={
 main:'',
-sub:''};
-
+sub:''
+};
 
 if(componentType){
 componentType=componentType.split(TYPE_DELIMITER);
@@ -35515,7 +36250,21 @@ return entity;
  */
 
 
-function setReadOnly(obj,properties){// FIXME It seems broken in IE8 simulation of IE11
+function setReadOnly(obj,properties){
+
+
+
+
+
+
+
+
+
+
+
+
+
+// FIXME It seems broken in IE8 simulation of IE11
 // if (!zrUtil.isArray(properties)) {
 //     properties = properties != null ? [properties] : [];
 // }
@@ -35529,23 +36278,9 @@ function setReadOnly(obj,properties){// FIXME It seems broken in IE8 simulation 
 //         && Object.freeze
 //         && Object.freeze(obj[prop]);
 // });
-}
-
-exports.parseClassType=parseClassType;
-exports.enableClassExtend=enableClassExtend;
-exports.enableClassCheck=enableClassCheck;
-exports.enableClassManagement=enableClassManagement;
-exports.setReadOnly=setReadOnly;
-
-/***/},
-
-/***/"./node_modules/echarts/lib/util/component.js":
-
-
-
-
-function node_modulesEchartsLibUtilComponentJs(module,exports,__webpack_require__){
-
+}exports.parseClassType=parseClassType;exports.enableClassExtend=enableClassExtend;exports.enableClassCheck=enableClassCheck;exports.enableClassManagement=enableClassManagement;exports.setReadOnly=setReadOnly;/***/}),/***/"./node_modules/echarts/lib/util/component.js":(/*!****************************************************!*\
+  !*** ./node_modules/echarts/lib/util/component.js ***!
+  \****************************************************//*! no static exports found *//***/function _node_modules_echarts_lib_util_componentJs(module,exports,__webpack_require__){
 
 /*
 * Licensed to the Apache Software Foundation (ASF) under one
@@ -35738,16 +36473,16 @@ thatItem.successor.push(name);
 });
 return {
 graph:graph,
-noEntryList:noEntryList};
-
+noEntryList:noEntryList
+};
 }
 
 function createDependencyGraphItem(graph,name){
 if(!graph[name]){
 graph[name]={
 predecessor:[],
-successor:[]};
-
+successor:[]
+};
 }
 
 return graph[name];
@@ -35766,14 +36501,14 @@ exports.getUID=getUID;
 exports.enableSubTypeDefaulter=enableSubTypeDefaulter;
 exports.enableTopologicalTravel=enableTopologicalTravel;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/util/format.js":
-
-
-
-
-function node_modulesEchartsLibUtilFormatJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/util/format.js":(
+/*!*************************************************!*\
+  !*** ./node_modules/echarts/lib/util/format.js ***!
+  \*************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_util_formatJs(module,exports,__webpack_require__){
 
 
 /*
@@ -35860,8 +36595,8 @@ var replaceMap={
 '<':'&lt;',
 '>':'&gt;',
 '"':'&quot;',
-'\'':'&#39;'};
-
+'\'':'&#39;'
+};
 
 function encodeHTML(source){
 return source==null?'':(source+'').replace(replaceReg,function(str,c){
@@ -35940,8 +36675,8 @@ return tpl;
 function getTooltipMarker(opt,extraCssText){
 opt=zrUtil.isString(opt)?{
 color:opt,
-extraCssText:extraCssText}:
-opt||{};
+extraCssText:extraCssText
+}:opt||{};
 var color=opt.color;
 var type=opt.type;
 var extraCssText=opt.extraCssText;
@@ -35960,9 +36695,9 @@ return {
 renderMode:renderMode,
 content:'{marker'+markerId+'|}  ',
 style:{
-color:color}};
-
-
+color:color
+}
+};
 }
 }
 
@@ -36069,14 +36804,14 @@ exports.getTextBoundingRect=getTextBoundingRect;
 exports.getTextRect=getTextRect;
 exports.windowOpen=windowOpen;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/util/graphic.js":
-
-
-
-
-function node_modulesEchartsLibUtilGraphicJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/util/graphic.js":(
+/*!**************************************************!*\
+  !*** ./node_modules/echarts/lib/util/graphic.js ***!
+  \**************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_util_graphicJs(module,exports,__webpack_require__){
 
 
 /*
@@ -36208,8 +36943,8 @@ var Z2_EMPHASIS_LIFT=1;// key: label model property nane, value: style property 
 var CACHED_LABEL_STYLE_PROPERTIES={
 color:'textFill',
 textBorderColor:'textStroke',
-textBorderWidth:'textStrokeWidth'};
-
+textBorderWidth:'textStrokeWidth'
+};
 var EMPHASIS='emphasis';
 var NORMAL='normal';// Reserve 0 as default.
 
@@ -36319,18 +37054,18 @@ image:imageUrl,
 x:rect.x,
 y:rect.y,
 width:rect.width,
-height:rect.height},
-
+height:rect.height
+},
 onload:function onload(img){
 if(layout==='center'){
 var boundingRect={
 width:img.width,
-height:img.height};
-
+height:img.height
+};
 path.setStyle(centerGraphic(rect,boundingRect));
 }
-}});
-
+}
+});
 return path;
 }
 /**
@@ -36361,8 +37096,8 @@ return {
 x:cx-width/2,
 y:cy-height/2,
 width:width,
-height:height};
-
+height:height
+};
 }
 
 var mergePath=pathTool.mergePath;
@@ -36918,8 +37653,8 @@ return textStyle;
 
 function setText(textStyle,labelModel,defaultColor){
 var opt={
-isRectText:true};
-
+isRectText:true
+};
 var isEmphasis;
 
 if(defaultColor===false){
@@ -37162,8 +37897,8 @@ if(useInsideStyleCache||useAutoColorCache){
 insideRollback={
 textFill:textStyle.textFill,
 textStroke:textStyle.textStroke,
-textStrokeWidth:textStyle.textStrokeWidth};
-
+textStrokeWidth:textStyle.textStrokeWidth
+};
 }
 
 if(useInsideStyleCache){
@@ -37372,8 +38107,8 @@ return elMap;
 function getAnimatableProps(el){
 var obj={
 position:vector.clone(el.position),
-rotation:el.rotation};
-
+rotation:el.rotation
+};
 
 if(el.shape){
 obj.shape=zrUtil.extend({},el.shape);
@@ -37439,8 +38174,8 @@ return {
 x:x,
 y:y,
 width:x2-x,
-height:y2-y};
-
+height:y2-y
+};
 }
 }
 /**
@@ -37453,17 +38188,17 @@ height:y2-y};
 
 function createIcon(iconStr,opt,rect){
 opt=zrUtil.extend({
-rectHover:true},
-opt);
+rectHover:true
+},opt);
 var style=opt.style={
-strokeNoScale:true};
-
+strokeNoScale:true
+};
 rect=rect||{
 x:-1,
 y:-1,
 width:2,
-height:2};
-
+height:2
+};
 
 if(iconStr){
 return iconStr.indexOf('image://')===0?(style.image=iconStr.slice(8),zrUtil.defaults(style,rect),new ZImage(opt)):makePath(iconStr.replace('path://',''),opt,rect,'center');
@@ -37606,14 +38341,14 @@ exports.createIcon=createIcon;
 exports.linePolygonIntersect=linePolygonIntersect;
 exports.lineLineIntersect=lineLineIntersect;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/util/layout.js":
-
-
-
-
-function node_modulesEchartsLibUtilLayoutJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/util/layout.js":(
+/*!*************************************************!*\
+  !*** ./node_modules/echarts/lib/util/layout.js ***!
+  \*************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_util_layoutJs(module,exports,__webpack_require__){
 
 
 /*
@@ -37793,8 +38528,8 @@ var y2=parsePercent(positionInfo.y2,containerHeight);
 margin=formatUtil.normalizeCssArray(margin||0);
 return {
 width:Math.max(x2-x-margin[1]-margin[3],0),
-height:Math.max(y2-y-margin[0]-margin[2],0)};
-
+height:Math.max(y2-y-margin[0]-margin[2],0)
+};
 }
 /**
  * Parse position info.
@@ -37879,8 +38614,8 @@ break;
 
 case'right':
 left=containerWidth-width-horizontalMargin;
-break;}
-
+break;
+}
 
 switch(positionInfo.top||positionInfo.bottom){
 case'middle':
@@ -37890,8 +38625,8 @@ break;
 
 case'bottom':
 top=containerHeight-height-verticalMargin;
-break;}
-// If something is wrong and left, top, width, height are calculated as NaN
+break;
+}// If something is wrong and left, top, width, height are calculated as NaN
 
 
 left=left||0;
@@ -37979,8 +38714,8 @@ rect.applyTransform(transform);
 
 positionInfo=getLayoutRect(zrUtil.defaults({
 width:rect.width,
-height:rect.height},
-positionInfo),containerRect,margin);// Because 'tranlate' is the last step in transform
+height:rect.height
+},positionInfo),containerRect,margin);// Because 'tranlate' is the last step in transform
 // (see zrender/core/Transformable#getLocalTransform),
 // we can just only modify el.position to get final result.
 
@@ -38139,14 +38874,14 @@ exports.mergeLayoutParam=mergeLayoutParam;
 exports.getLayoutParams=getLayoutParams;
 exports.copyLayoutParams=copyLayoutParams;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/util/model.js":
-
-
-
-
-function node_modulesEchartsLibUtilModelJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/util/model.js":(
+/*!************************************************!*\
+  !*** ./node_modules/echarts/lib/util/model.js ***!
+  \************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_util_modelJs(module,exports,__webpack_require__){
 
 
 /*
@@ -38293,8 +39028,8 @@ function mappingToExists(exists,newCptOptions){
 newCptOptions=(newCptOptions||[]).slice();
 var result=zrUtil.map(exists||[],function(obj,index){
 return {
-exist:obj};
-
+exist:obj
+};
 });// Mapping by id or name if specified.
 
 each(newCptOptions,function(cptOption,index){
@@ -38352,8 +39087,8 @@ break;
 
 if(i>=result.length){
 result.push({
-option:cptOption});
-
+option:cptOption
+});
 }
 });
 return result;
@@ -38490,8 +39225,8 @@ result.push(+i);
 var dataIndices=mapToArray(map[i],true);
 dataIndices.length&&result.push({
 seriesId:i,
-dataIndex:dataIndices});
-
+dataIndex:dataIndices
+});
 }
 }
 }
@@ -38544,7 +39279,7 @@ return data.indexOfName(value);
 
 function makeInner(){
 // Consider different scope by es module import.
-var key='__\0ec_inner_'+innerUniqueIndex++ +'_'+Math.random().toFixed(5);
+var key='__\0ec_inner_'+innerUniqueIndex+++'_'+Math.random().toFixed(5);
 return function(hostObj){
 return hostObj[key]||(hostObj[key]={});
 };
@@ -38618,8 +39353,8 @@ return;
 }
 
 var queryParam={
-mainType:mainType};
-
+mainType:mainType
+};
 
 if(queryType!=='index'||value!=='all'){
 queryParam[queryType]=value;
@@ -38674,8 +39409,8 @@ var key=getKey(item);
 });
 return {
 keys:keys,
-buckets:buckets};
-
+buckets:buckets
+};
 }
 
 exports.normalizeToArray=normalizeToArray;
@@ -38696,14 +39431,14 @@ exports.getAttribute=getAttribute;
 exports.getTooltipRenderMode=getTooltipRenderMode;
 exports.groupData=groupData;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/util/number.js":
-
-
-
-
-function node_modulesEchartsLibUtilNumberJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/util/number.js":(
+/*!*************************************************!*\
+  !*** ./node_modules/echarts/lib/util/number.js ***!
+  \*************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_util_numberJs(module,exports,__webpack_require__){
 
 
 /*
@@ -38834,8 +39569,8 @@ break;
 case'right':
 case'bottom':
 percent='100%';
-break;}
-
+break;
+}
 
 if(typeof percent==='string'){
 if(_trim(percent).match(/%$/)){
@@ -39292,14 +40027,14 @@ exports.quantile=quantile;
 exports.reformIntervals=reformIntervals;
 exports.isNumeric=isNumeric;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/util/shape/sausage.js":
-
-
-
-
-function node_modulesEchartsLibUtilShapeSausageJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/util/shape/sausage.js":(
+/*!********************************************************!*\
+  !*** ./node_modules/echarts/lib/util/shape/sausage.js ***!
+  \********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_util_shape_sausageJs(module,exports,__webpack_require__){
 
 
 /*
@@ -39357,8 +40092,8 @@ r0:0,
 r:0,
 startAngle:0,
 endAngle:Math.PI*2,
-clockwise:true},
-
+clockwise:true
+},
 buildPath:function buildPath(ctx,shape){
 var x=shape.cx;
 var y=shape.cy;
@@ -39390,19 +40125,19 @@ ctx.moveTo(unitStartX*r0+x,unitEndY*r0+y);
 }
 
 ctx.closePath();
-}});
-
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/util/symbol.js":
-
-
-
-
-function node_modulesEchartsLibUtilSymbolJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/util/symbol.js":(
+/*!*************************************************!*\
+  !*** ./node_modules/echarts/lib/util/symbol.js ***!
+  \*************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_util_symbolJs(module,exports,__webpack_require__){
 
 
 /*
@@ -39464,8 +40199,8 @@ shape:{
 cx:0,
 cy:0,
 width:0,
-height:0},
-
+height:0
+},
 buildPath:function buildPath(path,shape){
 var cx=shape.cx;
 var cy=shape.cy;
@@ -39475,8 +40210,8 @@ path.moveTo(cx,cy-height);
 path.lineTo(cx+width,cy+height);
 path.lineTo(cx-width,cy+height);
 path.closePath();
-}});
-
+}
+});
 /**
  * Diamond shape
  * @inner
@@ -39488,8 +40223,8 @@ shape:{
 cx:0,
 cy:0,
 width:0,
-height:0},
-
+height:0
+},
 buildPath:function buildPath(path,shape){
 var cx=shape.cx;
 var cy=shape.cy;
@@ -39500,8 +40235,8 @@ path.lineTo(cx+width,cy);
 path.lineTo(cx,cy+height);
 path.lineTo(cx-width,cy);
 path.closePath();
-}});
-
+}
+});
 /**
  * Pin shape
  * @inner
@@ -39514,8 +40249,8 @@ shape:{
 x:0,
 y:0,
 width:0,
-height:0},
-
+height:0
+},
 buildPath:function buildPath(path,shape){
 var x=shape.x;
 var y=shape.y;
@@ -39538,8 +40273,8 @@ path.arc(x,cy,r,Math.PI-angle,Math.PI*2+angle);
 path.bezierCurveTo(x+dx-tanX*cpLen,cy+dy+tanY*cpLen,x,y-cpLen2,x,y);
 path.bezierCurveTo(x,y-cpLen2,x-dx+tanX*cpLen,cy+dy+tanY*cpLen,x-dx,cy+dy);
 path.closePath();
-}});
-
+}
+});
 /**
  * Arrow shape
  * @inner
@@ -39551,8 +40286,8 @@ shape:{
 x:0,
 y:0,
 width:0,
-height:0},
-
+height:0
+},
 buildPath:function buildPath(ctx,shape){
 var height=shape.height;
 var width=shape.width;
@@ -39565,8 +40300,8 @@ ctx.lineTo(x,y+height/4*3);
 ctx.lineTo(x-dx,y+height);
 ctx.lineTo(x,y);
 ctx.closePath();
-}});
-
+}
+});
 /**
  * Map of path contructors
  * @type {Object.<string, module:zrender/graphic/Path>}
@@ -39581,8 +40316,8 @@ circle:graphic.Circle,
 diamond:Diamond,
 pin:Pin,
 arrow:Arrow,
-triangle:Triangle};
-
+triangle:Triangle
+};
 var symbolShapeMakers={
 line:function line(x,y,w,h,shape){
 // FIXME
@@ -39640,8 +40375,8 @@ shape.cx=x+w/2;
 shape.cy=y+h/2;
 shape.width=w;
 shape.height=h;
-}};
-
+}
+};
 var symbolBuildProxies={};
 zrUtil.each(symbolCtors,function(Ctor,name){
 symbolBuildProxies[name]=new Ctor();
@@ -39653,8 +40388,8 @@ symbolType:'',
 x:0,
 y:0,
 width:0,
-height:0},
-
+height:0
+},
 calculateTextPosition:function calculateTextPosition(out,style,rect){
 var res=_calculateTextPosition(out,style,rect);
 var shape=this.shape;
@@ -39680,8 +40415,8 @@ proxySymbol=symbolBuildProxies[symbolType];
 symbolShapeMakers[symbolType](shape.x,shape.y,shape.width,shape.height,proxySymbol.shape);
 proxySymbol.buildPath(ctx,proxySymbol.shape,inBundle);
 }
-}});
-// Provide setColor helper method to avoid determine if set the fill or stroke outside
+}
+});// Provide setColor helper method to avoid determine if set the fill or stroke outside
 
 function symbolPathSetColor(color,innerColor){
 if(this.type!=='image'){
@@ -39736,9 +40471,9 @@ symbolType:symbolType,
 x:x,
 y:y,
 width:w,
-height:h}});
-
-
+height:h
+}
+});
 }
 
 symbolPath.__isEmptyBrush=isEmpty;
@@ -39749,14 +40484,14 @@ return symbolPath;
 
 exports.createSymbol=createSymbol;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/util/throttle.js":
-
-
-
-
-function node_modulesEchartsLibUtilThrottleJs(module,exports){
+/***/"./node_modules/echarts/lib/util/throttle.js":(
+/*!***************************************************!*\
+  !*** ./node_modules/echarts/lib/util/throttle.js ***!
+  \***************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_util_throttleJs(module,exports){
 
 
 /*
@@ -39952,14 +40687,14 @@ exports.throttle=throttle;
 exports.createOrUpdate=createOrUpdate;
 exports.clear=clear;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/view/Chart.js":
-
-
-
-
-function node_modulesEchartsLibViewChartJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/view/Chart.js":(
+/*!************************************************!*\
+  !*** ./node_modules/echarts/lib/view/Chart.js ***!
+  \************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_view_ChartJs(module,exports,__webpack_require__){
 
 
 /*
@@ -40036,11 +40771,11 @@ this.group=new Group();
 this.uid=componentUtil.getUID('viewChart');
 this.renderTask=createTask({
 plan:renderTaskPlan,
-reset:renderTaskReset});
-
+reset:renderTaskReset
+});
 this.renderTask.context={
-view:this};
-
+view:this
+};
 }
 
 Chart.prototype={
@@ -40144,8 +40879,8 @@ updateTransform:null,
    * @param {Object} packedEvent
    * @return {boolen} Pass only when return `true`.
    */
-filterForExposedEvent:null};
-
+filterForExposedEvent:null
+};
 var chartProto=Chart.prototype;
 
 chartProto.updateView=chartProto.updateLayout=chartProto.updateVisual=function(seriesModel,ecModel,api,payload){
@@ -40197,8 +40932,8 @@ elSetState(el,state,highlightDigit);
 clazzUtil.enableClassExtend(Chart,['dispose']);// Add capability of registerClass, getClass, hasClass, registerSubTypeDefaulter and so on.
 
 clazzUtil.enableClassManagement(Chart,{
-registerWhenExtend:true});
-
+registerWhenExtend:true
+});
 
 Chart.markUpdateMethod=function(payload,methodName){
 inner(payload).updateMethod=methodName;
@@ -40232,8 +40967,8 @@ var progressMethodMap={
 incrementalPrepareRender:{
 progress:function progress(params,context){
 context.view.incrementalRender(params,context.model,context.ecModel,context.api,context.payload);
-}},
-
+}
+},
 render:{
 // Put view.render in `progress` to support appendData. But in this case
 // view.render should not be called in reset, otherwise it will be called
@@ -40242,20 +40977,20 @@ render:{
 forceFirstProgress:true,
 progress:function progress(params,context){
 context.view.render(context.model,context.ecModel,context.api,context.payload);
-}}};
-
-
+}
+}
+};
 var _default=Chart;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/view/Component.js":
-
-
-
-
-function node_modulesEchartsLibViewComponentJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/view/Component.js":(
+/*!****************************************************!*\
+  !*** ./node_modules/echarts/lib/view/Component.js ***!
+  \****************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_view_ComponentJs(module,exports,__webpack_require__){
 
 
 /*
@@ -40328,30 +41063,30 @@ dispose:function dispose(){},
    * @param {Object} packedEvent
    * @return {boolen} Pass only when return `true`.
    */
-filterForExposedEvent:null};
-
+filterForExposedEvent:null
+};
 var componentProto=Component.prototype;
 
-componentProto.updateView=componentProto.updateLayout=componentProto.updateVisual=function(seriesModel,ecModel,api,payload){// Do nothing;
+componentProto.updateView=componentProto.updateLayout=componentProto.updateVisual=function(seriesModel,ecModel,api,payload){
+// Do nothing;
 };// Enable Component.extend.
-
 
 clazzUtil.enableClassExtend(Component);// Enable capability of registerClass, getClass, hasClass, registerSubTypeDefaulter and so on.
 
 clazzUtil.enableClassManagement(Component,{
-registerWhenExtend:true});
-
+registerWhenExtend:true
+});
 var _default=Component;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/visual/LegendVisualProvider.js":
-
-
-
-
-function node_modulesEchartsLibVisualLegendVisualProviderJs(module,exports){
+/***/"./node_modules/echarts/lib/visual/LegendVisualProvider.js":(
+/*!*****************************************************************!*\
+  !*** ./node_modules/echarts/lib/visual/LegendVisualProvider.js ***!
+  \*****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_visual_LegendVisualProviderJs(module,exports){
 
 
 /*
@@ -40429,14 +41164,14 @@ return dataWithEncodedVisual.getItemVisual(dataIndex,key);
 var _default=LegendVisualProvider;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/visual/aria.js":
-
-
-
-
-function node_modulesEchartsLibVisualAriaJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/visual/aria.js":(
+/*!*************************************************!*\
+  !*** ./node_modules/echarts/lib/visual/aria.js ***!
+  \*************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_visual_ariaJs(module,exports,__webpack_require__){
 
 
 /*
@@ -40511,8 +41246,8 @@ var title=getTitle();
 
 if(title){
 ariaLabel=replace(getConfig('general.withTitle'),{
-title:title});
-
+title:title
+});
 }else {
 ariaLabel=getConfig('general.withoutTitle');
 }
@@ -40520,8 +41255,8 @@ ariaLabel=getConfig('general.withoutTitle');
 var seriesLabels=[];
 var prefix=seriesCnt>1?'series.multiple.prefix':'series.single.prefix';
 ariaLabel+=replace(getConfig(prefix),{
-seriesCount:seriesCnt});
-
+seriesCount:seriesCnt
+});
 ecModel.eachSeries(function(seriesModel,idx){
 if(idx<displaySeriesCnt){
 var seriesLabel;
@@ -40531,16 +41266,16 @@ seriesLabel=getConfig(seriesName?seriesTpl+'withName':seriesTpl+'withoutName');
 seriesLabel=replace(seriesLabel,{
 seriesId:seriesModel.seriesIndex,
 seriesName:seriesModel.get('name'),
-seriesType:getSeriesTypeName(seriesModel.subType)});
-
+seriesType:getSeriesTypeName(seriesModel.subType)
+});
 var data=seriesModel.getData();
 window.data=data;
 
 if(data.count()>maxDataCnt){
 // Show part of data
 seriesLabel+=replace(getConfig('data.partialData'),{
-displayCnt:maxDataCnt});
-
+displayCnt:maxDataCnt
+});
 }else {
 seriesLabel+=getConfig('data.allData');
 }
@@ -40553,8 +41288,8 @@ var name=data.getName(i);
 var value=retrieveRawValue(data,i);
 dataLabels.push(replace(name?getConfig('data.withName'):getConfig('data.withoutName'),{
 name:name,
-value:value}));
-
+value:value
+}));
 }
 }
 
@@ -40612,14 +41347,14 @@ return lang.series.typeNames[type]||'自定义图';
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/visual/dataColor.js":
-
-
-
-
-function node_modulesEchartsLibVisualDataColorJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/visual/dataColor.js":(
+/*!******************************************************!*\
+  !*** ./node_modules/echarts/lib/visual/dataColor.js ***!
+  \******************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_visual_dataColorJs(module,exports,__webpack_require__){
 
 
 /*
@@ -40714,20 +41449,20 @@ data.setItemVisual(filteredIdx,'borderColor',borderColor);
 }
 }
 });
-}};
-
+}
+};
 }
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/visual/seriesColor.js":
-
-
-
-
-function node_modulesEchartsLibVisualSeriesColorJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/visual/seriesColor.js":(
+/*!********************************************************!*\
+  !*** ./node_modules/echarts/lib/visual/seriesColor.js ***!
+  \********************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_visual_seriesColorJs(module,exports,__webpack_require__){
 
 
 /*
@@ -40816,21 +41551,21 @@ data.setItemVisual(idx,'borderColor',borderColor);
 };
 
 return {
-dataEach:data.hasItemOption?dataEach:null};
-
+dataEach:data.hasItemOption?dataEach:null
+};
 }
-}};
-
+}
+};
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/echarts/lib/visual/symbol.js":
-
-
-
-
-function node_modulesEchartsLibVisualSymbolJs(module,exports,__webpack_require__){
+/***/"./node_modules/echarts/lib/visual/symbol.js":(
+/*!***************************************************!*\
+  !*** ./node_modules/echarts/lib/visual/symbol.js ***!
+  \***************************************************/
+/*! no static exports found */
+/***/function _node_modules_echarts_lib_visual_symbolJs(module,exports,__webpack_require__){
 
 
 /*
@@ -40901,8 +41636,8 @@ legendSymbol:legendSymbol||seriesSymbol,
 symbol:seriesSymbol,
 symbolSize:seriesSymbolSize,
 symbolKeepAspect:keepAspect,
-symbolRotate:symbolRotate});
-// Only visible series has each data be visual encoded
+symbolRotate:symbolRotate
+});// Only visible series has each data be visual encoded
 
 if(ecModel.isSeriesFiltered(seriesModel)){
 return;
@@ -40944,22 +41679,22 @@ data.setItemVisual(idx,'symbolKeepAspect',itemSymbolKeepAspect);
 }
 
 return {
-dataEach:data.hasItemOption||hasCallback?dataEach:null};
-
-}};
-
+dataEach:data.hasItemOption||hasCallback?dataEach:null
+};
+}
+};
 }
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/lodash/_Symbol.js":
-
-
-
-
-function node_modulesLodash_SymbolJs(module,exports,__webpack_require__){
+/***/"./node_modules/lodash/_Symbol.js":(
+/*!****************************************!*\
+  !*** ./node_modules/lodash/_Symbol.js ***!
+  \****************************************/
+/*! no static exports found */
+/***/function _node_modules_lodash__SymbolJs(module,exports,__webpack_require__){
 
 var root=__webpack_require__(/*! ./_root */"./node_modules/lodash/_root.js");
 
@@ -40969,14 +41704,14 @@ var Symbol=root.Symbol;
 module.exports=Symbol;
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/lodash/_baseGetTag.js":
-
-
-
-
-function node_modulesLodash_baseGetTagJs(module,exports,__webpack_require__){
+/***/"./node_modules/lodash/_baseGetTag.js":(
+/*!********************************************!*\
+  !*** ./node_modules/lodash/_baseGetTag.js ***!
+  \********************************************/
+/*! no static exports found */
+/***/function _node_modules_lodash__baseGetTagJs(module,exports,__webpack_require__){
 
 var Symbol=__webpack_require__(/*! ./_Symbol */"./node_modules/lodash/_Symbol.js"),
 getRawTag=__webpack_require__(/*! ./_getRawTag */"./node_modules/lodash/_getRawTag.js"),
@@ -41008,14 +41743,14 @@ objectToString(value);
 module.exports=baseGetTag;
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/lodash/_baseTrim.js":
-
-
-
-
-function node_modulesLodash_baseTrimJs(module,exports,__webpack_require__){
+/***/"./node_modules/lodash/_baseTrim.js":(
+/*!******************************************!*\
+  !*** ./node_modules/lodash/_baseTrim.js ***!
+  \******************************************/
+/*! no static exports found */
+/***/function _node_modules_lodash__baseTrimJs(module,exports,__webpack_require__){
 
 var trimmedEndIndex=__webpack_require__(/*! ./_trimmedEndIndex */"./node_modules/lodash/_trimmedEndIndex.js");
 
@@ -41038,14 +41773,14 @@ string;
 module.exports=baseTrim;
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/lodash/_freeGlobal.js":
-
-
-
-
-function node_modulesLodash_freeGlobalJs(module,exports,__webpack_require__){
+/***/"./node_modules/lodash/_freeGlobal.js":(
+/*!********************************************!*\
+  !*** ./node_modules/lodash/_freeGlobal.js ***!
+  \********************************************/
+/*! no static exports found */
+/***/function _node_modules_lodash__freeGlobalJs(module,exports,__webpack_require__){
 
 /* WEBPACK VAR INJECTION */(function(global){/** Detect free variable `global` from Node.js. */
 var freeGlobal=typeof global=='object'&&global&&global.Object===Object&&global;
@@ -41054,14 +41789,14 @@ module.exports=freeGlobal;
 
 /* WEBPACK VAR INJECTION */}).call(this,__webpack_require__(/*! ./../webpack/buildin/global.js */"./node_modules/webpack/buildin/global.js"));
 
-/***/},
+/***/}),
 
-/***/"./node_modules/lodash/_getRawTag.js":
-
-
-
-
-function node_modulesLodash_getRawTagJs(module,exports,__webpack_require__){
+/***/"./node_modules/lodash/_getRawTag.js":(
+/*!*******************************************!*\
+  !*** ./node_modules/lodash/_getRawTag.js ***!
+  \*******************************************/
+/*! no static exports found */
+/***/function _node_modules_lodash__getRawTagJs(module,exports,__webpack_require__){
 
 var Symbol=__webpack_require__(/*! ./_Symbol */"./node_modules/lodash/_Symbol.js");
 
@@ -41111,14 +41846,14 @@ return result;
 module.exports=getRawTag;
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/lodash/_objectToString.js":
-
-
-
-
-function node_modulesLodash_objectToStringJs(module,exports){
+/***/"./node_modules/lodash/_objectToString.js":(
+/*!************************************************!*\
+  !*** ./node_modules/lodash/_objectToString.js ***!
+  \************************************************/
+/*! no static exports found */
+/***/function _node_modules_lodash__objectToStringJs(module,exports){
 
 /** Used for built-in method references. */
 var objectProto=Object.prototype;
@@ -41144,14 +41879,14 @@ return nativeObjectToString.call(value);
 module.exports=objectToString;
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/lodash/_root.js":
-
-
-
-
-function node_modulesLodash_rootJs(module,exports,__webpack_require__){
+/***/"./node_modules/lodash/_root.js":(
+/*!**************************************!*\
+  !*** ./node_modules/lodash/_root.js ***!
+  \**************************************/
+/*! no static exports found */
+/***/function _node_modules_lodash__rootJs(module,exports,__webpack_require__){
 
 var freeGlobal=__webpack_require__(/*! ./_freeGlobal */"./node_modules/lodash/_freeGlobal.js");
 
@@ -41164,14 +41899,14 @@ var root=freeGlobal||freeSelf||Function('return this')();
 module.exports=root;
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/lodash/_trimmedEndIndex.js":
-
-
-
-
-function node_modulesLodash_trimmedEndIndexJs(module,exports){
+/***/"./node_modules/lodash/_trimmedEndIndex.js":(
+/*!*************************************************!*\
+  !*** ./node_modules/lodash/_trimmedEndIndex.js ***!
+  \*************************************************/
+/*! no static exports found */
+/***/function _node_modules_lodash__trimmedEndIndexJs(module,exports){
 
 /** Used to match a single whitespace character. */
 var reWhitespace=/\s/;
@@ -41194,14 +41929,14 @@ return index;
 module.exports=trimmedEndIndex;
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/lodash/debounce.js":
-
-
-
-
-function node_modulesLodashDebounceJs(module,exports,__webpack_require__){
+/***/"./node_modules/lodash/debounce.js":(
+/*!*****************************************!*\
+  !*** ./node_modules/lodash/debounce.js ***!
+  \*****************************************/
+/*! no static exports found */
+/***/function _node_modules_lodash_debounceJs(module,exports,__webpack_require__){
 
 var isObject=__webpack_require__(/*! ./isObject */"./node_modules/lodash/isObject.js"),
 now=__webpack_require__(/*! ./now */"./node_modules/lodash/now.js"),
@@ -41396,14 +42131,14 @@ return debounced;
 module.exports=debounce;
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/lodash/isObject.js":
-
-
-
-
-function node_modulesLodashIsObjectJs(module,exports){
+/***/"./node_modules/lodash/isObject.js":(
+/*!*****************************************!*\
+  !*** ./node_modules/lodash/isObject.js ***!
+  \*****************************************/
+/*! no static exports found */
+/***/function _node_modules_lodash_isObjectJs(module,exports){
 
 /**
  * Checks if `value` is the
@@ -41438,14 +42173,14 @@ return value!=null&&(type=='object'||type=='function');
 module.exports=isObject;
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/lodash/isObjectLike.js":
-
-
-
-
-function node_modulesLodashIsObjectLikeJs(module,exports){
+/***/"./node_modules/lodash/isObjectLike.js":(
+/*!*********************************************!*\
+  !*** ./node_modules/lodash/isObjectLike.js ***!
+  \*********************************************/
+/*! no static exports found */
+/***/function _node_modules_lodash_isObjectLikeJs(module,exports){
 
 /**
  * Checks if `value` is object-like. A value is object-like if it's not `null`
@@ -41478,14 +42213,14 @@ return value!=null&&typeof value=='object';
 module.exports=isObjectLike;
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/lodash/isSymbol.js":
-
-
-
-
-function node_modulesLodashIsSymbolJs(module,exports,__webpack_require__){
+/***/"./node_modules/lodash/isSymbol.js":(
+/*!*****************************************!*\
+  !*** ./node_modules/lodash/isSymbol.js ***!
+  \*****************************************/
+/*! no static exports found */
+/***/function _node_modules_lodash_isSymbolJs(module,exports,__webpack_require__){
 
 var baseGetTag=__webpack_require__(/*! ./_baseGetTag */"./node_modules/lodash/_baseGetTag.js"),
 isObjectLike=__webpack_require__(/*! ./isObjectLike */"./node_modules/lodash/isObjectLike.js");
@@ -41518,14 +42253,14 @@ isObjectLike(value)&&baseGetTag(value)==symbolTag;
 module.exports=isSymbol;
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/lodash/now.js":
-
-
-
-
-function node_modulesLodashNowJs(module,exports,__webpack_require__){
+/***/"./node_modules/lodash/now.js":(
+/*!************************************!*\
+  !*** ./node_modules/lodash/now.js ***!
+  \************************************/
+/*! no static exports found */
+/***/function _node_modules_lodash_nowJs(module,exports,__webpack_require__){
 
 var root=__webpack_require__(/*! ./_root */"./node_modules/lodash/_root.js");
 
@@ -41552,14 +42287,14 @@ return root.Date.now();
 module.exports=now;
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/lodash/toNumber.js":
-
-
-
-
-function node_modulesLodashToNumberJs(module,exports,__webpack_require__){
+/***/"./node_modules/lodash/toNumber.js":(
+/*!*****************************************!*\
+  !*** ./node_modules/lodash/toNumber.js ***!
+  \*****************************************/
+/*! no static exports found */
+/***/function _node_modules_lodash_toNumberJs(module,exports,__webpack_require__){
 
 var baseTrim=__webpack_require__(/*! ./_baseTrim */"./node_modules/lodash/_baseTrim.js"),
 isObject=__webpack_require__(/*! ./isObject */"./node_modules/lodash/isObject.js"),
@@ -41627,14 +42362,14 @@ reIsBadHex.test(value)?NAN:+value;
 module.exports=toNumber;
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/resize-detector/esm/index.js":
-
-
-
-
-function node_modulesResizeDetectorEsmIndexJs(module,__webpack_exports__,__webpack_require__){
+/***/"./node_modules/resize-detector/esm/index.js":(
+/*!***************************************************!*\
+  !*** ./node_modules/resize-detector/esm/index.js ***!
+  \***************************************************/
+/*! exports provided: addListener, removeListener */
+/***/function _node_modules_resizeDetector_esm_indexJs(module,__webpack_exports__,__webpack_require__){
 __webpack_require__.r(__webpack_exports__);
 /* harmony export (binding) */__webpack_require__.d(__webpack_exports__,"addListener",function(){return addListener;});
 /* harmony export (binding) */__webpack_require__.d(__webpack_exports__,"removeListener",function(){return removeListener;});
@@ -41695,8 +42430,8 @@ function getComputedStyle(elem,prop,pseudo){
 // the second argument and may return `null` for some elements
 // when `display: none`
 var computedStyle=window.getComputedStyle(elem,pseudo||null)||{
-display:'none'};
-
+display:'none'
+};
 
 return computedStyle[prop];
 }
@@ -41705,8 +42440,8 @@ function getRenderInfo(elem){
 if(!document.documentElement.contains(elem)){
 return {
 detached:true,
-rendered:false};
-
+rendered:false
+};
 }
 
 var current=elem;
@@ -41714,16 +42449,16 @@ while(current!==document){
 if(getComputedStyle(current,'display')==='none'){
 return {
 detached:false,
-rendered:false};
-
+rendered:false
+};
 }
 current=current.parentNode;
 }
 
 return {
 detached:false,
-rendered:true};
-
+rendered:true
+};
 }
 
 var css=".resize-triggers{visibility:hidden;opacity:0}.resize-contract-trigger,.resize-contract-trigger:before,.resize-expand-trigger,.resize-triggers{content:\"\";position:absolute;top:0;left:0;height:100%;width:100%;overflow:hidden}.resize-contract-trigger,.resize-expand-trigger{background:#eee;overflow:auto}.resize-contract-trigger:before{width:200%;height:200%}";
@@ -41777,8 +42512,8 @@ mo.observe(document,{
 attributes:true,
 childList:true,
 characterData:true,
-subtree:true});
-
+subtree:true
+});
 elem.__resize_mutation_observer__=mo;
 }
 }
@@ -41830,8 +42565,8 @@ var offsetWidth=elem.offsetWidth,offsetHeight=elem.offsetHeight;
 if(offsetWidth!==width||offsetHeight!==height){
 return {
 width:offsetWidth,
-height:offsetHeight};
-
+height:offsetHeight
+};
 }
 return null;
 }
@@ -41883,15 +42618,15 @@ elem.__resize_old_position__=position;
 elem.__resize_last__={};
 
 var triggers=createElement('div',{
-className:'resize-triggers'});
-
+className:'resize-triggers'
+});
 var expand=createElement('div',{
-className:'resize-expand-trigger'});
-
+className:'resize-expand-trigger'
+});
 var expandChild=createElement('div');
 var contract=createElement('div',{
-className:'resize-contract-trigger'});
-
+className:'resize-contract-trigger'
+});
 expand.appendChild(expandChild);
 triggers.appendChild(expand);
 triggers.appendChild(contract);
@@ -41901,16 +42636,16 @@ elem.__resize_triggers__={
 triggers:triggers,
 expand:expand,
 expandChild:expandChild,
-contract:contract};
-
+contract:contract
+};
 
 resetTriggers(elem);
 elem.addEventListener('scroll',handleScroll,true);
 
 elem.__resize_last__={
 width:elem.offsetWidth,
-height:elem.offsetHeight};
-
+height:elem.offsetHeight
+};
 }
 
 function resetTriggers(elem){
@@ -41932,17 +42667,17 @@ expand.scrollTop=esh;
 
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/style-loader/index.js!./node_modules/css-loader/index.js?!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/src/index.js?!./node_modules/vue-loader/lib/index.js?!./node_modules/vue-echarts/components/ECharts.vue?vue&type=style&index=0&lang=css&":
+/***/"./node_modules/style-loader/index.js!./node_modules/css-loader/index.js?!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/src/index.js?!./node_modules/vue-loader/lib/index.js?!./node_modules/vue-echarts/components/ECharts.vue?vue&type=style&index=0&id=e0eafbb8&lang=css":(
+/*!****************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/style-loader!./node_modules/css-loader??ref--6-1!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/src??ref--6-2!./node_modules/vue-loader/lib??vue-loader-options!./node_modules/vue-echarts/components/ECharts.vue?vue&type=style&index=0&id=e0eafbb8&lang=css ***!
+  \****************************************************************************************************************************************************************************************************************************************************************************************************************************/
+/*! no static exports found */
+/***/function _node_modules_styleLoader_indexJs_node_modules_cssLoader_indexJs_node_modules_vueLoader_lib_loaders_stylePostLoaderJs_node_modules_postcssLoader_src_indexJs_node_modules_vueLoader_lib_indexJs_node_modules_vueEcharts_components_EChartsVueVueTypeStyleIndex0IdE0eafbb8LangCss(module,exports,__webpack_require__){
 
 
-
-
-function node_modulesStyleLoaderIndexJsNode_modulesCssLoaderIndexJsNode_modulesVueLoaderLibLoadersStylePostLoaderJsNode_modulesPostcssLoaderSrcIndexJsNode_modulesVueLoaderLibIndexJsNode_modulesVueEchartsComponentsEChartsVueVueTypeStyleIndex0LangCss(module,exports,__webpack_require__){
-
-
-var content=__webpack_require__(/*! !../../css-loader??ref--6-1!../../vue-loader/lib/loaders/stylePostLoader.js!../../postcss-loader/src??ref--6-2!../../vue-loader/lib??vue-loader-options!./ECharts.vue?vue&type=style&index=0&lang=css& */"./node_modules/css-loader/index.js?!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/src/index.js?!./node_modules/vue-loader/lib/index.js?!./node_modules/vue-echarts/components/ECharts.vue?vue&type=style&index=0&lang=css&");
+var content=__webpack_require__(/*! !../../css-loader??ref--6-1!../../vue-loader/lib/loaders/stylePostLoader.js!../../postcss-loader/src??ref--6-2!../../vue-loader/lib??vue-loader-options!./ECharts.vue?vue&type=style&index=0&id=e0eafbb8&lang=css */"./node_modules/css-loader/index.js?!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/src/index.js?!./node_modules/vue-loader/lib/index.js?!./node_modules/vue-echarts/components/ECharts.vue?vue&type=style&index=0&id=e0eafbb8&lang=css");
 
 if(typeof content==='string')content=[[module.i,content,'']];
 
@@ -41959,18 +42694,18 @@ var update=__webpack_require__(/*! ../../style-loader/lib/addStyles.js */"./node
 
 if(content.locals)module.exports=content.locals;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/vue-echarts/components/ECharts.vue":
-
-
-
-
-function node_modulesVueEchartsComponentsEChartsVue(module,__webpack_exports__,__webpack_require__){
+/***/"./node_modules/vue-echarts/components/ECharts.vue":(
+/*!*********************************************************!*\
+  !*** ./node_modules/vue-echarts/components/ECharts.vue ***!
+  \*********************************************************/
+/*! exports provided: default */
+/***/function _node_modules_vueEcharts_components_EChartsVue(module,__webpack_exports__,__webpack_require__){
 __webpack_require__.r(__webpack_exports__);
-/* harmony import */var _ECharts_vue_vue_type_template_id_e0eafbb8___WEBPACK_IMPORTED_MODULE_0__=__webpack_require__(/*! ./ECharts.vue?vue&type=template&id=e0eafbb8& */"./node_modules/vue-echarts/components/ECharts.vue?vue&type=template&id=e0eafbb8&");
-/* harmony import */var _ECharts_vue_vue_type_script_lang_js___WEBPACK_IMPORTED_MODULE_1__=__webpack_require__(/*! ./ECharts.vue?vue&type=script&lang=js& */"./node_modules/vue-echarts/components/ECharts.vue?vue&type=script&lang=js&");
-/* empty/unused harmony star reexport */ /* harmony import */var _ECharts_vue_vue_type_style_index_0_lang_css___WEBPACK_IMPORTED_MODULE_2__=__webpack_require__(/*! ./ECharts.vue?vue&type=style&index=0&lang=css& */"./node_modules/vue-echarts/components/ECharts.vue?vue&type=style&index=0&lang=css&");
+/* harmony import */var _ECharts_vue_vue_type_template_id_e0eafbb8__WEBPACK_IMPORTED_MODULE_0__=__webpack_require__(/*! ./ECharts.vue?vue&type=template&id=e0eafbb8 */"./node_modules/vue-echarts/components/ECharts.vue?vue&type=template&id=e0eafbb8");
+/* harmony import */var _ECharts_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__=__webpack_require__(/*! ./ECharts.vue?vue&type=script&lang=js */"./node_modules/vue-echarts/components/ECharts.vue?vue&type=script&lang=js");
+/* empty/unused harmony star reexport *//* harmony import */var _ECharts_vue_vue_type_style_index_0_id_e0eafbb8_lang_css__WEBPACK_IMPORTED_MODULE_2__=__webpack_require__(/*! ./ECharts.vue?vue&type=style&index=0&id=e0eafbb8&lang=css */"./node_modules/vue-echarts/components/ECharts.vue?vue&type=style&index=0&id=e0eafbb8&lang=css");
 /* harmony import */var _vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__=__webpack_require__(/*! ../../vue-loader/lib/runtime/componentNormalizer.js */"./node_modules/vue-loader/lib/runtime/componentNormalizer.js");
 
 
@@ -41981,82 +42716,73 @@ __webpack_require__.r(__webpack_exports__);
 /* normalize component */
 
 var component=Object(_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__["default"])(
-_ECharts_vue_vue_type_script_lang_js___WEBPACK_IMPORTED_MODULE_1__["default"],
-_ECharts_vue_vue_type_template_id_e0eafbb8___WEBPACK_IMPORTED_MODULE_0__["render"],
-_ECharts_vue_vue_type_template_id_e0eafbb8___WEBPACK_IMPORTED_MODULE_0__["staticRenderFns"],
+_ECharts_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__["default"],
+_ECharts_vue_vue_type_template_id_e0eafbb8__WEBPACK_IMPORTED_MODULE_0__["render"],
+_ECharts_vue_vue_type_template_id_e0eafbb8__WEBPACK_IMPORTED_MODULE_0__["staticRenderFns"],
 false,
 null,
 null,
-null);
+null
+
+);
 component.options.__file="node_modules/vue-echarts/components/ECharts.vue";
 /* harmony default export */__webpack_exports__["default"]=component.exports;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/vue-echarts/components/ECharts.vue?vue&type=script&lang=js&":
-
-
-
-
-function node_modulesVueEchartsComponentsEChartsVueVueTypeScriptLangJs(module,__webpack_exports__,__webpack_require__){
+/***/"./node_modules/vue-echarts/components/ECharts.vue?vue&type=script&lang=js":(
+/*!*********************************************************************************!*\
+  !*** ./node_modules/vue-echarts/components/ECharts.vue?vue&type=script&lang=js ***!
+  \*********************************************************************************/
+/*! exports provided: default */
+/***/function _node_modules_vueEcharts_components_EChartsVueVueTypeScriptLangJs(module,__webpack_exports__,__webpack_require__){
 __webpack_require__.r(__webpack_exports__);
-/* harmony import */var _vue_loader_lib_index_js_vue_loader_options_ECharts_vue_vue_type_script_lang_js___WEBPACK_IMPORTED_MODULE_0__=__webpack_require__(/*! -!../../vue-loader/lib??vue-loader-options!./ECharts.vue?vue&type=script&lang=js& */"./node_modules/vue-loader/lib/index.js?!./node_modules/vue-echarts/components/ECharts.vue?vue&type=script&lang=js&");
-/* empty/unused harmony star reexport */ /* harmony default export */__webpack_exports__["default"]=_vue_loader_lib_index_js_vue_loader_options_ECharts_vue_vue_type_script_lang_js___WEBPACK_IMPORTED_MODULE_0__["default"];
+/* harmony import */var _vue_loader_lib_index_js_vue_loader_options_ECharts_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__=__webpack_require__(/*! -!../../vue-loader/lib??vue-loader-options!./ECharts.vue?vue&type=script&lang=js */"./node_modules/vue-loader/lib/index.js?!./node_modules/vue-echarts/components/ECharts.vue?vue&type=script&lang=js");
+/* empty/unused harmony star reexport *//* harmony default export */__webpack_exports__["default"]=_vue_loader_lib_index_js_vue_loader_options_ECharts_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__["default"];
 
-/***/},
+/***/}),
 
-/***/"./node_modules/vue-echarts/components/ECharts.vue?vue&type=style&index=0&lang=css&":
-
-
-
-
-function node_modulesVueEchartsComponentsEChartsVueVueTypeStyleIndex0LangCss(module,__webpack_exports__,__webpack_require__){
+/***/"./node_modules/vue-echarts/components/ECharts.vue?vue&type=style&index=0&id=e0eafbb8&lang=css":(
+/*!*****************************************************************************************************!*\
+  !*** ./node_modules/vue-echarts/components/ECharts.vue?vue&type=style&index=0&id=e0eafbb8&lang=css ***!
+  \*****************************************************************************************************/
+/*! no static exports found */
+/***/function _node_modules_vueEcharts_components_EChartsVueVueTypeStyleIndex0IdE0eafbb8LangCss(module,__webpack_exports__,__webpack_require__){
 __webpack_require__.r(__webpack_exports__);
-/* harmony import */var _style_loader_index_js_css_loader_index_js_ref_6_1_vue_loader_lib_loaders_stylePostLoader_js_postcss_loader_src_index_js_ref_6_2_vue_loader_lib_index_js_vue_loader_options_ECharts_vue_vue_type_style_index_0_lang_css___WEBPACK_IMPORTED_MODULE_0__=__webpack_require__(/*! -!../../style-loader!../../css-loader??ref--6-1!../../vue-loader/lib/loaders/stylePostLoader.js!../../postcss-loader/src??ref--6-2!../../vue-loader/lib??vue-loader-options!./ECharts.vue?vue&type=style&index=0&lang=css& */"./node_modules/style-loader/index.js!./node_modules/css-loader/index.js?!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/src/index.js?!./node_modules/vue-loader/lib/index.js?!./node_modules/vue-echarts/components/ECharts.vue?vue&type=style&index=0&lang=css&");
-/* harmony reexport (unknown) */for(var __WEBPACK_IMPORT_KEY__ in _style_loader_index_js_css_loader_index_js_ref_6_1_vue_loader_lib_loaders_stylePostLoader_js_postcss_loader_src_index_js_ref_6_2_vue_loader_lib_index_js_vue_loader_options_ECharts_vue_vue_type_style_index_0_lang_css___WEBPACK_IMPORTED_MODULE_0__){if(["default"].indexOf(__WEBPACK_IMPORT_KEY__)<0)(function(key){__webpack_require__.d(__webpack_exports__,key,function(){return _style_loader_index_js_css_loader_index_js_ref_6_1_vue_loader_lib_loaders_stylePostLoader_js_postcss_loader_src_index_js_ref_6_2_vue_loader_lib_index_js_vue_loader_options_ECharts_vue_vue_type_style_index_0_lang_css___WEBPACK_IMPORTED_MODULE_0__[key];});})(__WEBPACK_IMPORT_KEY__);}
+/* harmony import */var _style_loader_index_js_css_loader_index_js_ref_6_1_vue_loader_lib_loaders_stylePostLoader_js_postcss_loader_src_index_js_ref_6_2_vue_loader_lib_index_js_vue_loader_options_ECharts_vue_vue_type_style_index_0_id_e0eafbb8_lang_css__WEBPACK_IMPORTED_MODULE_0__=__webpack_require__(/*! -!../../style-loader!../../css-loader??ref--6-1!../../vue-loader/lib/loaders/stylePostLoader.js!../../postcss-loader/src??ref--6-2!../../vue-loader/lib??vue-loader-options!./ECharts.vue?vue&type=style&index=0&id=e0eafbb8&lang=css */"./node_modules/style-loader/index.js!./node_modules/css-loader/index.js?!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/postcss-loader/src/index.js?!./node_modules/vue-loader/lib/index.js?!./node_modules/vue-echarts/components/ECharts.vue?vue&type=style&index=0&id=e0eafbb8&lang=css");
+/* harmony reexport (unknown) */for(var __WEBPACK_IMPORT_KEY__ in _style_loader_index_js_css_loader_index_js_ref_6_1_vue_loader_lib_loaders_stylePostLoader_js_postcss_loader_src_index_js_ref_6_2_vue_loader_lib_index_js_vue_loader_options_ECharts_vue_vue_type_style_index_0_id_e0eafbb8_lang_css__WEBPACK_IMPORTED_MODULE_0__)if(["default"].indexOf(__WEBPACK_IMPORT_KEY__)<0)(function(key){__webpack_require__.d(__webpack_exports__,key,function(){return _style_loader_index_js_css_loader_index_js_ref_6_1_vue_loader_lib_loaders_stylePostLoader_js_postcss_loader_src_index_js_ref_6_2_vue_loader_lib_index_js_vue_loader_options_ECharts_vue_vue_type_style_index_0_id_e0eafbb8_lang_css__WEBPACK_IMPORTED_MODULE_0__[key];});})(__WEBPACK_IMPORT_KEY__);
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/vue-echarts/components/ECharts.vue?vue&type=template&id=e0eafbb8&":
-
-
-
-
-function node_modulesVueEchartsComponentsEChartsVueVueTypeTemplateIdE0eafbb8(module,__webpack_exports__,__webpack_require__){
+/***/"./node_modules/vue-echarts/components/ECharts.vue?vue&type=template&id=e0eafbb8":(
+/*!***************************************************************************************!*\
+  !*** ./node_modules/vue-echarts/components/ECharts.vue?vue&type=template&id=e0eafbb8 ***!
+  \***************************************************************************************/
+/*! exports provided: render, staticRenderFns */
+/***/function _node_modules_vueEcharts_components_EChartsVueVueTypeTemplateIdE0eafbb8(module,__webpack_exports__,__webpack_require__){
 __webpack_require__.r(__webpack_exports__);
-/* harmony import */var _vue_loader_lib_loaders_templateLoader_js_vue_loader_options_vue_loader_lib_index_js_vue_loader_options_ECharts_vue_vue_type_template_id_e0eafbb8___WEBPACK_IMPORTED_MODULE_0__=__webpack_require__(/*! -!../../vue-loader/lib/loaders/templateLoader.js??vue-loader-options!../../vue-loader/lib??vue-loader-options!./ECharts.vue?vue&type=template&id=e0eafbb8& */"./node_modules/vue-loader/lib/loaders/templateLoader.js?!./node_modules/vue-loader/lib/index.js?!./node_modules/vue-echarts/components/ECharts.vue?vue&type=template&id=e0eafbb8&");
-/* harmony reexport (safe) */__webpack_require__.d(__webpack_exports__,"render",function(){return _vue_loader_lib_loaders_templateLoader_js_vue_loader_options_vue_loader_lib_index_js_vue_loader_options_ECharts_vue_vue_type_template_id_e0eafbb8___WEBPACK_IMPORTED_MODULE_0__["render"];});
+/* harmony import */var _vue_loader_lib_loaders_templateLoader_js_ref_6_vue_loader_lib_index_js_vue_loader_options_ECharts_vue_vue_type_template_id_e0eafbb8__WEBPACK_IMPORTED_MODULE_0__=__webpack_require__(/*! -!../../vue-loader/lib/loaders/templateLoader.js??ref--6!../../vue-loader/lib??vue-loader-options!./ECharts.vue?vue&type=template&id=e0eafbb8 */"./node_modules/vue-loader/lib/loaders/templateLoader.js?!./node_modules/vue-loader/lib/index.js?!./node_modules/vue-echarts/components/ECharts.vue?vue&type=template&id=e0eafbb8");
+/* harmony reexport (safe) */__webpack_require__.d(__webpack_exports__,"render",function(){return _vue_loader_lib_loaders_templateLoader_js_ref_6_vue_loader_lib_index_js_vue_loader_options_ECharts_vue_vue_type_template_id_e0eafbb8__WEBPACK_IMPORTED_MODULE_0__["render"];});
 
-/* harmony reexport (safe) */__webpack_require__.d(__webpack_exports__,"staticRenderFns",function(){return _vue_loader_lib_loaders_templateLoader_js_vue_loader_options_vue_loader_lib_index_js_vue_loader_options_ECharts_vue_vue_type_template_id_e0eafbb8___WEBPACK_IMPORTED_MODULE_0__["staticRenderFns"];});
-
-
-
-/***/},
-
-/***/"./node_modules/vue-loader/lib/index.js?!./node_modules/vue-echarts/components/ECharts.vue?vue&type=script&lang=js&":
+/* harmony reexport (safe) */__webpack_require__.d(__webpack_exports__,"staticRenderFns",function(){return _vue_loader_lib_loaders_templateLoader_js_ref_6_vue_loader_lib_index_js_vue_loader_options_ECharts_vue_vue_type_template_id_e0eafbb8__WEBPACK_IMPORTED_MODULE_0__["staticRenderFns"];});
 
 
 
+/***/}),
 
-function node_modulesVueLoaderLibIndexJsNode_modulesVueEchartsComponentsEChartsVueVueTypeScriptLangJs(module,__webpack_exports__,__webpack_require__){
+/***/"./node_modules/vue-loader/lib/index.js?!./node_modules/vue-echarts/components/ECharts.vue?vue&type=script&lang=js":(
+/*!***********************************************************************************************************************************!*\
+  !*** ./node_modules/vue-loader/lib??vue-loader-options!./node_modules/vue-echarts/components/ECharts.vue?vue&type=script&lang=js ***!
+  \***********************************************************************************************************************************/
+/*! exports provided: default */
+/***/function _node_modules_vueLoader_lib_indexJs_node_modules_vueEcharts_components_EChartsVueVueTypeScriptLangJs(module,__webpack_exports__,__webpack_require__){
 __webpack_require__.r(__webpack_exports__);
 /* harmony import */var echarts_lib_echarts__WEBPACK_IMPORTED_MODULE_0__=__webpack_require__(/*! echarts/lib/echarts */"./node_modules/echarts/lib/echarts.js");
 /* harmony import */var echarts_lib_echarts__WEBPACK_IMPORTED_MODULE_0___default=/*#__PURE__*/__webpack_require__.n(echarts_lib_echarts__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */var lodash_debounce__WEBPACK_IMPORTED_MODULE_1__=__webpack_require__(/*! lodash/debounce */"./node_modules/lodash/debounce.js");
 /* harmony import */var lodash_debounce__WEBPACK_IMPORTED_MODULE_1___default=/*#__PURE__*/__webpack_require__.n(lodash_debounce__WEBPACK_IMPORTED_MODULE_1__);
 /* harmony import */var resize_detector__WEBPACK_IMPORTED_MODULE_2__=__webpack_require__(/*! resize-detector */"./node_modules/resize-detector/esm/index.js");
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
 
 
 
@@ -42073,18 +42799,18 @@ initOptions:Object,
 group:String,
 autoresize:Boolean,
 watchShallow:Boolean,
-manualUpdate:Boolean},
-
+manualUpdate:Boolean
+},
 data:function data(){
 return {
-lastArea:0};
-
+lastArea:0
+};
 },
 watch:{
 group:function group(_group){
 this.chart.group=_group;
-}},
-
+}
+},
 methods:{
 // provide an explicit merge option method
 mergeOptions:function mergeOptions(options,notMerge,lazyUpdate){
@@ -42189,8 +42915,8 @@ _this2.resize();
 _this2.lastArea=_this2.getArea();
 },
 100,
-{leading:true});
-
+{leading:true}
+);
 Object(resize_detector__WEBPACK_IMPORTED_MODULE_2__["addListener"])(this.$el,this.__resizeHandler);
 }
 
@@ -42202,27 +42928,27 @@ width:{
 configurable:true,
 get:function get(){
 return _this2.delegateGet('getWidth');
-}},
-
+}
+},
 height:{
 configurable:true,
 get:function get(){
 return _this2.delegateGet('getHeight');
-}},
-
+}
+},
 isDisposed:{
 configurable:true,
 get:function get(){
 return !!_this2.delegateGet('isDisposed');
-}},
-
+}
+},
 computedOptions:{
 configurable:true,
 get:function get(){
 return _this2.delegateGet('getOption');
-}}});
-
-
+}
+}
+});
 
 this.chart=chart;
 },
@@ -42249,8 +42975,8 @@ _this3.init();
 _this3.chart.setOption(val,val!==oldVal);
 }
 },
-{deep:!this.watchShallow});
-
+{deep:!this.watchShallow}
+);
 }
 },
 destroy:function destroy(){
@@ -42265,8 +42991,8 @@ if(this.chart){
 this.destroy();
 this.init();
 }
-}},
-
+}
+},
 created:function created(){var _this4=this;
 this.initOptionsWatcher();
 
@@ -42276,8 +43002,8 @@ prop,
 function(){
 _this4.refresh();
 },
-{deep:true});
-
+{deep:true}
+);
 });
 
 REWATCH_TRIGGERS.forEach(function(prop){
@@ -42318,25 +43044,24 @@ echarts_lib_echarts__WEBPACK_IMPORTED_MODULE_0___default.a.registerMap(mapName,g
 registerTheme:function registerTheme(name,theme){
 echarts_lib_echarts__WEBPACK_IMPORTED_MODULE_0___default.a.registerTheme(name,theme);
 },
-graphic:echarts_lib_echarts__WEBPACK_IMPORTED_MODULE_0___default.a.graphic};
+graphic:echarts_lib_echarts__WEBPACK_IMPORTED_MODULE_0___default.a.graphic
+};
 
 
+/***/}),
 
-/***/},
-
-/***/"./node_modules/vue-loader/lib/loaders/templateLoader.js?!./node_modules/vue-loader/lib/index.js?!./node_modules/vue-echarts/components/ECharts.vue?vue&type=template&id=e0eafbb8&":
-
-
-
-
-function node_modulesVueLoaderLibLoadersTemplateLoaderJsNode_modulesVueLoaderLibIndexJsNode_modulesVueEchartsComponentsEChartsVueVueTypeTemplateIdE0eafbb8(module,__webpack_exports__,__webpack_require__){
+/***/"./node_modules/vue-loader/lib/loaders/templateLoader.js?!./node_modules/vue-loader/lib/index.js?!./node_modules/vue-echarts/components/ECharts.vue?vue&type=template&id=e0eafbb8":(
+/*!*********************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/vue-loader/lib/loaders/templateLoader.js??ref--6!./node_modules/vue-loader/lib??vue-loader-options!./node_modules/vue-echarts/components/ECharts.vue?vue&type=template&id=e0eafbb8 ***!
+  \*********************************************************************************************************************************************************************************************************/
+/*! exports provided: render, staticRenderFns */
+/***/function _node_modules_vueLoader_lib_loaders_templateLoaderJs_node_modules_vueLoader_lib_indexJs_node_modules_vueEcharts_components_EChartsVueVueTypeTemplateIdE0eafbb8(module,__webpack_exports__,__webpack_require__){
 __webpack_require__.r(__webpack_exports__);
 /* harmony export (binding) */__webpack_require__.d(__webpack_exports__,"render",function(){return render;});
 /* harmony export (binding) */__webpack_require__.d(__webpack_exports__,"staticRenderFns",function(){return staticRenderFns;});
 var render=function render(){
-var _vm=this;
-var _h=_vm.$createElement;
-var _c=_vm._self._c||_h;
+var _vm=this,
+_c=_vm._self._c;
 return _c("div",{staticClass:"echarts"});
 };
 var staticRenderFns=[];
@@ -42344,14 +43069,14 @@ render._withStripped=true;
 
 
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/Element.js":
-
-
-
-
-function node_modulesZrenderLibElementJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/Element.js":(
+/*!*********************************************!*\
+  !*** ./node_modules/zrender/lib/Element.js ***!
+  \*********************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_ElementJs(module,exports,__webpack_require__){
 
 var guid=__webpack_require__(/*! ./core/guid */"./node_modules/zrender/lib/core/guid.js");
 
@@ -42443,8 +43168,8 @@ break;
 
 case'vertical':
 dx=0;
-break;}
-
+break;
+}
 
 var m=this.transform;
 
@@ -42615,22 +43340,22 @@ zr.animation.removeAnimator(animators[i]);
 if(this.clipPath){
 this.clipPath.removeSelfFromZr(zr);
 }
-}};
-
+}
+};
 zrUtil.mixin(Element,Animatable);
 zrUtil.mixin(Element,Transformable);
 zrUtil.mixin(Element,Eventful);
 var _default=Element;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/Handler.js":
-
-
-
-
-function node_modulesZrenderLibHandlerJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/Handler.js":(
+/*!*********************************************!*\
+  !*** ./node_modules/zrender/lib/Handler.js ***!
+  \*********************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_HandlerJs(module,exports,__webpack_require__){
 
 var util=__webpack_require__(/*! ./core/util */"./node_modules/zrender/lib/core/util.js");
 
@@ -42721,8 +43446,8 @@ pinchScale:event.pinchScale,
 wheelDelta:event.zrDelta,
 zrByTouch:event.zrByTouch,
 which:event.which,
-stop:stopEvent};
-
+stop:stopEvent
+};
 }
 
 function stopEvent(){
@@ -42824,8 +43549,8 @@ lastHoveredTarget=lastHovered.target;
 
 var hovered=this._hovered=isOutside?{
 x:x,
-y:y}:
-this.findHover(x,y);
+y:y
+}:this.findHover(x,y);
 var hoveredTarget=hovered.target;
 var proxy=this.proxy;
 proxy.setCursor&&proxy.setCursor(hoveredTarget?hoveredTarget.cursor:'default');// Mouse out on previous hovered element
@@ -42854,8 +43579,8 @@ if(eventControl!=='no_globalout'){
 // the `globalout` should have been triggered. But currently not.
 !zrIsToLocalDOM&&this.trigger('globalout',{
 type:'globalout',
-event:event});
-
+event:event
+});
 }
 },
 
@@ -42951,8 +43676,8 @@ findHover:function findHover(x,y,exclude){
 var list=this.storage.getDisplayList();
 var out={
 x:x,
-y:y};
-
+y:y
+};
 
 for(var i=list.length-1;i>=0;i--){
 var hoverCheckResult;
@@ -42984,11 +43709,11 @@ if(gestureInfo){
 var type=gestureInfo.type;
 event.gestureEvent=type;
 this.dispatchToElement({
-target:gestureInfo.target},
-type,gestureInfo.event);
+target:gestureInfo.target
+},type,gestureInfo.event);
 }
-}};
-// Common handlers
+}
+};// Common handlers
 
 util.each(['click','mousedown','mouseup','mousewheel','dblclick','contextmenu'],function(name){
 Handler.prototype[name]=function(event){
@@ -43068,14 +43793,14 @@ util.mixin(Handler,Draggable);
 var _default=Handler;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/Layer.js":
-
-
-
-
-function node_modulesZrenderLibLayerJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/Layer.js":(
+/*!*******************************************!*\
+  !*** ./node_modules/zrender/lib/Layer.js ***!
+  \*******************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_LayerJs(module,exports,__webpack_require__){
 
 var util=__webpack_require__(/*! ./core/util */"./node_modules/zrender/lib/core/util.js");
 
@@ -43287,8 +44012,8 @@ clearColorGradientOrPattern=clearColor.__canvasGradient||Style.getGradient(ctx,c
 x:0,
 y:0,
 width:width,
-height:height});
-
+height:height
+});
 clearColor.__canvasGradient=clearColorGradientOrPattern;
 }// Pattern
 else if(clearColor.image){
@@ -43308,19 +44033,19 @@ ctx.globalAlpha=lastFrameAlpha;
 ctx.drawImage(domBack,0,0,width,height);
 ctx.restore();
 }
-}};
-
+}
+};
 var _default=Layer;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/Painter.js":
-
-
-
-
-function node_modulesZrenderLibPainterJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/Painter.js":(
+/*!*********************************************!*\
+  !*** ./node_modules/zrender/lib/Painter.js ***!
+  \*********************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_PainterJs(module,exports,__webpack_require__){
 
 var _config=__webpack_require__(/*! ./config */"./node_modules/zrender/lib/config.js");
 
@@ -43567,8 +44292,8 @@ var viewportRoot=this.getViewportRoot();
 if(viewportRoot){
 return {
 offsetLeft:viewportRoot.offsetLeft||0,
-offsetTop:viewportRoot.offsetTop||0};
-
+offsetTop:viewportRoot.offsetTop||0
+};
 }
 },
 
@@ -43607,8 +44332,8 @@ style:el.style,
 shape:el.shape,
 z:el.z,
 z2:el.z2,
-silent:el.silent});
-
+silent:el.silent
+});
 elMirror.__from=el;
 el.__hoverMir=elMirror;
 hoverStyle&&elMirror.setStyle(hoverStyle);
@@ -44320,8 +45045,8 @@ ctx.dpr=dpr;
 var pathTransform={
 position:path.position,
 rotation:path.rotation,
-scale:path.scale};
-
+scale:path.scale
+};
 path.position=[leftMargin-rect.x,topMargin-rect.y];
 path.rotation=0;
 path.scale=[1,1];
@@ -44336,9 +45061,9 @@ var imgShape=new ImageShape({
 style:{
 x:0,
 y:0,
-image:canvas}});
-
-
+image:canvas
+}
+});
 
 if(pathTransform.position!=null){
 imgShape.position=path.position=pathTransform.position;
@@ -44353,19 +45078,19 @@ imgShape.scale=path.scale=pathTransform.scale;
 }
 
 return imgShape;
-}};
-
+}
+};
 var _default=Painter;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/Storage.js":
-
-
-
-
-function node_modulesZrenderLibStorageJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/Storage.js":(
+/*!*********************************************!*\
+  !*** ./node_modules/zrender/lib/Storage.js ***!
+  \*********************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_StorageJs(module,exports,__webpack_require__){
 
 var util=__webpack_require__(/*! ./core/util */"./node_modules/zrender/lib/core/util.js");
 
@@ -44595,19 +45320,19 @@ return this;
 dispose:function dispose(){
 this._renderList=this._roots=null;
 },
-displayableSortFunc:shapeCompareFunc};
-
+displayableSortFunc:shapeCompareFunc
+};
 var _default=Storage;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/animation/Animation.js":
-
-
-
-
-function node_modulesZrenderLibAnimationAnimationJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/animation/Animation.js":(
+/*!*********************************************************!*\
+  !*** ./node_modules/zrender/lib/animation/Animation.js ***!
+  \*********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_animation_AnimationJs(module,exports,__webpack_require__){
 
 var util=__webpack_require__(/*! ../core/util */"./node_modules/zrender/lib/core/util.js");
 
@@ -44851,20 +45576,20 @@ options=options||{};
 var animator=new Animator(target,options.loop,options.getter,options.setter);
 this.addAnimator(animator);
 return animator;
-}};
-
+}
+};
 util.mixin(Animation,Dispatcher);
 var _default=Animation;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/animation/Animator.js":
-
-
-
-
-function node_modulesZrenderLibAnimationAnimatorJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/animation/Animator.js":(
+/*!********************************************************!*\
+  !*** ./node_modules/zrender/lib/animation/Animator.js ***!
+  \********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_animation_AnimatorJs(module,exports,__webpack_require__){
 
 var Clip=__webpack_require__(/*! ./Clip */"./node_modules/zrender/lib/animation/Clip.js");
 
@@ -45272,8 +45997,8 @@ life:trackMaxTime,
 loop:animator._loop,
 delay:animator._delay,
 onframe:onframe,
-ondestroy:oneTrackDone});
-
+ondestroy:oneTrackDone
+});
 
 if(easing&&easing!=='spline'){
 clip.easing=easing;
@@ -45338,15 +46063,15 @@ continue;
 if(time!==0){
 tracks[propName].push({
 time:0,
-value:cloneValue(value)});
-
+value:cloneValue(value)
+});
 }
 }
 
 tracks[propName].push({
 time:time,
-value:props[propName]});
-
+value:props[propName]
+});
 }
 
 return this;
@@ -45506,19 +46231,19 @@ return this;
    */
 getClips:function getClips(){
 return this._clipList;
-}};
-
+}
+};
 var _default=Animator;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/animation/Clip.js":
-
-
-
-
-function node_modulesZrenderLibAnimationClipJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/animation/Clip.js":(
+/*!****************************************************!*\
+  !*** ./node_modules/zrender/lib/animation/Clip.js ***!
+  \****************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_animation_ClipJs(module,exports,__webpack_require__){
 
 var easingFuncs=__webpack_require__(/*! ./easing */"./node_modules/zrender/lib/animation/easing.js");
 
@@ -45617,19 +46342,19 @@ this._paused=true;
 },
 resume:function resume(){
 this._paused=false;
-}};
-
+}
+};
 var _default=Clip;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/animation/easing.js":
-
-
-
-
-function node_modulesZrenderLibAnimationEasingJs(module,exports){
+/***/"./node_modules/zrender/lib/animation/easing.js":(
+/*!******************************************************!*\
+  !*** ./node_modules/zrender/lib/animation/easing.js ***!
+  \******************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_animation_easingJs(module,exports){
 
 /**
  * 缓动代码来自 https://github.com/sole/tween.js/blob/master/src/Tween.js
@@ -46005,19 +46730,19 @@ return easing.bounceIn(k*2)*0.5;
 }
 
 return easing.bounceOut(k*2-1)*0.5+0.5;
-}};
-
+}
+};
 var _default=easing;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/animation/requestAnimationFrame.js":
-
-
-
-
-function node_modulesZrenderLibAnimationRequestAnimationFrameJs(module,exports){
+/***/"./node_modules/zrender/lib/animation/requestAnimationFrame.js":(
+/*!*********************************************************************!*\
+  !*** ./node_modules/zrender/lib/animation/requestAnimationFrame.js ***!
+  \*********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_animation_requestAnimationFrameJs(module,exports){
 
 var _default=typeof window!=='undefined'&&(window.requestAnimationFrame&&window.requestAnimationFrame.bind(window)||// https://github.com/ecomfe/zrender/issues/189#issuecomment-224919809
 window.msRequestAnimationFrame&&window.msRequestAnimationFrame.bind(window)||window.mozRequestAnimationFrame||window.webkitRequestAnimationFrame)||function(func){
@@ -46026,14 +46751,14 @@ setTimeout(func,16);
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/config.js":
-
-
-
-
-function node_modulesZrenderLibConfigJs(module,exports){
+/***/"./node_modules/zrender/lib/config.js":(
+/*!********************************************!*\
+  !*** ./node_modules/zrender/lib/config.js ***!
+  \********************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_configJs(module,exports){
 
 var dpr=1;// If in browser environment
 
@@ -46059,14 +46784,14 @@ var devicePixelRatio=dpr;
 exports.debugMode=debugMode;
 exports.devicePixelRatio=devicePixelRatio;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/contain/arc.js":
-
-
-
-
-function node_modulesZrenderLibContainArcJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/contain/arc.js":(
+/*!*************************************************!*\
+  !*** ./node_modules/zrender/lib/contain/arc.js ***!
+  \*************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_contain_arcJs(module,exports,__webpack_require__){
 
 var _util=__webpack_require__(/*! ./util */"./node_modules/zrender/lib/contain/util.js");
 
@@ -46129,14 +46854,14 @@ return angle>=startAngle&&angle<=endAngle||angle+PI2>=startAngle&&angle+PI2<=end
 
 exports.containStroke=containStroke;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/contain/cubic.js":
-
-
-
-
-function node_modulesZrenderLibContainCubicJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/contain/cubic.js":(
+/*!***************************************************!*\
+  !*** ./node_modules/zrender/lib/contain/cubic.js ***!
+  \***************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_contain_cubicJs(module,exports,__webpack_require__){
 
 var curve=__webpack_require__(/*! ../core/curve */"./node_modules/zrender/lib/core/curve.js");
 
@@ -46172,14 +46897,14 @@ return d<=_l/2;
 
 exports.containStroke=containStroke;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/contain/line.js":
-
-
-
-
-function node_modulesZrenderLibContainLineJs(module,exports){
+/***/"./node_modules/zrender/lib/contain/line.js":(
+/*!**************************************************!*\
+  !*** ./node_modules/zrender/lib/contain/line.js ***!
+  \**************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_contain_lineJs(module,exports){
 
 /**
  * 线段包含判断
@@ -46221,14 +46946,14 @@ return _s<=_l/2*_l/2;
 
 exports.containStroke=containStroke;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/contain/path.js":
-
-
-
-
-function node_modulesZrenderLibContainPathJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/contain/path.js":(
+/*!**************************************************!*\
+  !*** ./node_modules/zrender/lib/contain/path.js ***!
+  \**************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_contain_pathJs(module,exports,__webpack_require__){
 
 var PathProxy=__webpack_require__(/*! ../core/PathProxy */"./node_modules/zrender/lib/core/PathProxy.js");
 
@@ -46605,8 +47330,8 @@ w+=windingLine(xi,yi,x0,y0,x,y);// 如果被任何一个 subpath 包含
 
 xi=x0;
 yi=y0;
-break;}
-
+break;
+}
 }
 
 if(!isStroke&&!isAroundEqual(yi,y0)){
@@ -46627,14 +47352,14 @@ return containPath(pathData,lineWidth,true,x,y);
 exports.contain=contain;
 exports.containStroke=containStroke;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/contain/polygon.js":
-
-
-
-
-function node_modulesZrenderLibContainPolygonJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/contain/polygon.js":(
+/*!*****************************************************!*\
+  !*** ./node_modules/zrender/lib/contain/polygon.js ***!
+  \*****************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_contain_polygonJs(module,exports,__webpack_require__){
 
 var windingLine=__webpack_require__(/*! ./windingLine */"./node_modules/zrender/lib/contain/windingLine.js");
 
@@ -46670,14 +47395,14 @@ return w!==0;
 
 exports.contain=contain;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/contain/quadratic.js":
-
-
-
-
-function node_modulesZrenderLibContainQuadraticJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/contain/quadratic.js":(
+/*!*******************************************************!*\
+  !*** ./node_modules/zrender/lib/contain/quadratic.js ***!
+  \*******************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_contain_quadraticJs(module,exports,__webpack_require__){
 
 var _curve=__webpack_require__(/*! ../core/curve */"./node_modules/zrender/lib/core/curve.js");
 
@@ -46713,14 +47438,14 @@ return d<=_l/2;
 
 exports.containStroke=containStroke;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/contain/text.js":
-
-
-
-
-function node_modulesZrenderLibContainTextJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/contain/text.js":(
+/*!**************************************************!*\
+  !*** ./node_modules/zrender/lib/contain/text.js ***!
+  \**************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_contain_textJs(module,exports,__webpack_require__){
 
 var BoundingRect=__webpack_require__(/*! ../core/BoundingRect */"./node_modules/zrender/lib/core/BoundingRect.js");
 
@@ -46817,8 +47542,8 @@ truncate:truncate,
 font:font,
 textAlign:textAlign,
 textPadding:textPadding,
-textLineHeight:textLineHeight});
-
+textLineHeight:textLineHeight
+});
 var outerWidth=contentBlock.outerWidth;
 var outerHeight=contentBlock.outerHeight;
 var x=adjustTextX(0,outerWidth,textAlign);
@@ -46966,8 +47691,8 @@ x+=width-distance;
 y+=height-distance;
 textAlign='right';
 textVerticalAlign='bottom';
-break;}
-
+break;
+}
 
 out=out||{};
 out.x=x;
@@ -46990,8 +47715,8 @@ return out;
 function adjustTextPositionOnRect(textPosition,rect,distance){
 var dummyStyle={
 textPosition:textPosition,
-textDistance:distance};
-
+textDistance:distance
+};
 return calculateTextPosition({},dummyStyle,rect);
 }
 /**
@@ -47173,8 +47898,8 @@ lines=[];
 }else if(truncOuterWidth!=null){
 var options=prepareTruncateOptions(truncOuterWidth-(padding?padding[1]+padding[3]:0),font,truncate.ellipsis,{
 minChar:truncate.minChar,
-placeholder:truncate.placeholder});
-// FIXME
+placeholder:truncate.placeholder
+});// FIXME
 // It is not appropriate that every line has '...' when truncate multiple lines.
 
 for(var i=0,len=lines.length;i<len;i++){
@@ -47188,8 +47913,8 @@ lines:lines,
 height:height,
 outerHeight:outerHeight,
 lineHeight:lineHeight,
-canCacheByTextString:canCacheByTextString};
-
+canCacheByTextString:canCacheByTextString
+};
 }
 /**
  * For example: 'some text {a|some text}other text{b|some text}xxx{c|}xxx'
@@ -47227,8 +47952,8 @@ function parseRichText(text,style){
 var contentBlock={
 lines:[],
 width:0,
-height:0};
-
+height:0
+};
 text!=null&&(text+='');
 
 if(!text){
@@ -47295,8 +48020,8 @@ if(truncateHeight!=null&&contentHeight+token.lineHeight>truncateHeight){
 return {
 lines:[],
 width:0,
-height:0};
-
+height:0
+};
 }
 
 token.textWidth=getWidth(token.text,font);
@@ -47345,8 +48070,8 @@ token.text='';
 token.textWidth=tokenWidth=0;
 }else {
 token.text=truncateText(token.text,remianTruncWidth-paddingW,font,truncate.ellipsis,{
-minChar:truncate.minChar});
-
+minChar:truncate.minChar
+});
 token.textWidth=getWidth(token.text,font);
 tokenWidth=token.textWidth+paddingW;
 }
@@ -47391,13 +48116,13 @@ var text=strs[i];
 var token={
 styleName:styleName,
 text:text,
-isLineHolder:!text&&!isEmptyStr};
-// The first token should be appended to the last line.
+isLineHolder:!text&&!isEmptyStr
+};// The first token should be appended to the last line.
 
 if(!i){
 var tokens=(lines[lines.length-1]||(lines[0]={
-tokens:[]})).
-tokens;// Consider cases:
+tokens:[]
+})).tokens;// Consider cases:
 // (1) ''.split('\n') => ['', '\n', ''], the '' at the first item
 // (which is a placeholder) should be replaced by new token.
 // (2) A image backage, where token likes {a|}.
@@ -47413,8 +48138,8 @@ tokensLen===1&&tokens[0].isLineHolder?tokens[0]=token:// Consider text is '', on
 else {
 // If there is '', insert it as a placeholder.
 lines.push({
-tokens:[token]});
-
+tokens:[token]
+});
 }
 }
 }
@@ -47442,14 +48167,14 @@ exports.parsePlainText=parsePlainText;
 exports.parseRichText=parseRichText;
 exports.makeFont=makeFont;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/contain/util.js":
-
-
-
-
-function node_modulesZrenderLibContainUtilJs(module,exports){
+/***/"./node_modules/zrender/lib/contain/util.js":(
+/*!**************************************************!*\
+  !*** ./node_modules/zrender/lib/contain/util.js ***!
+  \**************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_contain_utilJs(module,exports){
 
 var PI2=Math.PI*2;
 
@@ -47465,14 +48190,14 @@ return angle;
 
 exports.normalizeRadian=normalizeRadian;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/contain/windingLine.js":
-
-
-
-
-function node_modulesZrenderLibContainWindingLineJs(module,exports){
+/***/"./node_modules/zrender/lib/contain/windingLine.js":(
+/*!*********************************************************!*\
+  !*** ./node_modules/zrender/lib/contain/windingLine.js ***!
+  \*********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_contain_windingLineJs(module,exports){
 
 function windingLine(x0,y0,x1,y1,x,y){
 if(y>y0&&y>y1||y<y0&&y<y1){
@@ -47498,14 +48223,14 @@ return x_===x?Infinity:x_>x?dir:0;
 
 module.exports=windingLine;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/container/Group.js":
-
-
-
-
-function node_modulesZrenderLibContainerGroupJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/container/Group.js":(
+/*!*****************************************************!*\
+  !*** ./node_modules/zrender/lib/container/Group.js ***!
+  \*****************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_container_GroupJs(module,exports,__webpack_require__){
 
 var zrUtil=__webpack_require__(/*! ../core/util */"./node_modules/zrender/lib/core/util.js");
 
@@ -47814,20 +48539,20 @@ rect.union(childRect);
 }
 
 return rect||tmpRect;
-}};
-
+}
+};
 zrUtil.inherits(Group,Element);
 var _default=Group;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/core/BoundingRect.js":
-
-
-
-
-function node_modulesZrenderLibCoreBoundingRectJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/core/BoundingRect.js":(
+/*!*******************************************************!*\
+  !*** ./node_modules/zrender/lib/core/BoundingRect.js ***!
+  \*******************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_core_BoundingRectJs(module,exports,__webpack_require__){
 
 var vec2=__webpack_require__(/*! ./vector */"./node_modules/zrender/lib/core/vector.js");
 
@@ -47993,10 +48718,10 @@ return {
 x:this.x,
 y:this.y,
 width:this.width,
-height:this.height};
-
-}};
-
+height:this.height
+};
+}
+};
 /**
  * @param {Object|module:zrender/core/BoundingRect} rect
  * @param {number} rect.x
@@ -48013,14 +48738,14 @@ return new BoundingRect(rect.x,rect.y,rect.width,rect.height);
 var _default=BoundingRect;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/core/GestureMgr.js":
-
-
-
-
-function node_modulesZrenderLibCoreGestureMgrJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/core/GestureMgr.js":(
+/*!*****************************************************!*\
+  !*** ./node_modules/zrender/lib/core/GestureMgr.js ***!
+  \*****************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_core_GestureMgrJs(module,exports,__webpack_require__){
 
 var eventUtil=__webpack_require__(/*! ./event */"./node_modules/zrender/lib/core/event.js");
 
@@ -48057,8 +48782,8 @@ var trackItem={
 points:[],
 touches:[],
 target:target,
-event:event};
-
+event:event
+};
 
 for(var i=0,len=touches.length;i<len;i++){
 var touch=touches[i];
@@ -48079,8 +48804,8 @@ return gestureInfo;
 }
 }
 }
-}};
-
+}
+};
 
 function dist(pointPair){
 var dx=pointPair[1][0]-pointPair[0][0];
@@ -48113,23 +48838,23 @@ event.pinchY=pinchCenter[1];
 return {
 type:'pinch',
 target:track[0].target,
-event:event};
-
+event:event
+};
 }
 }// Only pinch currently.
-};
 
+};
 var _default=GestureMgr;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/core/LRU.js":
-
-
-
-
-function node_modulesZrenderLibCoreLRUJs(module,exports){
+/***/"./node_modules/zrender/lib/core/LRU.js":(
+/*!**********************************************!*\
+  !*** ./node_modules/zrender/lib/core/LRU.js ***!
+  \**********************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_core_LRUJs(module,exports){
 
 // Simple LRU cache use doubly linked list
 // @module zrender/core/LRU
@@ -48334,14 +49059,14 @@ this._map={};
 var _default=LRU;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/core/PathProxy.js":
-
-
-
-
-function node_modulesZrenderLibCorePathProxyJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/core/PathProxy.js":(
+/*!****************************************************!*\
+  !*** ./node_modules/zrender/lib/core/PathProxy.js ***!
+  \****************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_core_PathProxyJs(module,exports,__webpack_require__){
 
 var curve=__webpack_require__(/*! ./curve */"./node_modules/zrender/lib/core/curve.js");
 
@@ -48373,8 +49098,8 @@ Q:4,
 A:5,
 Z:6,
 // Rect
-R:7};
-// var CMD_MEM_SIZE = {
+R:7
+};// var CMD_MEM_SIZE = {
 //     M: 3,
 //     L: 3,
 //     C: 7,
@@ -48980,8 +49705,8 @@ break;
 case CMD.Z:
 xi=x0;
 yi=y0;
-break;}
-// Union
+break;
+}// Union
 
 
 vec2.min(min,min,min2);
@@ -49105,23 +49830,23 @@ break;
 case CMD.Z:
 ctx.closePath();
 xi=x0;
-yi=y0;}
-
+yi=y0;
 }
-}};
-
+}
+}
+};
 PathProxy.CMD=CMD;
 var _default=PathProxy;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/core/bbox.js":
-
-
-
-
-function node_modulesZrenderLibCoreBboxJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/core/bbox.js":(
+/*!***********************************************!*\
+  !*** ./node_modules/zrender/lib/core/bbox.js ***!
+  \***********************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_core_bboxJs(module,exports,__webpack_require__){
 
 var vec2=__webpack_require__(/*! ./vector */"./node_modules/zrender/lib/core/vector.js");
 
@@ -49345,14 +50070,14 @@ exports.fromCubic=fromCubic;
 exports.fromQuadratic=fromQuadratic;
 exports.fromArc=fromArc;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/core/curve.js":
-
-
-
-
-function node_modulesZrenderLibCoreCurveJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/core/curve.js":(
+/*!************************************************!*\
+  !*** ./node_modules/zrender/lib/core/curve.js ***!
+  \************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_core_curveJs(module,exports,__webpack_require__){
 
 var _vector=__webpack_require__(/*! ./vector */"./node_modules/zrender/lib/core/vector.js");
 
@@ -49887,14 +50612,14 @@ exports.quadraticExtremum=quadraticExtremum;
 exports.quadraticSubdivide=quadraticSubdivide;
 exports.quadraticProjectPoint=quadraticProjectPoint;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/core/dom.js":
-
-
-
-
-function node_modulesZrenderLibCoreDomJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/core/dom.js":(
+/*!**********************************************!*\
+  !*** ./node_modules/zrender/lib/core/dom.js ***!
+  \**********************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_core_domJs(module,exports,__webpack_require__){
 
 var env=__webpack_require__(/*! ./env */"./node_modules/zrender/lib/core/env.js");
 
@@ -50035,14 +50760,14 @@ exports.transformLocalCoord=transformLocalCoord;
 exports.transformCoordWithViewport=transformCoordWithViewport;
 exports.isCanvasEl=isCanvasEl;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/core/env.js":
-
-
-
-
-function node_modulesZrenderLibCoreEnvJs(module,exports){
+/***/"./node_modules/zrender/lib/core/env.js":(
+/*!**********************************************!*\
+  !*** ./node_modules/zrender/lib/core/env.js ***!
+  \**********************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_core_envJs(module,exports){
 
 /**
  * echarts设备环境识别
@@ -50066,8 +50791,8 @@ wxa:true,
 canvasSupported:true,
 svgSupported:false,
 touchEventsSupported:true,
-domSupported:false};
-
+domSupported:false
+};
 }else if(typeof document==='undefined'&&typeof self!=='undefined'){
 // In worker
 env={
@@ -50076,8 +50801,8 @@ os:{},
 node:false,
 worker:true,
 canvasSupported:true,
-domSupported:false};
-
+domSupported:false
+};
 }else if(typeof navigator==='undefined'){
 // In node
 env={
@@ -50088,8 +50813,8 @@ worker:false,
 // Assume canvas is supported
 canvasSupported:true,
 svgSupported:true,
-domSupported:false};
-
+domSupported:false
+};
 }else {
 env=detect(navigator.userAgent);
 }
@@ -50194,8 +50919,8 @@ pointerEventsSupported:// (1) Firefox supports pointer but not by default, only 
 // standard. So we exclude that. (IE 10 is hardly used on touch device)
 'onpointerdown'in window&&(browser.edge||browser.ie&&browser.version>=11),
 // passiveSupported: detectPassiveSupport()
-domSupported:typeof document!=='undefined'};
-
+domSupported:typeof document!=='undefined'
+};
 }// See https://github.com/WICG/EventListenerOptions/blob/gh-pages/explainer.md#feature-detection
 // function detectPassiveSupport() {
 //     // Test via a getter in the options object to see if the passive property is accessed
@@ -50215,14 +50940,14 @@ domSupported:typeof document!=='undefined'};
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/core/event.js":
-
-
-
-
-function node_modulesZrenderLibCoreEventJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/core/event.js":(
+/*!************************************************!*\
+  !*** ./node_modules/zrender/lib/core/event.js ***!
+  \************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_core_eventJs(module,exports,__webpack_require__){
 
 var Eventful=__webpack_require__(/*! ../mixin/Eventful */"./node_modules/zrender/lib/mixin/Eventful.js");
 
@@ -50495,14 +51220,14 @@ exports.stop=stop;
 exports.isMiddleOrRightButtonOnMouseUpDown=isMiddleOrRightButtonOnMouseUpDown;
 exports.notLeftMouse=notLeftMouse;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/core/fourPointsTransform.js":
-
-
-
-
-function node_modulesZrenderLibCoreFourPointsTransformJs(module,exports){
+/***/"./node_modules/zrender/lib/core/fourPointsTransform.js":(
+/*!**************************************************************!*\
+  !*** ./node_modules/zrender/lib/core/fourPointsTransform.js ***!
+  \**************************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_core_fourPointsTransformJs(module,exports){
 
 /**
  * The algoritm is learnt from
@@ -50599,14 +51324,14 @@ out[1]=(srcPointX*vh[3]+srcPointY*vh[4]+vh[5])/pk;
 
 exports.buildTransformer=buildTransformer;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/core/guid.js":
-
-
-
-
-function node_modulesZrenderLibCoreGuidJs(module,exports){
+/***/"./node_modules/zrender/lib/core/guid.js":(
+/*!***********************************************!*\
+  !*** ./node_modules/zrender/lib/core/guid.js ***!
+  \***********************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_core_guidJs(module,exports){
 
 /**
  * zrender: 生成唯一id
@@ -50621,14 +51346,14 @@ return idStart++;
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/core/log.js":
-
-
-
-
-function node_modulesZrenderLibCoreLogJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/core/log.js":(
+/*!**********************************************!*\
+  !*** ./node_modules/zrender/lib/core/log.js ***!
+  \**********************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_core_logJs(module,exports,__webpack_require__){
 
 var _config=__webpack_require__(/*! ../config */"./node_modules/zrender/lib/config.js");
 
@@ -50643,14 +51368,14 @@ logError=console.error;
 var _default=logError;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/core/matrix.js":
-
-
-
-
-function node_modulesZrenderLibCoreMatrixJs(module,exports){
+/***/"./node_modules/zrender/lib/core/matrix.js":(
+/*!*************************************************!*\
+  !*** ./node_modules/zrender/lib/core/matrix.js ***!
+  \*************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_core_matrixJs(module,exports){
 
 /**
  * 3x2矩阵操作类
@@ -50838,14 +51563,14 @@ exports.scale=scale;
 exports.invert=invert;
 exports.clone=clone;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/core/timsort.js":
-
-
-
-
-function node_modulesZrenderLibCoreTimsortJs(module,exports){
+/***/"./node_modules/zrender/lib/core/timsort.js":(
+/*!**************************************************!*\
+  !*** ./node_modules/zrender/lib/core/timsort.js ***!
+  \**************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_core_timsortJs(module,exports){
 
 // https://github.com/mziccard/node-timsort
 var DEFAULT_MIN_MERGE=32;
@@ -50932,9 +51657,9 @@ default:
 while(n>0){
 array[left+n]=array[left+n-1];
 n--;
-}}
+}
 
-
+}
 
 array[left]=pivot;
 }
@@ -51506,14 +52231,14 @@ ts.forceMergeRuns();
 
 module.exports=sort;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/core/util.js":
-
-
-
-
-function node_modulesZrenderLibCoreUtilJs(module,exports){
+/***/"./node_modules/zrender/lib/core/util.js":(
+/*!***********************************************!*\
+  !*** ./node_modules/zrender/lib/core/util.js ***!
+  \***********************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_core_utilJs(module,exports){
 
 /**
  * @module zrender/core/util
@@ -51528,8 +52253,8 @@ var BUILTIN_OBJECT={
 '[object CanvasPattern]':1,
 // For node-canvas
 '[object Image]':1,
-'[object Canvas]':1};
-
+'[object Canvas]':1
+};
 var TYPED_ARRAY={
 '[object Int8Array]':1,
 '[object Uint8Array]':1,
@@ -51539,8 +52264,8 @@ var TYPED_ARRAY={
 '[object Int32Array]':1,
 '[object Uint32Array]':1,
 '[object Float32Array]':1,
-'[object Float64Array]':1};
-
+'[object Float64Array]':1
+};
 var objToString=Object.prototype.toString;
 var arrayProto=Array.prototype;
 var nativeForEach=arrayProto.forEach;
@@ -52191,8 +52916,8 @@ this.data.hasOwnProperty(key)&&cb(this.data[key],key);
 // Do not use this method if performance sensitive.
 removeKey:function removeKey(key){
 delete this.data[key];
-}};
-
+}
+};
 
 function createHashMap(obj){
 return new HashMap(obj);
@@ -52256,14 +52981,14 @@ exports.createHashMap=createHashMap;
 exports.concatArray=concatArray;
 exports.noop=noop;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/core/vector.js":
-
-
-
-
-function node_modulesZrenderLibCoreVectorJs(module,exports){
+/***/"./node_modules/zrender/lib/core/vector.js":(
+/*!*************************************************!*\
+  !*** ./node_modules/zrender/lib/core/vector.js ***!
+  \*************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_core_vectorJs(module,exports){
 
 /* global Float32Array */
 var ArrayCtor=typeof Float32Array==='undefined'?Array:Float32Array;
@@ -52580,14 +53305,14 @@ exports.applyTransform=applyTransform;
 exports.min=min;
 exports.max=max;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/dom/HandlerProxy.js":
-
-
-
-
-function node_modulesZrenderLibDomHandlerProxyJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/dom/HandlerProxy.js":(
+/*!******************************************************!*\
+  !*** ./node_modules/zrender/lib/dom/HandlerProxy.js ***!
+  \******************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_dom_HandlerProxyJs(module,exports,__webpack_require__){
 
 var _event=__webpack_require__(/*! ../core/event */"./node_modules/zrender/lib/core/event.js");
 
@@ -52613,8 +53338,8 @@ var pointerEventNameMap={
 pointerdown:1,
 pointerup:1,
 pointermove:1,
-pointerout:1};
-
+pointerout:1
+};
 var pointerHandlerNames=zrUtil.map(mouseHandlerNames,function(name){
 var nm=name.replace('mouse','pointer');
 return pointerEventNameMap.hasOwnProperty(nm)?nm:name;
@@ -52622,14 +53347,14 @@ return pointerEventNameMap.hasOwnProperty(nm)?nm:name;
 return {
 mouse:mouseHandlerNames,
 touch:touchHandlerNames,
-pointer:pointerHandlerNames};
-
+pointer:pointerHandlerNames
+};
 }();
 
 var globalNativeListenerNames={
 mouse:['mousemove','mouseup'],
-pointer:['pointermove','pointerup']};
-
+pointer:['pointermove','pointerup']
+};
 
 function eventNameFix(name){
 return name==='mousewheel'&&env.browser.firefox?'DOMMouseScroll':name;
@@ -52845,8 +53570,8 @@ pointerout:function pointerout(event){
 if(!isPointerFromTouch(event)){
 localDOMHandlers.mouseout.call(this,event);
 }
-}};
-
+}
+};
 /**
  * Othere DOM UI Event handlers for zr dom.
  * @this {HandlerProxy}
@@ -52893,8 +53618,8 @@ if(pointerCaptureReleasing){
 event.zrEventControl='only_globalout';
 this.trigger('mouseout',event);
 }
-}};
-
+}
+};
 /**
  * @param {HandlerProxy} instance
  * @param {DOMHandlerScope} scope
@@ -52991,8 +53716,8 @@ scope.domHandlers[nativeEventName].call(instance,event);
 }
 
 mountSingleDOMEventListener(scope,nativeEventName,nativeEventListener,{
-capture:true}
-// See [Drag Outside] in `Handler.js`
+capture:true
+}// See [Drag Outside] in `Handler.js`
 );
 }
 }
@@ -53095,14 +53820,14 @@ zrUtil.mixin(HandlerDomProxy,Eventful);
 var _default=HandlerDomProxy;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/CompoundPath.js":
-
-
-
-
-function node_modulesZrenderLibGraphicCompoundPathJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/CompoundPath.js":(
+/*!**********************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/CompoundPath.js ***!
+  \**********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_CompoundPathJs(module,exports,__webpack_require__){
 
 var Path=__webpack_require__(/*! ./Path */"./node_modules/zrender/lib/graphic/Path.js");
 
@@ -53110,8 +53835,8 @@ var Path=__webpack_require__(/*! ./Path */"./node_modules/zrender/lib/graphic/Pa
 var _default=Path.extend({
 type:'compound',
 shape:{
-paths:null},
-
+paths:null
+},
 _updatePathDirty:function _updatePathDirty(){
 var dirtyPath=this.__dirtyPath;
 var paths=this.shape.paths;
@@ -53156,19 +53881,19 @@ getBoundingRect:function getBoundingRect(){
 this._updatePathDirty();
 
 return Path.prototype.getBoundingRect.call(this);
-}});
-
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/Displayable.js":
-
-
-
-
-function node_modulesZrenderLibGraphicDisplayableJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/Displayable.js":(
+/*!*********************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/Displayable.js ***!
+  \*********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_DisplayableJs(module,exports,__webpack_require__){
 
 var zrUtil=__webpack_require__(/*! ../core/util */"./node_modules/zrender/lib/core/util.js");
 
@@ -53440,22 +54165,22 @@ return this;
    *             textVerticalAlign: string. optional. use style.textVerticalAlign by default.
    *         }
    */
-calculateTextPosition:null};
-
+calculateTextPosition:null
+};
 zrUtil.inherits(Displayable,Element);
 zrUtil.mixin(Displayable,RectText);// zrUtil.mixin(Displayable, Stateful);
 
 var _default=Displayable;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/Gradient.js":
-
-
-
-
-function node_modulesZrenderLibGraphicGradientJs(module,exports){
+/***/"./node_modules/zrender/lib/graphic/Gradient.js":(
+/*!******************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/Gradient.js ***!
+  \******************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_GradientJs(module,exports){
 
 /**
  * @param {Array.<Object>} colorStops
@@ -53469,21 +54194,21 @@ constructor:Gradient,
 addColorStop:function addColorStop(offset,color){
 this.colorStops.push({
 offset:offset,
-color:color});
-
-}};
-
+color:color
+});
+}
+};
 var _default=Gradient;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/Image.js":
-
-
-
-
-function node_modulesZrenderLibGraphicImageJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/Image.js":(
+/*!***************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/Image.js ***!
+  \***************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_ImageJs(module,exports,__webpack_require__){
 
 var Displayable=__webpack_require__(/*! ./Displayable */"./node_modules/zrender/lib/graphic/Displayable.js");
 
@@ -53572,20 +54297,20 @@ this._rect=new BoundingRect(style.x||0,style.y||0,style.width||0,style.height||0
 }
 
 return this._rect;
-}};
-
+}
+};
 zrUtil.inherits(ZImage,Displayable);
 var _default=ZImage;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/IncrementalDisplayable.js":
-
-
-
-
-function node_modulesZrenderLibGraphicIncrementalDisplayableJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/IncrementalDisplayable.js":(
+/*!********************************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/IncrementalDisplayable.js ***!
+  \********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_IncrementalDisplayableJs(module,exports,__webpack_require__){
 
 var _util=__webpack_require__(/*! ../core/util */"./node_modules/zrender/lib/core/util.js");
 
@@ -53735,14 +54460,14 @@ inherits(IncrementalDisplayble,Displayble);
 var _default=IncrementalDisplayble;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/LinearGradient.js":
-
-
-
-
-function node_modulesZrenderLibGraphicLinearGradientJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/LinearGradient.js":(
+/*!************************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/LinearGradient.js ***!
+  \************************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_LinearGradientJs(module,exports,__webpack_require__){
 
 var zrUtil=__webpack_require__(/*! ../core/util */"./node_modules/zrender/lib/core/util.js");
 
@@ -53773,20 +54498,20 @@ Gradient.call(this,colorStops);
 };
 
 LinearGradient.prototype={
-constructor:LinearGradient};
-
+constructor:LinearGradient
+};
 zrUtil.inherits(LinearGradient,Gradient);
 var _default=LinearGradient;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/Path.js":
-
-
-
-
-function node_modulesZrenderLibGraphicPathJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/Path.js":(
+/*!**************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/Path.js ***!
+  \**************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_PathJs(module,exports,__webpack_require__){
 
 var Displayable=__webpack_require__(/*! ./Displayable */"./node_modules/zrender/lib/graphic/Displayable.js");
 
@@ -54112,8 +54837,8 @@ var m=this.transform;// Get the line scale.
 // for width.
 
 return m&&abs(m[0]-1)>1e-10&&abs(m[3]-1)>1e-10?Math.sqrt(abs(m[0]*m[3]-m[2]*m[1])):1;
-}};
-
+}
+};
 /**
  * 扩展一个 Path element, 比如星形，圆等。
  * Extend a path element
@@ -54167,14 +54892,14 @@ zrUtil.inherits(Path,Displayable);
 var _default=Path;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/Pattern.js":
-
-
-
-
-function node_modulesZrenderLibGraphicPatternJs(module,exports){
+/***/"./node_modules/zrender/lib/graphic/Pattern.js":(
+/*!*****************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/Pattern.js ***!
+  \*****************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_PatternJs(module,exports){
 
 var Pattern=function Pattern(image,repeat){
 // Should do nothing more in this constructor. Because gradient can be
@@ -54192,14 +54917,14 @@ return ctx.createPattern(this.image,this.repeat||'repeat');
 var _default=Pattern;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/RadialGradient.js":
-
-
-
-
-function node_modulesZrenderLibGraphicRadialGradientJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/RadialGradient.js":(
+/*!************************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/RadialGradient.js ***!
+  \************************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_RadialGradientJs(module,exports,__webpack_require__){
 
 var zrUtil=__webpack_require__(/*! ../core/util */"./node_modules/zrender/lib/core/util.js");
 
@@ -54228,20 +54953,20 @@ Gradient.call(this,colorStops);
 };
 
 RadialGradient.prototype={
-constructor:RadialGradient};
-
+constructor:RadialGradient
+};
 zrUtil.inherits(RadialGradient,Gradient);
 var _default=RadialGradient;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/Style.js":
-
-
-
-
-function node_modulesZrenderLibGraphicStyleJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/Style.js":(
+/*!***************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/Style.js ***!
+  \***************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_StyleJs(module,exports,__webpack_require__){
 
 var fixShadow=__webpack_require__(/*! ./helper/fixShadow */"./node_modules/zrender/lib/graphic/helper/fixShadow.js");
 
@@ -54704,8 +55429,8 @@ canvasGradient.addColorStop(colorStops[i].offset,colorStops[i].color);
 }
 
 return canvasGradient;
-}};
-
+}
+};
 var styleProto=Style.prototype;
 
 for(var i=0;i<STYLE_COMMON_PROPS.length;i++){
@@ -54721,14 +55446,14 @@ Style.getGradient=styleProto.getGradient;
 var _default=Style;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/Text.js":
-
-
-
-
-function node_modulesZrenderLibGraphicTextJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/Text.js":(
+/*!**************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/Text.js ***!
+  \**************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_TextJs(module,exports,__webpack_require__){
 
 var Displayable=__webpack_require__(/*! ./Displayable */"./node_modules/zrender/lib/graphic/Displayable.js");
 
@@ -54804,39 +55529,39 @@ this._rect=rect;
 }
 
 return this._rect;
-}};
-
+}
+};
 zrUtil.inherits(Text,Displayable);
 var _default=Text;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/constant.js":
-
-
-
-
-function node_modulesZrenderLibGraphicConstantJs(module,exports){
+/***/"./node_modules/zrender/lib/graphic/constant.js":(
+/*!******************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/constant.js ***!
+  \******************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_constantJs(module,exports){
 
 var ContextCachedBy={
 NONE:0,
 STYLE_BIND:1,
-PLAIN_TEXT:2};
-// Avoid confused with 0/false.
+PLAIN_TEXT:2
+};// Avoid confused with 0/false.
 
 var WILL_BE_RESTORED=9;
 exports.ContextCachedBy=ContextCachedBy;
 exports.WILL_BE_RESTORED=WILL_BE_RESTORED;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/helper/fixClipWithShadow.js":
-
-
-
-
-function node_modulesZrenderLibGraphicHelperFixClipWithShadowJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/helper/fixClipWithShadow.js":(
+/*!**********************************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/helper/fixClipWithShadow.js ***!
+  \**********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_helper_fixClipWithShadowJs(module,exports,__webpack_require__){
 
 var env=__webpack_require__(/*! ../../core/env */"./node_modules/zrender/lib/core/env.js");
 
@@ -54895,14 +55620,14 @@ style[shadowTemp[j][0]]=shadowTemp[j][2];
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/helper/fixShadow.js":
-
-
-
-
-function node_modulesZrenderLibGraphicHelperFixShadowJs(module,exports){
+/***/"./node_modules/zrender/lib/graphic/helper/fixShadow.js":(
+/*!**************************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/helper/fixShadow.js ***!
+  \**************************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_helper_fixShadowJs(module,exports){
 
 var SHADOW_PROPS={
 'shadowBlur':1,
@@ -54913,8 +55638,8 @@ var SHADOW_PROPS={
 'textShadowOffsetY':1,
 'textBoxShadowBlur':1,
 'textBoxShadowOffsetX':1,
-'textBoxShadowOffsetY':1};
-
+'textBoxShadowOffsetY':1
+};
 
 function _default(ctx,propName,value){
 if(SHADOW_PROPS.hasOwnProperty(propName)){
@@ -54926,14 +55651,14 @@ return value;
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/helper/image.js":
-
-
-
-
-function node_modulesZrenderLibGraphicHelperImageJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/helper/image.js":(
+/*!**********************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/helper/image.js ***!
+  \**********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_helper_imageJs(module,exports,__webpack_require__){
 
 var LRU=__webpack_require__(/*! ../../core/LRU */"./node_modules/zrender/lib/core/LRU.js");
 
@@ -54979,8 +55704,8 @@ var cachedImgObj=globalImageCache.get(newImageOrSrc);
 var pendingWrap={
 hostEl:hostEl,
 cb:cb,
-cbPayload:cbPayload};
-
+cbPayload:cbPayload
+};
 
 if(cachedImgObj){
 image=cachedImgObj.image;
@@ -54990,8 +55715,8 @@ image=new Image();
 image.onload=image.onerror=imageOnLoad;
 globalImageCache.put(newImageOrSrc,image.__cachedImgObj={
 image:image,
-pending:[pendingWrap]});
-
+pending:[pendingWrap]
+});
 image.src=image.__zrImageSrc=newImageOrSrc;
 }
 
@@ -55024,14 +55749,14 @@ exports.findExistImage=findExistImage;
 exports.createOrUpdateImage=createOrUpdateImage;
 exports.isImageReady=isImageReady;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/helper/poly.js":
-
-
-
-
-function node_modulesZrenderLibGraphicHelperPolyJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/helper/poly.js":(
+/*!*********************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/helper/poly.js ***!
+  \*********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_helper_polyJs(module,exports,__webpack_require__){
 
 var smoothSpline=__webpack_require__(/*! ./smoothSpline */"./node_modules/zrender/lib/graphic/helper/smoothSpline.js");
 
@@ -55071,14 +55796,14 @@ closePath&&ctx.closePath();
 
 exports.buildPath=buildPath;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/helper/roundRect.js":
-
-
-
-
-function node_modulesZrenderLibGraphicHelperRoundRectJs(module,exports){
+/***/"./node_modules/zrender/lib/graphic/helper/roundRect.js":(
+/*!**************************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/helper/roundRect.js ***!
+  \**************************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_helper_roundRectJs(module,exports){
 
 /**
  * @param {Object} ctx
@@ -55171,14 +55896,14 @@ r1!==0&&ctx.arc(x+r1,y+r1,r1,Math.PI,Math.PI*1.5);
 
 exports.buildPath=buildPath;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/helper/smoothBezier.js":
-
-
-
-
-function node_modulesZrenderLibGraphicHelperSmoothBezierJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/helper/smoothBezier.js":(
+/*!*****************************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/helper/smoothBezier.js ***!
+  \*****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_helper_smoothBezierJs(module,exports,__webpack_require__){
 
 var _vector=__webpack_require__(/*! ../../core/vector */"./node_modules/zrender/lib/core/vector.js");
 
@@ -55286,14 +56011,14 @@ return cps;
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/helper/smoothSpline.js":
-
-
-
-
-function node_modulesZrenderLibGraphicHelperSmoothSplineJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/helper/smoothSpline.js":(
+/*!*****************************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/helper/smoothSpline.js ***!
+  \*****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_helper_smoothSplineJs(module,exports,__webpack_require__){
 
 var _vector=__webpack_require__(/*! ../../core/vector */"./node_modules/zrender/lib/core/vector.js");
 
@@ -55364,14 +56089,14 @@ return ret;
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/helper/subPixelOptimize.js":
-
-
-
-
-function node_modulesZrenderLibGraphicHelperSubPixelOptimizeJs(module,exports){
+/***/"./node_modules/zrender/lib/graphic/helper/subPixelOptimize.js":(
+/*!*********************************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/helper/subPixelOptimize.js ***!
+  \*********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_helper_subPixelOptimizeJs(module,exports){
 
 /**
  * Sub-pixel optimize for canvas rendering, prevent from blur
@@ -55487,14 +56212,14 @@ exports.subPixelOptimizeLine=subPixelOptimizeLine;
 exports.subPixelOptimizeRect=subPixelOptimizeRect;
 exports.subPixelOptimize=subPixelOptimize;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/helper/text.js":
-
-
-
-
-function node_modulesZrenderLibGraphicHelperTextJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/helper/text.js":(
+/*!*********************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/helper/text.js ***!
+  \*********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_helper_textJs(module,exports,__webpack_require__){
 
 var _util=__webpack_require__(/*! ../../core/util */"./node_modules/zrender/lib/core/util.js");
 
@@ -55522,13 +56247,13 @@ var DEFAULT_FONT=textContain.DEFAULT_FONT;// TODO: Have not support 'start', 'en
 var VALID_TEXT_ALIGN={
 left:1,
 right:1,
-center:1};
-
+center:1
+};
 var VALID_TEXT_VERTICAL_ALIGN={
 top:1,
 bottom:1,
-middle:1};
-// Different from `STYLE_COMMON_PROPS` of `graphic/Style`,
+middle:1
+};// Different from `STYLE_COMMON_PROPS` of `graphic/Style`,
 // the default value of shadowColor is `'transparent'`.
 
 var SHADOW_STYLE_COMMON_PROPS=[['textShadowBlur','shadowBlur',0],['textShadowOffsetX','shadowOffsetX',0],['textShadowOffsetY','shadowOffsetY',0],['textShadowColor','shadowColor','transparent']];
@@ -55900,8 +56625,8 @@ x:x,
 y:y,
 width:width,
 height:height,
-r:textBorderRadius});
-
+r:textBorderRadius
+});
 }
 
 ctx.closePath();
@@ -56043,14 +56768,14 @@ exports.getFill=getFill;
 exports.parsePercent=parsePercent;
 exports.needDrawText=needDrawText;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/mixin/RectText.js":
-
-
-
-
-function node_modulesZrenderLibGraphicMixinRectTextJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/mixin/RectText.js":(
+/*!************************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/mixin/RectText.js ***!
+  \************************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_mixin_RectTextJs(module,exports,__webpack_require__){
 
 var textHelper=__webpack_require__(/*! ../helper/text */"./node_modules/zrender/lib/graphic/helper/text.js");
 
@@ -56110,19 +56835,19 @@ this.setTransform(ctx);
 
 textHelper.renderText(this,ctx,text,style,rect,WILL_BE_RESTORED);
 ctx.restore();
-}};
-
+}
+};
 var _default=RectText;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/shape/Arc.js":
-
-
-
-
-function node_modulesZrenderLibGraphicShapeArcJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/shape/Arc.js":(
+/*!*******************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/shape/Arc.js ***!
+  \*******************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_shape_ArcJs(module,exports,__webpack_require__){
 
 var Path=__webpack_require__(/*! ../Path */"./node_modules/zrender/lib/graphic/Path.js");
 
@@ -56138,12 +56863,12 @@ cy:0,
 r:0,
 startAngle:0,
 endAngle:Math.PI*2,
-clockwise:true},
-
+clockwise:true
+},
 style:{
 stroke:'#000',
-fill:null},
-
+fill:null
+},
 buildPath:function buildPath(ctx,shape){
 var x=shape.cx;
 var y=shape.cy;
@@ -56155,19 +56880,19 @@ var unitX=Math.cos(startAngle);
 var unitY=Math.sin(startAngle);
 ctx.moveTo(unitX*r+x,unitY*r+y);
 ctx.arc(x,y,r,startAngle,endAngle,!clockwise);
-}});
-
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/shape/BezierCurve.js":
-
-
-
-
-function node_modulesZrenderLibGraphicShapeBezierCurveJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/shape/BezierCurve.js":(
+/*!***************************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/shape/BezierCurve.js ***!
+  \***************************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_shape_BezierCurveJs(module,exports,__webpack_require__){
 
 var Path=__webpack_require__(/*! ../Path */"./node_modules/zrender/lib/graphic/Path.js");
 
@@ -56211,12 +56936,12 @@ cpy1:0,
 // cpx2: 0,
 // cpy2: 0
 // Curve show percent, for animating
-percent:1},
-
+percent:1
+},
 style:{
 stroke:'#000',
-fill:null},
-
+fill:null
+},
 buildPath:function buildPath(ctx,shape){
 var x1=shape.x1;
 var y1=shape.y1;
@@ -56278,19 +57003,19 @@ return someVectorAt(this.shape,t,false);
 tangentAt:function tangentAt(t){
 var p=someVectorAt(this.shape,t,true);
 return vec2.normalize(p,p);
-}});
-
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/shape/Circle.js":
-
-
-
-
-function node_modulesZrenderLibGraphicShapeCircleJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/shape/Circle.js":(
+/*!**********************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/shape/Circle.js ***!
+  \**********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_shape_CircleJs(module,exports,__webpack_require__){
 
 var Path=__webpack_require__(/*! ../Path */"./node_modules/zrender/lib/graphic/Path.js");
 
@@ -56303,8 +57028,8 @@ type:'circle',
 shape:{
 cx:0,
 cy:0,
-r:0},
-
+r:0
+},
 buildPath:function buildPath(ctx,shape,inBundle){
 // Better stroking in ShapeBundle
 // Always do it may have performence issue ( fill may be 2x more cost)
@@ -56320,19 +57045,19 @@ ctx.moveTo(shape.cx+shape.r,shape.cy);
 
 
 ctx.arc(shape.cx,shape.cy,shape.r,0,Math.PI*2,true);
-}});
-
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/shape/Ellipse.js":
-
-
-
-
-function node_modulesZrenderLibGraphicShapeEllipseJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/shape/Ellipse.js":(
+/*!***********************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/shape/Ellipse.js ***!
+  \***********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_shape_EllipseJs(module,exports,__webpack_require__){
 
 var Path=__webpack_require__(/*! ../Path */"./node_modules/zrender/lib/graphic/Path.js");
 
@@ -56346,8 +57071,8 @@ shape:{
 cx:0,
 cy:0,
 rx:0,
-ry:0},
-
+ry:0
+},
 buildPath:function buildPath(ctx,shape){
 var k=0.5522848;
 var x=shape.cx;
@@ -56365,19 +57090,19 @@ ctx.bezierCurveTo(x+ox,y-b,x+a,y-oy,x+a,y);
 ctx.bezierCurveTo(x+a,y+oy,x+ox,y+b,x,y+b);
 ctx.bezierCurveTo(x-ox,y+b,x-a,y+oy,x-a,y);
 ctx.closePath();
-}});
-
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/shape/Line.js":
-
-
-
-
-function node_modulesZrenderLibGraphicShapeLineJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/shape/Line.js":(
+/*!********************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/shape/Line.js ***!
+  \********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_shape_LineJs(module,exports,__webpack_require__){
 
 var Path=__webpack_require__(/*! ../Path */"./node_modules/zrender/lib/graphic/Path.js");
 
@@ -56401,12 +57126,12 @@ y1:0,
 // End point
 x2:0,
 y2:0,
-percent:1},
-
+percent:1
+},
 style:{
 stroke:'#000',
-fill:null},
-
+fill:null
+},
 buildPath:function buildPath(ctx,shape){
 var x1;
 var y1;
@@ -56450,19 +57175,19 @@ ctx.lineTo(x2,y2);
 pointAt:function pointAt(p){
 var shape=this.shape;
 return [shape.x1*(1-p)+shape.x2*p,shape.y1*(1-p)+shape.y2*p];
-}});
-
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/shape/Polygon.js":
-
-
-
-
-function node_modulesZrenderLibGraphicShapePolygonJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/shape/Polygon.js":(
+/*!***********************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/shape/Polygon.js ***!
+  \***********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_shape_PolygonJs(module,exports,__webpack_require__){
 
 var Path=__webpack_require__(/*! ../Path */"./node_modules/zrender/lib/graphic/Path.js");
 
@@ -56477,23 +57202,23 @@ type:'polygon',
 shape:{
 points:null,
 smooth:false,
-smoothConstraint:null},
-
+smoothConstraint:null
+},
 buildPath:function buildPath(ctx,shape){
 polyHelper.buildPath(ctx,shape,true);
-}});
-
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/shape/Polyline.js":
-
-
-
-
-function node_modulesZrenderLibGraphicShapePolylineJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/shape/Polyline.js":(
+/*!************************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/shape/Polyline.js ***!
+  \************************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_shape_PolylineJs(module,exports,__webpack_require__){
 
 var Path=__webpack_require__(/*! ../Path */"./node_modules/zrender/lib/graphic/Path.js");
 
@@ -56507,27 +57232,27 @@ type:'polyline',
 shape:{
 points:null,
 smooth:false,
-smoothConstraint:null},
-
+smoothConstraint:null
+},
 style:{
 stroke:'#000',
-fill:null},
-
+fill:null
+},
 buildPath:function buildPath(ctx,shape){
 polyHelper.buildPath(ctx,shape,false);
-}});
-
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/shape/Rect.js":
-
-
-
-
-function node_modulesZrenderLibGraphicShapeRectJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/shape/Rect.js":(
+/*!********************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/shape/Rect.js ***!
+  \********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_shape_RectJs(module,exports,__webpack_require__){
 
 var Path=__webpack_require__(/*! ../Path */"./node_modules/zrender/lib/graphic/Path.js");
 
@@ -56556,8 +57281,8 @@ r:0,
 x:0,
 y:0,
 width:0,
-height:0},
-
+height:0
+},
 buildPath:function buildPath(ctx,shape){
 var x;
 var y;
@@ -56587,19 +57312,19 @@ roundRectHelper.buildPath(ctx,shape);
 
 ctx.closePath();
 return;
-}});
-
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/shape/Ring.js":
-
-
-
-
-function node_modulesZrenderLibGraphicShapeRingJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/shape/Ring.js":(
+/*!********************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/shape/Ring.js ***!
+  \********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_shape_RingJs(module,exports,__webpack_require__){
 
 var Path=__webpack_require__(/*! ../Path */"./node_modules/zrender/lib/graphic/Path.js");
 
@@ -56613,8 +57338,8 @@ shape:{
 cx:0,
 cy:0,
 r:0,
-r0:0},
-
+r0:0
+},
 buildPath:function buildPath(ctx,shape){
 var x=shape.cx;
 var y=shape.cy;
@@ -56623,19 +57348,19 @@ ctx.moveTo(x+shape.r,y);
 ctx.arc(x,y,shape.r,0,PI2,false);
 ctx.moveTo(x+shape.r0,y);
 ctx.arc(x,y,shape.r0,0,PI2,true);
-}});
-
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/graphic/shape/Sector.js":
-
-
-
-
-function node_modulesZrenderLibGraphicShapeSectorJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/graphic/shape/Sector.js":(
+/*!**********************************************************!*\
+  !*** ./node_modules/zrender/lib/graphic/shape/Sector.js ***!
+  \**********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_graphic_shape_SectorJs(module,exports,__webpack_require__){
 
 var Path=__webpack_require__(/*! ../Path */"./node_modules/zrender/lib/graphic/Path.js");
 
@@ -56654,8 +57379,8 @@ r0:0,
 r:0,
 startAngle:0,
 endAngle:Math.PI*2,
-clockwise:true},
-
+clockwise:true
+},
 brush:fixClipWithShadow(Path.prototype.brush),
 buildPath:function buildPath(ctx,shape){
 var x=shape.cx;
@@ -56677,19 +57402,19 @@ ctx.arc(x,y,r0,endAngle,startAngle,clockwise);
 }
 
 ctx.closePath();
-}});
-
+}
+});
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/mixin/Animatable.js":
-
-
-
-
-function node_modulesZrenderLibMixinAnimatableJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/mixin/Animatable.js":(
+/*!******************************************************!*\
+  !*** ./node_modules/zrender/lib/mixin/Animatable.js ***!
+  \******************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_mixin_AnimatableJs(module,exports,__webpack_require__){
 
 var Animator=__webpack_require__(/*! ../animation/Animator */"./node_modules/zrender/lib/animation/Animator.js");
 
@@ -56835,8 +57560,8 @@ _animateTo(this,target,time,delay,easing,callback,forceAnimate);
    */
 animateFrom:function animateFrom(target,time,delay,easing,callback,forceAnimate){
 _animateTo(this,target,time,delay,easing,callback,forceAnimate,true);
-}};
-
+}
+};
 
 function _animateTo(animatable,target,time,delay,easing,callback,forceAnimate,reverse){
 // animateTo(target, time, easing, callback);
@@ -56967,14 +57692,14 @@ el.attr(props);
 var _default=Animatable;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/mixin/Draggable.js":
-
-
-
-
-function node_modulesZrenderLibMixinDraggableJs(module,exports){
+/***/"./node_modules/zrender/lib/mixin/Draggable.js":(
+/*!*****************************************************!*\
+  !*** ./node_modules/zrender/lib/mixin/Draggable.js ***!
+  \*****************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_mixin_DraggableJs(module,exports){
 
 // TODO Draggable for group
 // FIXME Draggable on element which has parent rotation or scale
@@ -57050,27 +57775,27 @@ this.dispatchToElement(param(this._dropTarget,e),'drop',e.event);
 
 this._draggingTarget=null;
 this._dropTarget=null;
-}};
-
+}
+};
 
 function param(target,e){
 return {
 target:target,
-topTarget:e&&e.topTarget};
-
+topTarget:e&&e.topTarget
+};
 }
 
 var _default=Draggable;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/mixin/Eventful.js":
-
-
-
-
-function node_modulesZrenderLibMixinEventfulJs(module,exports){
+/***/"./node_modules/zrender/lib/mixin/Eventful.js":(
+/*!****************************************************!*\
+  !*** ./node_modules/zrender/lib/mixin/Eventful.js ***!
+  \****************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_mixin_EventfulJs(module,exports){
 
 /**
  * Event Mixin
@@ -57224,8 +57949,8 @@ break;
 default:
 // have more than 2 given arguments
 hItem.h.apply(hItem.ctx,args);
-break;}
-
+break;
+}
 
 if(hItem.one){
 _h.splice(i,1);
@@ -57286,8 +58011,8 @@ break;
 default:
 // have more than 2 given arguments
 hItem.h.apply(ctx,args);
-break;}
-
+break;
+}
 
 if(hItem.one){
 _h.splice(i,1);
@@ -57301,8 +58026,8 @@ i++;
 
 eventProcessor&&eventProcessor.afterTrigger&&eventProcessor.afterTrigger(type);
 return this;
-}};
-
+}
+};
 
 function normalizeQuery(host,query){
 var eventProcessor=host._$eventProcessor;
@@ -57346,8 +58071,8 @@ query:query,
 ctx:context||eventful,
 // FIXME
 // Do not publish this feature util it is proved that it makes sense.
-callAtLast:handler.zrEventfulCallAtLast};
-
+callAtLast:handler.zrEventfulCallAtLast
+};
 var lastIndex=_h[event].length-1;
 var lastWrap=_h[event][lastIndex];
 lastWrap&&lastWrap.callAtLast?_h[event].splice(lastIndex,0,wrap):_h[event].push(wrap);
@@ -57444,14 +58169,14 @@ return eventful;
 var _default=Eventful;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/mixin/Transformable.js":
-
-
-
-
-function node_modulesZrenderLibMixinTransformableJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/mixin/Transformable.js":(
+/*!*********************************************************!*\
+  !*** ./node_modules/zrender/lib/mixin/Transformable.js ***!
+  \*********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_mixin_TransformableJs(module,exports,__webpack_require__){
 
 var matrix=__webpack_require__(/*! ../core/matrix */"./node_modules/zrender/lib/core/matrix.js");
 
@@ -57778,14 +58503,14 @@ return m;
 var _default=Transformable;
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/tool/color.js":
-
-
-
-
-function node_modulesZrenderLibToolColorJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/tool/color.js":(
+/*!************************************************!*\
+  !*** ./node_modules/zrender/lib/tool/color.js ***!
+  \************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_tool_colorJs(module,exports,__webpack_require__){
 
 var LRU=__webpack_require__(/*! ../core/LRU */"./node_modules/zrender/lib/core/LRU.js");
 
@@ -57937,8 +58662,8 @@ var kCSSColorTable={
 'white':[255,255,255,1],
 'whitesmoke':[245,245,245,1],
 'yellow':[255,255,0,1],
-'yellowgreen':[154,205,50,1]};
-
+'yellowgreen':[154,205,50,1]
+};
 
 function clampCssByte(i){
 // Clamp to integer 0 .. 255.
@@ -58141,8 +58866,8 @@ putToCache(colorStr,rgbaArr);
 return rgbaArr;
 
 default:
-return;}
-
+return;
+}
 }
 
 setRgba(rgbaArr,0,0,0,1);
@@ -58338,8 +59063,8 @@ return fullOutput?{
 color:color,
 leftIndex:leftIndex,
 rightIndex:rightIndex,
-value:value}:
-color;
+value:value
+}:color;
 }
 /**
  * @deprecated
@@ -58415,14 +59140,14 @@ exports.modifyHSL=modifyHSL;
 exports.modifyAlpha=modifyAlpha;
 exports.stringify=stringify;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/tool/parseSVG.js":
-
-
-
-
-function node_modulesZrenderLibToolParseSVGJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/tool/parseSVG.js":(
+/*!***************************************************!*\
+  !*** ./node_modules/zrender/lib/tool/parseSVG.js ***!
+  \***************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_tool_parseSVGJs(module,exports,__webpack_require__){
 
 var Group=__webpack_require__(/*! ../container/Group */"./node_modules/zrender/lib/container/Group.js");
 
@@ -58539,8 +59264,8 @@ viewBoxRect={
 x:parseFloat(viewBoxArr[0]||0),
 y:parseFloat(viewBoxArr[1]||0),
 width:parseFloat(viewBoxArr[2]),
-height:parseFloat(viewBoxArr[3])};
-
+height:parseFloat(viewBoxArr[3])
+};
 }
 }
 
@@ -58570,9 +59295,9 @@ shape:{
 x:0,
 y:0,
 width:width,
-height:height}}));
-
-
+height:height
+}
+}));
 }// Set width/height on group just for output the viewport size.
 
 
@@ -58581,8 +59306,8 @@ root:root,
 width:width,
 height:height,
 viewBoxRect:viewBoxRect,
-viewBoxTransform:viewBoxTransform};
-
+viewBoxTransform:viewBoxTransform
+};
 };
 
 SVGParser.prototype._parseNode=function(xmlNode,parentGroup){
@@ -58653,10 +59378,10 @@ this._textY+=parseFloat(dy);
 var text=new Text({
 style:{
 text:xmlNode.textContent,
-transformText:true},
-
-position:[this._textX||0,this._textY||0]});
-
+transformText:true
+},
+position:[this._textX||0,this._textY||0]
+});
 inheritStyle(parentGroup,text);
 parseAttributes(xmlNode,text,this._defs);
 var fontSize=text.style.fontSize;
@@ -58690,8 +59415,8 @@ rect.setShape({
 x:parseFloat(xmlNode.getAttribute('x')||0),
 y:parseFloat(xmlNode.getAttribute('y')||0),
 width:parseFloat(xmlNode.getAttribute('width')||0),
-height:parseFloat(xmlNode.getAttribute('height')||0)});
-// console.log(xmlNode.getAttribute('transform'));
+height:parseFloat(xmlNode.getAttribute('height')||0)
+});// console.log(xmlNode.getAttribute('transform'));
 // console.log(rect.transform);
 
 return rect;
@@ -58703,8 +59428,8 @@ parseAttributes(xmlNode,circle,this._defs);
 circle.setShape({
 cx:parseFloat(xmlNode.getAttribute('cx')||0),
 cy:parseFloat(xmlNode.getAttribute('cy')||0),
-r:parseFloat(xmlNode.getAttribute('r')||0)});
-
+r:parseFloat(xmlNode.getAttribute('r')||0)
+});
 return circle;
 },
 'line':function line(xmlNode,parentGroup){
@@ -58715,8 +59440,8 @@ line.setShape({
 x1:parseFloat(xmlNode.getAttribute('x1')||0),
 y1:parseFloat(xmlNode.getAttribute('y1')||0),
 x2:parseFloat(xmlNode.getAttribute('x2')||0),
-y2:parseFloat(xmlNode.getAttribute('y2')||0)});
-
+y2:parseFloat(xmlNode.getAttribute('y2')||0)
+});
 return line;
 },
 'ellipse':function ellipse(xmlNode,parentGroup){
@@ -58727,8 +59452,8 @@ ellipse.setShape({
 cx:parseFloat(xmlNode.getAttribute('cx')||0),
 cy:parseFloat(xmlNode.getAttribute('cy')||0),
 rx:parseFloat(xmlNode.getAttribute('rx')||0),
-ry:parseFloat(xmlNode.getAttribute('ry')||0)});
-
+ry:parseFloat(xmlNode.getAttribute('ry')||0)
+});
 return ellipse;
 },
 'polygon':function polygon(xmlNode,parentGroup){
@@ -58740,9 +59465,9 @@ points=parsePoints(points);
 
 var polygon=new Polygon({
 shape:{
-points:points||[]}});
-
-
+points:points||[]
+}
+});
 inheritStyle(parentGroup,polygon);
 parseAttributes(xmlNode,polygon,this._defs);
 return polygon;
@@ -58759,9 +59484,9 @@ points=parsePoints(points);
 
 var polyline=new Polyline({
 shape:{
-points:points||[]}});
-
-
+points:points||[]
+}
+});
 return polyline;
 },
 'image':function image(xmlNode,parentGroup){
@@ -58773,8 +59498,8 @@ image:xmlNode.getAttribute('xlink:href'),
 x:xmlNode.getAttribute('x'),
 y:xmlNode.getAttribute('y'),
 width:xmlNode.getAttribute('width'),
-height:xmlNode.getAttribute('height')});
-
+height:xmlNode.getAttribute('height')
+});
 return img;
 },
 'text':function text(xmlNode,parentGroup){
@@ -58822,8 +59547,8 @@ var path=createFromString(d);
 inheritStyle(parentGroup,path);
 parseAttributes(xmlNode,path,this._defs);
 return path;
-}};
-
+}
+};
 var defineParsers={
 'lineargradient':function lineargradient(xmlNode){
 var x1=parseInt(xmlNode.getAttribute('x1')||0,10);
@@ -58836,8 +59561,8 @@ _parseGradientColorStops(xmlNode,gradient);
 
 return gradient;
 },
-'radialgradient':function radialgradient(xmlNode){}};
-
+'radialgradient':function radialgradient(xmlNode){}
+};
 
 function _parseGradientColorStops(xmlNode,gradient){
 var stop=xmlNode.firstChild;
@@ -58904,8 +59629,8 @@ var attributesMap={
 'font-style':'fontStyle',
 'font-weight':'fontWeight',
 'text-align':'textAlign',
-'alignment-baseline':'textBaseline'};
-
+'alignment-baseline':'textBaseline'
+};
 
 function parseAttributes(xmlNode,el,defs,onlyInlineStyle){
 var zrStyle=el.__inheritedStyle||{};
@@ -59035,8 +59760,8 @@ m[2]=parseFloat(value[2]);
 m[3]=parseFloat(value[3]);
 m[4]=parseFloat(value[4]);
 m[5]=parseFloat(value[5]);
-break;}
-
+break;
+}
 }
 
 node.setLocalTransform(m);
@@ -59087,8 +59812,8 @@ var viewBoxScale=[scale,scale];
 var viewBoxPosition=[-(viewBoxRect.x+viewBoxRect.width/2)*scale+width/2,-(viewBoxRect.y+viewBoxRect.height/2)*scale+height/2];
 return {
 scale:viewBoxScale,
-position:viewBoxPosition};
-
+position:viewBoxPosition
+};
 }
 /**
  * @param {string|XMLElement} xml
@@ -59117,14 +59842,14 @@ exports.parseXML=parseXML;
 exports.makeViewBoxTransform=makeViewBoxTransform;
 exports.parseSVG=parseSVG;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/tool/path.js":
-
-
-
-
-function node_modulesZrenderLibToolPathJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/tool/path.js":(
+/*!***********************************************!*\
+  !*** ./node_modules/zrender/lib/tool/path.js ***!
+  \***********************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_tool_pathJs(module,exports,__webpack_require__){
 
 var Path=__webpack_require__(/*! ../graphic/Path */"./node_modules/zrender/lib/graphic/Path.js");
 
@@ -59454,8 +60179,8 @@ cpx+=p[off++];
 cpy+=p[off++];
 cmd=CMD.A;
 processArc(x1,y1,cpx,cpy,fa,fs,rx,ry,psi,cmd,path);
-break;}
-
+break;
+}
 }
 
 if(cmdStr==='z'||cmdStr==='Z'){
@@ -59567,14 +60292,14 @@ exports.createFromString=createFromString;
 exports.extendFromString=extendFromString;
 exports.mergePath=mergePath;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/tool/transformPath.js":
-
-
-
-
-function node_modulesZrenderLibToolTransformPathJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/tool/transformPath.js":(
+/*!********************************************************!*\
+  !*** ./node_modules/zrender/lib/tool/transformPath.js ***!
+  \********************************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_tool_transformPathJs(module,exports,__webpack_require__){
 
 var PathProxy=__webpack_require__(/*! ../core/PathProxy */"./node_modules/zrender/lib/core/PathProxy.js");
 
@@ -59660,8 +60385,8 @@ p[0]+=data[i++];
 p[1]+=data[i++];
 v2ApplyTransform(p,p,m);
 data[j++]=p[0];
-data[j++]=p[1];}
-
+data[j++]=p[1];
+}
 
 for(k=0;k<nPoint;k++){
 var p=points[k];
@@ -59677,14 +60402,14 @@ data[j++]=p[1];
 
 module.exports=_default;
 
-/***/},
+/***/}),
 
-/***/"./node_modules/zrender/lib/zrender.js":
-
-
-
-
-function node_modulesZrenderLibZrenderJs(module,exports,__webpack_require__){
+/***/"./node_modules/zrender/lib/zrender.js":(
+/*!*********************************************!*\
+  !*** ./node_modules/zrender/lib/zrender.js ***!
+  \*********************************************/
+/*! no static exports found */
+/***/function _node_modules_zrender_lib_zrenderJs(module,exports,__webpack_require__){
 
 var guid=__webpack_require__(/*! ./core/guid */"./node_modules/zrender/lib/core/guid.js");
 
@@ -59713,8 +60438,8 @@ var HandlerProxy=__webpack_require__(/*! ./dom/HandlerProxy */"./node_modules/zr
 */
 var useVML=!env.canvasSupported;
 var painterCtors={
-canvas:Painter};
-
+canvas:Painter
+};
 var instances={};// ZRender实例map索引
 
 /**
@@ -59831,9 +60556,9 @@ this.handler=new Handler(storage,painter,handerProxy,painter.root);
 
 this.animation=new Animation({
 stage:{
-update:zrUtil.bind(this.flush,this)}});
-
-
+update:zrUtil.bind(this.flush,this)
+}
+});
 this.animation.start();
 /**
    * @type {boolean}
@@ -60131,14 +60856,16 @@ this.painter.dispose();
 this.handler.dispose();
 this.animation=this.storage=this.painter=this.handler=null;
 delInstance(this.id);
-}};
-
+}
+};
 exports.version=version;
 exports.init=init;
 exports.dispose=dispose;
 exports.getInstance=getInstance;
 exports.registerPainter=registerPainter;
 
-/***/}}]);
+/***/})
+
+}]);
 
 }());

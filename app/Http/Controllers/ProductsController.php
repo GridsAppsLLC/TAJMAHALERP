@@ -183,6 +183,7 @@ class ProductsController extends BaseController
                 $Product->unit_purchase_id = $request['unit_purchase_id'];
                 $Product->stock_alert = $request['stock_alert'] ? $request['stock_alert'] : 0;
                 $Product->is_variant = $request['is_variant'] == 'true' ? 1 : 0;
+                $Product->reward_points_enabled = filter_var($request->input('reward_points_enabled', true), FILTER_VALIDATE_BOOLEAN);
 
                 if ($request['images']) {
                     $files = $request['images'];
@@ -326,6 +327,7 @@ class ProductsController extends BaseController
                 $Product->unit_purchase_id = $request['unit_purchase_id'] ? $request['unit_purchase_id'] : $request['unit_id'];
                 $Product->stock_alert = $request['stock_alert'];
                 $Product->is_variant = $request['is_variant'] == 'true' ? 1 : 0;
+                $Product->reward_points_enabled = filter_var($request->input('reward_points_enabled', true), FILTER_VALIDATE_BOOLEAN);
 
                 // Store Variants Product
                 $oldVariants = ProductVariant::where('product_id', $id)
@@ -1051,6 +1053,7 @@ class ProductsController extends BaseController
         $item['cost'] = $Product->cost;
         $item['stock_alert'] = $Product->stock_alert;
         $item['TaxNet'] = $Product->TaxNet;
+        $item['reward_points_enabled'] = (bool) $Product->reward_points_enabled;
         $item['note'] = $Product->note ? $Product->note : '';
         $item['images'] = [];
         if ($Product->image != '' && $Product->image != 'no-image.png') {
@@ -1195,6 +1198,7 @@ class ProductsController extends BaseController
                         $Product->unit_purchase_id = $unit_id;
                         $Product->stock_alert = $value['stock_alert'] ? $value['stock_alert'] : 0;
                         $Product->is_variant = 0;
+                        $Product->reward_points_enabled = 1;
                         $Product->image = 'no-image.png';
                         $Product->save();
 

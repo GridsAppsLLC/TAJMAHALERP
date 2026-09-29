@@ -76,11 +76,22 @@ Route::middleware(['auth:api', 'Is_Active'])->group(function () {
     Route::get("chart/SalesPurchasesChart", "ReportController@SalesPurchasesChart");
     Route::get("chart/report_with_echart", "ReportController@report_with_echart");
     Route::get("report/report_dashboard", "ReportController@report_dashboard");
+    Route::get("report/dashboard_income_cards", "ReportController@DashboardIncomeCards");
+    Route::get("report/customer_exchanges", "CustomerExchangeController@report");
+    Route::get("report/employee-purchases", "EmployeePurchaseController@report");
 
 
     //------------------------------- CLIENTS --------------------------\\
     //------------------------------------------------------------------\\
 
+    Route::get('clients/rewards/search', 'ClientController@rewardsSearch');
+    Route::get('clients/rewards/settings', 'ClientController@rewardsSettings');
+    Route::get('clients/rewards/report', 'ClientController@rewardsReport');
+    Route::put('clients/rewards/settings', 'ClientController@updateRewardsSettings');
+    Route::get('clients/{id}/rewards', 'ClientController@rewardsProfile');
+    Route::post('clients/{id}/rewards/manual-adjust', 'ClientController@rewardsManualAdjust');
+    Route::get('clients/{id}/exchanges', 'CustomerExchangeController@profile');
+    Route::get('clients/{id}/exchanges/alert', 'CustomerExchangeController@alert');
     Route::resource('clients', 'ClientController');
     Route::get('clients/export/Excel', 'ClientController@exportExcel');
     Route::post('clients/import/csv', 'ClientController@import_clients');
@@ -106,6 +117,28 @@ Route::middleware(['auth:api', 'Is_Active'])->group(function () {
     Route::get('GetProductsByParametre', 'PosController@GetProductsByParametre');
     Route::get('pos/GetELementPos', 'PosController@GetELementPos');
     Route::get('pos/GetExtraDiscountDynamic', 'PosController@GetExtraDiscountDynamic');
+
+    //------------------------------- RESERVATIONS --------------------------\\
+    //-----------------------------------------------------------------------\\
+
+    Route::get('reservations/elements', 'ReservationController@getElements');
+    Route::post('reservations/{id}/cancel', 'ReservationController@cancel');
+    Route::post('reservations/{id}/deliver', 'ReservationController@deliver');
+    Route::resource('reservations', 'ReservationController')->only(['index', 'store', 'show', 'update']);
+    Route::get('reservation-deposits/clients/search', 'ReservationDepositController@clients');
+    Route::post('reservation-deposits/{id}/refund', 'ReservationDepositController@refund');
+    Route::resource('reservation-deposits', 'ReservationDepositController')->only(['index', 'store', 'show']);
+
+    //-------------------------- Employee Purchases --------------------------\\
+    Route::get('employee-purchases/elements', 'EmployeePurchaseController@elements');
+    Route::post('employee-purchases/{id}/details', 'EmployeePurchaseController@addDetail');
+    Route::put('employee-purchases/{accountId}/details/{detailId}', 'EmployeePurchaseController@updateDetail');
+    Route::post('employee-purchases/{accountId}/details/{detailId}/return', 'EmployeePurchaseController@returnDetail');
+    Route::post('employee-purchases/{accountId}/details/{detailId}/remove', 'EmployeePurchaseController@removeDetail');
+    Route::post('employee-purchases/{id}/reopen', 'EmployeePurchaseController@reopen');
+    Route::post('employee-purchases/{id}/approve', 'EmployeePurchaseController@approve');
+    Route::post('employee-purchases/{id}/salary-deduction', 'EmployeePurchaseController@salaryDeduction');
+    Route::resource('employee-purchases', 'EmployeePurchaseController')->only(['index', 'store', 'show']);
 
     //------------------------------- PRODUCTS --------------------------\\
     //------------------------------------------------------------------\\
@@ -212,6 +245,38 @@ Route::middleware(['auth:api', 'Is_Active'])->group(function () {
     Route::resource('takes', 'TakesController');
     Route::get('takes/export/Excel', 'TakesController@exportExcel');
     Route::post('takes/delete/by_selection', 'TakesController@delete_by_selection');
+    Route::resource('take-categories', 'TakeCategoryController')->only(['index', 'store', 'update', 'destroy']);
+    Route::post('take-categories/delete/by_selection', 'TakeCategoryController@delete_by_selection');
+
+    //------------------------------- Cash Additions --------------------------\\
+    //-----------------------------------------------------------------------\\
+    Route::resource('cash-movement-reasons', 'CashMovementReasonController')->only(['index', 'store', 'update', 'destroy']);
+    Route::get('cash-additions/lookup-sale', 'CashAdditionController@lookupSale');
+    Route::post('cash-additions/{id}/cancel', 'CashAdditionController@cancel');
+    Route::resource('cash-additions', 'CashAdditionController')->only(['index', 'store']);
+
+    //------------------------------- Cashier Discrepancies --------------------------\\
+    Route::get('cashier-discrepancies/archive', 'CashierDiscrepancyController@archive');
+    Route::get('cashier-discrepancies/report', 'CashierDiscrepancyController@report');
+    Route::post('cashier-discrepancies/close-cycle', 'CashierDiscrepancyController@closeCycle');
+    Route::post('cashier-discrepancies/{id}/reverse', 'CashierDiscrepancyController@reverse');
+    Route::resource('cashier-discrepancies', 'CashierDiscrepancyController')->only(['index', 'store']);
+
+    //------------------------------- Employee Wages --------------------------\\
+    Route::post('employee-wages/{id}/entries', 'EmployeeWageController@addEntry');
+    Route::post('employee-wages/{id}/close-cycle', 'EmployeeWageController@closeCycle');
+    Route::post('employee-wages/entries/{id}/reverse', 'EmployeeWageController@reverse');
+    Route::resource('employee-wages', 'EmployeeWageController')->only(['index', 'store', 'show']);
+
+    //------------------------------- Turkey Shipments --------------------------\\
+    Route::resource('turkey-shipments', 'TurkeyShipmentController')->only(['index', 'store', 'show', 'update', 'destroy']);
+
+    //------------------------------- China Containers --------------------------\\
+    Route::resource('china-item-categories', 'ChinaItemCategoryController')->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('china-containers', 'ChinaContainerController')->only(['index', 'store', 'show', 'update', 'destroy']);
+
+    //------------------------------- Jordan Shipments --------------------------\\
+    Route::resource('jordan-shipments', 'JordanShipmentController')->only(['index', 'store', 'show', 'update', 'destroy']);
 
     //------------------------------- Expenses --------------------------\\
     //------------------------------------------------------------------\\
@@ -347,6 +412,7 @@ Route::get('payment_Return_sale_PDF/{id}', 'PaymentSaleReturnsController@payment
 Route::get('payment_Return_Purchase_PDF/{id}', 'PaymentPurchaseReturnsController@payment_return');
 Route::get('payment_Sale_PDF/{id}', 'PaymentSalesController@payment_sale');
 Route::get('Sales/Print_Invoice/{id}', 'SalesController@Print_Invoice_POS');
+Route::get('EmployeePurchases/Print_Invoice/{id}', 'EmployeePurchaseController@printInvoice');
 Route::get('Purchase/Print_Invoice/{id}', 'PurchasesController@Print_Invoice_POS');
 Route::get('Purchase_return/Print_Invoice/{id}', 'PurchasesReturnController@Print_Invoice_POS');
 

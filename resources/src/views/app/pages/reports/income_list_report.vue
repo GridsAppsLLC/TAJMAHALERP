@@ -251,7 +251,7 @@
 
                         <!-- /.col -->
                         <!-- /.Expense -->
-                        <b-col md="6" sm="12">
+                        <b-col md="4" sm="12">
                             <div class="card card-icon text-center mb-30">
                                 <div class="card-body">
                                     <i class="i-Wallet-2"></i>
@@ -273,7 +273,7 @@
 
                         <!-- /.col -->
                         <!-- /.Take -->
-                        <b-col md="6" sm="12">
+                        <b-col md="4" sm="12">
                             <div class="card card-icon text-center mb-30">
                                 <div class="card-body">
                                     <i class="i-Coins-3"></i>
@@ -288,6 +288,27 @@
                                 <div class="card-footer">
                                     <p>
                                         {{infos.footer_card.takes}}
+                                    </p>
+                                </div>
+                            </div>
+                        </b-col>
+
+                        <!-- /.Cash Additions -->
+                        <b-col md="4" sm="12">
+                            <div class="card card-icon text-center mb-30">
+                                <div class="card-body">
+                                    <i class="i-Money-2"></i>
+                                    <p class="text-primary mt-2 mb-2">
+                                        <span class="bold">كاش إضافي</span>
+                                    </p>
+                                    <p
+                                        class="text-primary text-24 line-height-1 m-0"
+                                    >{{currentUser.currency}}
+                                        {{formatNumber((infos.cash_additions && infos.cash_additions.sum?infos.cash_additions.sum:0),2)}}</p>
+                                </div>
+                                <div class="card-footer">
+                                    <p>
+                                        {{infos.footer_card.cash_additions}}
                                     </p>
                                 </div>
                             </div>
@@ -445,19 +466,6 @@
                     <b-col md="12">
                         <b-form-group :label="$t('date_to')">
                             <b-form-input type="datetime-local" v-model="Filter_date_to"></b-form-input>
-                        </b-form-group>
-                    </b-col>
-
-
-                    <!-- Type_Sale  -->
-                    <b-col md="12">
-                        <b-form-group :label="$t('Type_Sale')">
-                            <v-select
-                                v-model="Filter_Type_Sale"
-                                :reduce="label => label.value"
-                                :placeholder="$t('Choose_Status')"
-                                :options="[{label: 'offline', value: 'offline'},{label: 'online', value: 'online'},{label: 'All', value: 'all'}]"
-                            ></v-select>
                         </b-form-group>
                     </b-col>
 

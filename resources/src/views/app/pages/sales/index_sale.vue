@@ -202,18 +202,6 @@
                         </b-form-group>
                     </b-col>
 
-                    <!-- Type_Sale  -->
-                    <b-col md="12">
-                        <b-form-group :label="$t('Type_Sale')">
-                            <v-select
-                                v-model="Filter_Type_Sale"
-                                :reduce="label => label.value"
-                                :placeholder="$t('Choose_Status')"
-                                :options="[{label: 'offline', value: 'offline'},{label: 'online', value: 'online'}]"
-                            ></v-select>
-                        </b-form-group>
-                    </b-col>
-
                     <!-- Customer  -->
                     <b-col md="12">
                         <b-form-group :label="$t('Customer')">

@@ -258,6 +258,7 @@ class PurchasesController extends BaseController
         ]);
 
         \DB::transaction(function () use ($request) {
+            $purchase_status = 'received';
             $order = new Purchase;
 
             $order->date = $request->date;
@@ -269,7 +270,7 @@ class PurchasesController extends BaseController
             $order->TaxNet = $request->TaxNet;
             $order->discount = $request->discount;
             $order->shipping = $request->shipping;
-            $order->statut = $request->statut;
+            $order->statut = $purchase_status;
             $order->payment_statut = 'paid';//changed to paid from unpaid
             $order->notes = $request->notes;
             $order->user_id = Auth::user()->id;
@@ -387,6 +388,7 @@ class PurchasesController extends BaseController
         ]);
 
         \DB::transaction(function () use ($request, $id) {
+            $purchase_status = 'received';
             $role = Auth::user()->roles()->first();
             $view_records = Role::findOrFail($role->id)->inRole('record_view');
             $current_Purchase = Purchase::findOrFail($id);
@@ -477,7 +479,7 @@ class PurchasesController extends BaseController
                 if ($prod_detail['no_unit'] !== 0) {
                     $unit_prod = Unit::where('id', $prod_detail['purchase_unit_id'])->first();
 
-                    if ($request['statut'] == "received") {
+                    if ($purchase_status == "received") {
 
                         if ($prod_detail['product_variant_id'] !== null) {
                             $product_warehouse = product_warehouse::where('deleted_at', '=', null)
@@ -553,7 +555,7 @@ class PurchasesController extends BaseController
                 'TaxNet' => $request['TaxNet'],
                 'discount' => $request['discount'],
                 'shipping' => $request['shipping'],
-                'statut' => $request['statut'],
+                'statut' => $purchase_status,
                 'GrandTotal' => $request['GrandTotal'],
                 'payment_statut' => $payment_statut,
             ]);
