@@ -992,6 +992,7 @@
             perPage: 12,
             hasMore: false,
             loading: false,
+            reloadAfterLoading: false,
             categoryId: "",
             categoryName: "",
             search: "",
@@ -1002,6 +1003,7 @@
         };
 
         const money = (value, currency = "ILS") => `${currency} ${Number(value || 0).toFixed(2)}`;
+        let searchTimer = null;
 
         const escapeText = (value) => String(value ?? "")
             .replace(/&/g, "&amp;")
@@ -1034,8 +1036,12 @@
         }
 
         async function loadProducts({ append = false } = {}) {
-            if (state.loading) return;
+            if (state.loading) {
+                state.reloadAfterLoading = true;
+                return;
+            }
             state.loading = true;
+            state.reloadAfterLoading = false;
             document.getElementById("loadingState").hidden = append;
             document.getElementById("emptyState").hidden = true;
             document.getElementById("loadMoreButton").hidden = true;
@@ -1055,6 +1061,11 @@
                 document.getElementById("loadingState").hidden = true;
                 document.getElementById("loadMoreButton").hidden = !state.hasMore;
                 updateTitles();
+
+                if (state.reloadAfterLoading) {
+                    state.page = 1;
+                    loadProducts();
+                }
             }
         }
 
@@ -1120,7 +1131,7 @@
             document.getElementById("productsSection").scrollIntoView({ behavior: "smooth", block: "start" });
         }
 
-        function searchTerm(term) {
+        function searchTerm(term, { scroll = true } = {}) {
             state.categoryId = "";
             state.categoryName = "";
             state.search = term || "";
@@ -1128,7 +1139,9 @@
             document.getElementById("searchInput").value = state.search;
             document.querySelectorAll("[data-category]").forEach((button) => button.classList.toggle("active", !button.dataset.category));
             loadProducts();
-            document.getElementById("productsSection").scrollIntoView({ behavior: "smooth", block: "start" });
+            if (scroll) {
+                document.getElementById("productsSection").scrollIntoView({ behavior: "smooth", block: "start" });
+            }
         }
 
         function addToCart(productId) {
@@ -1209,6 +1222,13 @@
         document.getElementById("searchForm").addEventListener("submit", (event) => {
             event.preventDefault();
             searchTerm(document.getElementById("searchInput").value.trim());
+        });
+
+        document.getElementById("searchInput").addEventListener("input", (event) => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => {
+                searchTerm(event.target.value.trim(), { scroll: false });
+            }, 350);
         });
 
         document.getElementById("sortSelect").addEventListener("change", (event) => {
