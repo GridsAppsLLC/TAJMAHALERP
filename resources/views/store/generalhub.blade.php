@@ -985,14 +985,7 @@
             products: "{{ url('/api/v1/products') }}"
         };
 
-        const fallbackProductImages = [
-            "{{ asset('images/themes/urbanic/urb-oversize-tee.jpg') }}",
-            "{{ asset('images/themes/urbanic/urb-denim-jeans.jpg') }}",
-            "{{ asset('images/themes/urbanic/urb-floral-dress.jpg') }}",
-            "{{ asset('images/themes/urbanic/urb-street-sneakers.jpg') }}",
-            "{{ asset('images/themes/urbanic/urb-crossbody-bag.jpg') }}",
-            "{{ asset('images/themes/urbanic/urb-bomber-jacket.jpg') }}"
-        ];
+        const defaultProductImage = "{{ asset('images/product-default.png') }}";
 
         const state = {
             page: 1,
@@ -1083,8 +1076,8 @@
             }
 
             empty.hidden = true;
-            grid.innerHTML = state.products.map((product, index) => {
-                const image = product.image || fallbackProductImages[index % fallbackProductImages.length];
+            grid.innerHTML = state.products.map((product) => {
+                const image = product.image || defaultProductImage;
                 const inStock = Boolean(product.in_stock);
                 const stockLabel = inStock ? "In stock" : "Out of stock";
                 const category = product.category ? product.category.name : "";
@@ -1092,7 +1085,7 @@
                     <article class="product-card">
                         <div class="product-media">
                             <span class="stock ${inStock ? "" : "out"}">${stockLabel}</span>
-                            <img src="${escapeText(image)}" alt="${escapeText(product.name)}" loading="lazy">
+                            <img src="${escapeText(image)}" alt="${escapeText(product.name)}" loading="lazy" onerror="this.onerror=null;this.src='${defaultProductImage}'">
                         </div>
                         <div class="product-body">
                             <div class="product-meta">${escapeText(category || product.code || "Fashion")}</div>
@@ -1145,11 +1138,10 @@
             if (existing) {
                 existing.qty += 1;
             } else {
-                const index = state.products.findIndex((item) => String(item.id) === String(product.id));
                 state.cart.push({
                     id: product.id,
                     name: product.name,
-                    image: product.image || fallbackProductImages[Math.max(index, 0) % fallbackProductImages.length],
+                    image: product.image || defaultProductImage,
                     price: Number(product.final_price || product.price || 0),
                     currency: product.currency || "ILS",
                     qty: 1
@@ -1172,7 +1164,7 @@
             document.getElementById("cartTotal").textContent = money(total, currency);
             document.getElementById("cartItems").innerHTML = state.cart.length ? state.cart.map((item) => `
                 <div class="cart-row">
-                    <img src="${escapeText(item.image)}" alt="">
+                    <img src="${escapeText(item.image)}" alt="" onerror="this.onerror=null;this.src='${defaultProductImage}'">
                     <div>
                         <strong>${escapeText(item.name)}</strong>
                         <div style="color:#6b7280; font-size:13px; margin-top:4px;">${money(item.price, item.currency)}</div>
