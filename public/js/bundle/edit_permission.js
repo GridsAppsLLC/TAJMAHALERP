@@ -3156,7 +3156,7 @@ return;
 }
 var groups=[{
 title:"ميزات جديدة",
-items:[["employee_purchases_view","مشتريات الموظفات - عرض"],["employee_purchases_add","مشتريات الموظفات - إضافة"],["employee_purchases_edit","مشتريات الموظفات - تعديل"],["employee_purchases_delete","مشتريات الموظفات - حذف"],["employee_purchases_approve","مشتريات الموظفات - اعتماد"],["employee_purchases_report","تقرير مشتريات الموظفات"],["employee_wages_admin","أجور الموظفات"],["cashier_discrepancies_admin","خلل الكاشير"],["cash_additions_admin","إضافة كاش"],["reservation_deposits_admin","العربونات"],["reservations_admin","الحجوزات"],["turkey_shipments_admin","شحن تركيا"],["china_containers_admin","شحن الصين"],["jordan_shipments_admin","شحن الأردن"]]
+items:[["employee_purchases_view","مشتريات الموظفات - عرض"],["employee_purchases_add","مشتريات الموظفات - إضافة"],["employee_purchases_edit","مشتريات الموظفات - تعديل"],["employee_purchases_delete","مشتريات الموظفات - حذف"],["employee_purchases_approve","مشتريات الموظفات - اعتماد"],["employee_purchases_report","تقرير مشتريات الموظفات"],["employee_wages_admin","أجور الموظفات"],["cashier_discrepancies_admin","خلل الكاشير"],["cash_additions_admin","إضافة كاش"],["reservation_deposits_admin","العربونات"],["reservations_admin","الحجوزات"],["turkey_shipments_admin","شحن تركيا"],["china_containers_admin","شحن الصين"],["jordan_shipments_admin","شحن الأردن"],["mobile_control_admin","التحكم بالموبايل"]]
 }];
 var col=document.createElement("div");
 col.className="col-md-4";

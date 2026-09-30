@@ -26,6 +26,9 @@ return [
         'auth' => (int) env('API_V1_RATE_LIMIT_AUTH', 10),
     ],
 
+    // ISO 4217 code returned with every catalog price.
+    'currency' => env('API_V1_CURRENCY', 'ILS'),
+
     // Seconds a browser may cache a CORS preflight answer.
     'cors_max_age' => (int) env('API_V1_CORS_MAX_AGE', 600),
 

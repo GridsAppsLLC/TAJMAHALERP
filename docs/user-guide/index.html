@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دليل استخدام تاج محل</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f5f0; --surface:#ffffff; --ink:#1b1a17; --muted:#6b665c; --line:#e6e1d6;
+  --gold:#b8901c; --gold-soft:#f4ecd4; --dark:#0d0d0d; --tip:#eef6ee; --tip-ink:#24562b;
+  --warn:#fdf1e6; --warn-ink:#8a4b0f;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121110; --surface:#1b1a18; --ink:#efe9dc; --muted:#a79f8f; --line:#2e2b26;
+    --gold:#e2b93b; --gold-soft:#2a2414; --tip:#16241a; --tip-ink:#9fd3a7; --warn:#2a1d10; --warn-ink:#f0b77a;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121110; --surface:#1b1a18; --ink:#efe9dc; --muted:#a79f8f; --line:#2e2b26;
+  --gold:#e2b93b; --gold-soft:#2a2414; --tip:#16241a; --tip-ink:#9fd3a7; --warn:#2a1d10; --warn-ink:#f0b77a;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Tajawal",system-ui,sans-serif;font-size:17px;line-height:1.85}
+a{color:var(--gold)}
+.hero{background:var(--dark);color:#f3e7c4;padding:56px 16px 44px;text-align:center;border-bottom:3px solid #c9a227}
+.hero h1{margin:0 0 8px;font-size:clamp(28px,5vw,44px);font-weight:800;color:#e9c46a}
+.hero p{margin:0 auto;max-width:720px;color:#cfc6ae}
+.hero .meta{margin-top:14px;font-size:14px;color:#9d957f}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:32px;max-width:1280px;margin:0 auto;padding:32px 16px 80px}
+nav.toc{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 14px}
+nav.toc h2{font-size:15px;margin:0 0 8px;color:var(--muted);font-weight:700}
+nav.toc ol{margin:0;padding:0 18px 0 0}
+nav.toc li{margin:2px 0;font-size:15px}
+nav.toc a{color:var(--ink);text-decoration:none}
+nav.toc a:hover{color:var(--gold)}
+nav.toc ol ol{padding-right:14px;font-size:14px}
+nav.toc ol ol a{color:var(--muted)}
+main{min-width:0}
+section.chapter{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px clamp(16px,3vw,36px);margin-bottom:28px}
+h2.ch{margin:0 0 6px;font-size:28px;font-weight:800;display:flex;gap:12px;align-items:center}
+h2.ch .n{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--dark);color:#e9c46a;font-size:20px;flex:none}
+.lead{color:var(--muted);margin:0 0 18px}
+h3{font-size:21px;margin:30px 0 8px;padding-top:6px;border-top:1px dashed var(--line)}
+h3:first-of-type{border-top:0}
+figure{margin:14px 0 22px}
+figure img{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);box-shadow:0 6px 22px rgba(0,0,0,.08);cursor:zoom-in;background:#000}
+figcaption{font-size:14px;color:var(--muted);margin-top:6px;text-align:center}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:10px 0 16px}
+ol.steps>li{counter-increment:s;position:relative;padding:4px 44px 4px 0;margin:6px 0}
+ol.steps>li::before{content:counter(s);position:absolute;right:0;top:4px;width:30px;height:30px;border-radius:50%;background:var(--gold-soft);color:var(--gold);font-weight:800;display:grid;place-items:center;font-size:15px}
+.tip,.warn{border-radius:10px;padding:12px 16px;margin:14px 0;font-size:16px}
+.tip{background:var(--tip);color:var(--tip-ink)}
+.warn{background:var(--warn);color:var(--warn-ink)}
+.tip b,.warn b{display:inline-block;margin-left:6px}
+table.fields{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:15.5px}
+table.fields th,table.fields td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:right;vertical-align:top}
+table.fields th{background:var(--gold-soft);font-weight:700}
+.tbl-wrap{overflow-x:auto}
+kbd,.ui{font-family:inherit;background:var(--gold-soft);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:.92em;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:50;padding:16px;cursor:zoom-out}
+.lightbox.open{display:flex}
+.lightbox img{max-width:100%;max-height:100%;border-radius:8px}
+.themebtn{position:fixed;left:16px;bottom:16px;z-index:40;background:var(--dark);color:#e9c46a;border:1px solid #c9a227;border-radius:999px;padding:8px 14px;font-family:inherit;font-size:14px;cursor:pointer}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  nav.toc{position:static;max-height:none}
+  .grid2{grid-template-columns:1fr}
+}
+@media print{
+  nav.toc,.themebtn{display:none}
+  .layout{display:block;padding:0}
+  section.chapter{break-inside:auto;border:0;padding:0 0 12px}
+  h2.ch{break-before:page}
+  figure{break-inside:avoid}
+  body{font-size:13pt}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <h1>دليل استخدام نظام تاج محل</h1>
+  <p>شرح تفصيلي لكل شاشات النظام — نقطة البيع، المنتجات، المبيعات، المشتريات، المصاريف والكاش، الشحن، الزبائن، الإعدادات والتقارير — مع صور حقيقية من النظام.</p>
+  <div class="meta">الإصدار: سبتمبر 2026 · الصور مأخوذة من نسخة التطوير المحلية (127.0.0.1:8000)</div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="المحتويات">
+  <h2>المحتويات</h2>
+  <ol>
+    <li><a href="#login">تسجيل الدخول</a></li>
+    <li><a href="#ui">الواجهة ولوحة التحكم</a></li>
+    <li><a href="#pos">نقطة البيع (POS)</a></li>
+    <li><a href="#products">المنتجات</a></li>
+    <li><a href="#sales">المبيعات</a>
+      <ol>
+        <li><a href="#sales-list">قائمة المبيعات</a></li>
+        <li><a href="#reservations">الحجوزات</a></li>
+        <li><a href="#deposits">العربونات</a></li>
+        <li><a href="#emp-purchases">مشتريات الموظفات</a></li>
+        <li><a href="#returns">مرتجع المبيعات</a></li>
+        <li><a href="#quotations">عروض الأسعار</a></li>
+      </ol>
+    </li>
+    <li><a href="#purchases">المشتريات</a></li>
+    <li><a href="#cash">المصاريف والكاش</a>
+      <ol>
+        <li><a href="#expenses">المصاريف</a></li>
+        <li><a href="#takes">المأخوذات</a></li>
+        <li><a href="#cash-add">إضافة كاش</a></li>
+        <li><a href="#discrepancy">خلل كاشير</a></li>
+        <li><a href="#wages">أجور العمال</a></li>
+      </ol>
+    </li>
+    <li><a href="#stock">تعديل وتحويل المخزون</a></li>
+    <li><a href="#shipping">الشحن</a></li>
+    <li><a href="#mobile">التحكم بالموبايل (الريلز)</a></li>
+    <li><a href="#people">الأشخاص</a></li>
+    <li><a href="#settings">الإعدادات</a></li>
+    <li><a href="#reports">التقارير</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- 1 -->
+<section class="chapter" id="login">
+  <h2 class="ch"><span class="n">1</span>تسجيل الدخول</h2>
+  <p class="lead">كل مستخدم له اسم مستخدم وكلمة مرور خاصة، والصلاحيات التي تظهر له تعتمد على المجموعة (الدور) المرتبطة بحسابه.</p>
+  <figure><img src="img/01-login.png" alt="شاشة تسجيل الدخول"><figcaption>شاشة تسجيل الدخول</figcaption></figure>
+  <ol class="steps">
+    <li>افتح رابط النظام في المتصفح (Chrome مفضّل).</li>
+    <li>اكتب <b>اسم المستخدم</b> (Username) — وليس البريد الإلكتروني.</li>
+    <li>اكتب <b>كلمة المرور</b> (Password).</li>
+    <li>فعّل <span class="ui">Remember me</span> إذا كان الجهاز خاصاً بك حتى لا يطلب الدخول كل مرة.</li>
+    <li>اضغط <span class="ui">Sign In</span>. سيتم نقلك مباشرة إلى لوحة التحكم.</li>
+  </ol>
+  <div class="tip"><b>نسيت كلمة المرور؟</b> اضغط <span class="ui">Forgot Password ?</span> أو اطلب من المدير تغييرها من شاشة المستخدمين.</div>
+  <div class="warn"><b>تنبيه:</b> الحساب الموقوف (حالته غير مفعّلة في شاشة المستخدمين) لا يستطيع الدخول حتى لو كانت كلمة المرور صحيحة.</div>
+</section>
+
+<!-- 2 -->
+<section class="chapter" id="ui">
+  <h2 class="ch"><span class="n">2</span>الواجهة ولوحة التحكم</h2>
+  <p class="lead">بعد الدخول تظهر لوحة التحكم (Dashboard) وهي ملخص سريع لحركة اليوم.</p>
+  <figure><img src="img/02-dashboard.png" alt="لوحة التحكم"><figcaption>لوحة التحكم الرئيسية</figcaption></figure>
+
+  <h3>الشريط العلوي</h3>
+  <table class="fields"><tbody>
+    <tr><th>☰ القائمة</th><td>إظهار/إخفاء القائمة الجانبية.</td></tr>
+    <tr><th>POS</th><td>فتح شاشة نقطة البيع مباشرة.</td></tr>
+    <tr><th>أيقونة الأسهم</th><td>ملء الشاشة (Full screen) — مفيد على جهاز الكاشير.</td></tr>
+    <tr><th>أيقونة الكرة الأرضية</th><td>تغيير لغة الواجهة (English / Arabic).</td></tr>
+    <tr><th>الجرس 🔔</th><td>الإشعارات، مثل تنبيهات نقص الكميات.</td></tr>
+    <tr><th>الشعار الدائري</th><td>قائمة الحساب: الملف الشخصي، الإعدادات، تسجيل الخروج (Logout).</td></tr>
+    <tr><th>⚙ الترس الجانبي</th><td>خيارات العرض مثل تفعيل الاتجاه من اليمين لليسار (Enable RTL).</td></tr>
+  </tbody></table>
+
+  <h3>بطاقات لوحة التحكم</h3>
+  <table class="fields"><tbody>
+    <tr><th>Net Sales</th><td>صافي المبيعات لليوم.</td></tr>
+    <tr><th>Net Purchases</th><td>صافي المشتريات لليوم.</td></tr>
+    <tr><th>بضاعة آخر المدة</th><td>قيمة البضاعة الموجودة حالياً في المخزن.</td></tr>
+    <tr><th>مجموع المصاريف</th><td>مجموع المصاريف المسجلة اليوم.</td></tr>
+    <tr><th>مجموع المأخوذات</th><td>مجموع المبالغ المسحوبة من الصندوق اليوم.</td></tr>
+    <tr><th>مجموع كاش إضافي</th><td>مجموع حركات «إضافة كاش».</td></tr>
+    <tr><th>Net Profit</th><td>صافي الربح.</td></tr>
+  </tbody></table>
+  <p>أسفل البطاقات يوجد رسم <b>Today Sales &amp; Purchases</b> لحركة اليوم ساعة بساعة، ورسم دائري لـ<b>أكثر المنتجات مبيعاً</b> مع إمكانية التبديل بين (سنة / شهر / أسبوع / اليوم). اضغط على أي بطاقة للانتقال إلى التفاصيل.</p>
+
+  <h3>القائمة الجانبية</h3>
+  <p>القائمة الجانبية تحتوي كل أقسام النظام. عند المرور بالماوس على قسم يحتوي على صفحات فرعية تظهر قائمة منسدلة، مثلاً قسم <b>Sales</b>:</p>
+  <figure><img src="img/03-sidebar-sales.png" alt="القائمة الجانبية - المبيعات"><figcaption>القائمة الفرعية لقسم المبيعات: إنشاء بيع، قائمة المبيعات، الحجوزات، العربونات، مشتريات الموظفات</figcaption></figure>
+  <div class="tip"><b>ملاحظة:</b> الأقسام التي تظهر لكل مستخدم تعتمد على صلاحياته. إذا لم تجد قسماً، اطلب من المدير إضافته لمجموعتك من شاشة الصلاحيات.</div>
+</section>
+
+<!-- 3 -->
+<section class="chapter" id="pos">
+  <h2 class="ch"><span class="n">3</span>نقطة البيع (POS)</h2>
+  <p class="lead">الشاشة الأهم للكاشير. تفتح من زر <span class="ui">POS</span> أعلى الشاشة.</p>
+  <figure><img src="img/20-pos.png" alt="نقطة البيع"><figcaption>شاشة نقطة البيع: السلة يساراً، والمنتجات يميناً</figcaption></figure>
+
+  <h3>أجزاء الشاشة</h3>
+  <div class="tbl-wrap"><table class="fields"><tbody>
+    <tr><th>اختيار الزبون</th><td>أعلى السلة. الافتراضي <b>general-customer</b>. يظهر بجانب الاسم رقم الجوال وعدد النقاط ورقم البطاقة. زر 👤 بجانبه لإضافة زبون جديد بسرعة.</td></tr>
+    <tr><th>Create Sale ▾</th><td>قائمة اختصارات: إنشاء بيع، إنشاء مرتجع، إضافة مصروف، إضافة مأخوذات، إضافة كاش.</td></tr>
+    <tr><th>جدول السلة</th><td>المنتج، السعر، الكمية (+/−)، الخصم (+/−)، المجموع الفرعي، وزر ✕ للحذف. أيقونة القلم بجانب اسم المنتج لتعديل سعره/خصمه.</td></tr>
+    <tr><th>Grand Total</th><td>الإجمالي النهائي للفاتورة.</td></tr>
+    <tr><th>Tax / Discount on order</th><td>ضريبة كنسبة %، وخصم على كامل الفاتورة بالشيكل.</td></tr>
+    <tr><th>Reset / Pay Now</th><td>تفريغ السلة / الانتقال للدفع.</td></tr>
+    <tr><th>فلاتر المنتجات</th><td>Category، Sub Categories، Sub Sub Categories، Brand List، وفلتر الترتيب (بدون فلتر / حسب الكمية / حسب السعر).</td></tr>
+    <tr><th>البحث</th><td>خانة <b>Scan/Search Product by Code Name</b> — امسح الباركود بالقارئ أو اكتب الاسم/الكود.</td></tr>
+    <tr><th>بطاقات المنتجات</th><td>تظهر الكمية المتوفرة أعلى البطاقة والسعر أسفلها. اضغط على البطاقة لإضافتها للسلة.</td></tr>
+  </tbody></table></div>
+
+  <h3>خطوات عملية البيع</h3>
+  <ol class="steps">
+    <li>اختر الزبون من الخانة العلوية (أو اتركه general-customer). اختيار الزبون الصحيح مهم لاحتساب <b>نقاط المكافآت</b>.</li>
+    <li>امسح باركود القطعة أو ابحث عنها، أو اضغط على بطاقة المنتج. تكرار المسح يزيد الكمية.</li>
+    <li>عدّل الكمية أو الخصم من أزرار <span class="ui">+</span> و<span class="ui">−</span> إذا لزم.</li>
+    <li>أضف خصماً على الفاتورة كاملة من <b>Discount on order</b> إن وجد.</li>
+    <li>اضغط <span class="ui">Pay Now</span>.</li>
+  </ol>
+  <figure><img src="img/21-pos-cart.png" alt="سلة البيع"><figcaption>منتج في السلة بكمية 2 — لاحظ تنبيه «تبديلات الزبون» أعلى اليمين</figcaption></figure>
+  <div class="warn"><b>تنبيه تبديلات الزبون:</b> عند اختيار زبون كثير التبديل يظهر تنبيه أصفر يوضح عدد عمليات التبديل خلال آخر 6 أشهر ونسبتها من قيمة مشترياته. انتبه له قبل إتمام البيع.</div>
+
+  <h3>نافذة الدفع</h3>
+  <figure><img src="img/22-pos-payment.png" alt="نافذة الدفع"><figcaption>نافذة Create Payment</figcaption></figure>
+  <table class="fields"><tbody>
+    <tr><th>Received Amount</th><td>المبلغ الذي استلمته من الزبون فعلياً.</td></tr>
+    <tr><th>Paying Amount</th><td>المبلغ المدفوع من الفاتورة (أقل من الإجمالي = دفع جزئي ويبقى على الزبون دين).</td></tr>
+    <tr><th>Change</th><td>الباقي الذي يُرجع للزبون (يُحسب تلقائياً).</td></tr>
+    <tr><th>Payment choice</th><td>طريقة الدفع: Cash أو غيرها.</td></tr>
+    <tr><th>Note</th><td>ملاحظة تظهر على الفاتورة.</td></tr>
+    <tr><th>استخدام نقاط المكافآت</th><td>اكتب عدد النقاط التي يريد الزبون استخدامها (يظهر الرصيد المتاح بجانب العنوان)، وتُخصم قيمتها من الفاتورة.</td></tr>
+  </tbody></table>
+  <ol class="steps">
+    <li>تأكد من الملخص يميناً (عدد المنتجات، الضريبة، الخصم، الإجمالي).</li>
+    <li>اكتب المبلغ المستلم واختر طريقة الدفع.</li>
+    <li>اضغط <span class="ui">Submit</span> — تُحفظ الفاتورة وتظهر للطباعة.</li>
+  </ol>
+  <div class="tip"><b>سياسة التبديل:</b> الفاتورة المطبوعة تحتوي تلقائياً على الملاحظة «الرجاء الاحتفاظ بالوصل لغايات التبديل خلال 3 أيام من تاريخ الفاتورة».</div>
+</section>
+
+<!-- 4 -->
+<section class="chapter" id="products">
+  <h2 class="ch"><span class="n">4</span>المنتجات</h2>
+  <p class="lead">من القائمة الجانبية: <b>Products</b> ← Product List / Create product / Print barcode.</p>
+
+  <h3>قائمة المنتجات</h3>
+  <figure><img src="img/10-products-list.png" alt="قائمة المنتجات"><figcaption>Product List</figcaption></figure>
+  <ul>
+    <li><b>البحث:</b> خانة <i>Search this table</i> أعلى الجدول.</li>
+    <li><b>Filter:</b> فلترة حسب الكود، الاسم، الفئة، الماركة.</li>
+    <li><b>PDF / EXCEL:</b> تصدير القائمة.</li>
+    <li><b>Import products:</b> استيراد منتجات بكميات كبيرة من ملف CSV.</li>
+    <li><b>Create:</b> إضافة منتج جديد.</li>
+    <li><b>عمود Action:</b> 👁 عرض التفاصيل، ✎ تعديل، ✕ حذف.</li>
+  </ul>
+
+  <h3>إضافة منتج جديد</h3>
+  <figure><img src="img/11-products-create.png" alt="إضافة منتج"><figcaption>Create product</figcaption></figure>
+  <div class="tbl-wrap"><table class="fields"><thead><tr><th>الحقل</th><th>الشرح</th></tr></thead><tbody>
+    <tr><td>Name</td><td>اسم المنتج كما سيظهر في الفاتورة وPOS.</td></tr>
+    <tr><td>Code Product</td><td>الباركود. يتولد تلقائياً، أو امسح باركود القطعة الأصلي.</td></tr>
+    <tr><td>Category / Sub Category / Sub Sub Category</td><td>التصنيف بثلاث مستويات (مثال: ملابس ← نسائي ← فساتين).</td></tr>
+    <tr><td>Brand</td><td>الماركة (اختياري).</td></tr>
+    <tr><td>Barcode Symbology</td><td>نوع الباركود، الافتراضي Code 128.</td></tr>
+    <tr><td>Stock Alert</td><td>الحد الأدنى للكمية؛ عند الوصول إليه يظهر المنتج في تقرير تنبيهات الكمية.</td></tr>
+    <tr><td>Reward Points</td><td>عند تفعيله يكسب الزبون نقاطاً عند شراء هذا المنتج.</td></tr>
+    <tr><td>Purchasing price / Selling price</td><td>سعر الشراء (التكلفة) وسعر البيع.</td></tr>
+    <tr><td>Product Unit / Sale Unit / Purchase Unit</td><td>وحدات القياس (قطعة مثلاً).</td></tr>
+    <tr><td>Order Tax / Tax Type</td><td>نسبة الضريبة ونوعها (Exclusive / Inclusive).</td></tr>
+    <tr><td>Note</td><td>ملاحظة داخلية.</td></tr>
+    <tr><td>Multiple Image</td><td>اسحب صور المنتج أو اضغط Select لرفعها.</td></tr>
+    <tr><td>Product Has Multi Variants</td><td>للمنتجات التي لها مقاسات/ألوان متعددة.</td></tr>
+  </tbody></table></div>
+  <ol class="steps">
+    <li>عبّئ الاسم والتصنيف والأسعار (الحقول الإلزامية عليها علامة).</li>
+    <li>ارفع صورة المنتج.</li>
+    <li>اضغط <span class="ui">Submit</span> أسفل الصفحة.</li>
+  </ol>
+  <div class="tip"><b>الكمية لا تُدخل هنا:</b> كمية المنتج تزيد عن طريق <a href="#purchases">المشتريات</a> أو <a href="#stock">تعديل المخزون</a>.</div>
+
+  <h3>طباعة الباركود</h3>
+  <figure><img src="img/12-barcode.png" alt="طباعة باركود"><figcaption>Print barcode</figcaption></figure>
+  <ol class="steps">
+    <li>اختر المخزن (Warehouse).</li>
+    <li>ابحث عن المنتج وأضفه، وحدد عدد الملصقات في عمود Quantity.</li>
+    <li>اختر حجم الورق (Paper size) مثلاً 40 ملصق في ورقة A4.</li>
+    <li>اضغط <span class="ui">Update</span> للمعاينة ثم <span class="ui">Print</span>.</li>
+  </ol>
+</section>
+
+<!-- 5 -->
+<section class="chapter" id="sales">
+  <h2 class="ch"><span class="n">5</span>المبيعات</h2>
+  <p class="lead">كل عمليات البيع (من POS أو من شاشة الإنشاء) تظهر هنا، بالإضافة للحجوزات والعربونات ومشتريات الموظفات.</p>
+
+  <h3 id="sales-list">قائمة المبيعات</h3>
+  <figure><img src="img/30-sales-list.png" alt="قائمة المبيعات"><figcaption>Sale List</figcaption></figure>
+  <p>يعرض الجدول: التاريخ، رقم المرجع (SL_…)، المنتجات، نوع البيع (offline = المحل / online = أونلاين)، الزبون، الكاشير، الخصم، الإجمالي. من زر <b>⋮</b> في عمود Action يمكنك: عرض التفاصيل، تعديل، طباعة الفاتورة، إضافة/عرض الدفعات، إنشاء مرتجع، أو الحذف (حسب الصلاحية).</p>
+
+  <h3>إنشاء بيع من لوحة الإدارة</h3>
+  <figure><img src="img/31-sales-create.png" alt="إنشاء بيع"><figcaption>Create Sale</figcaption></figure>
+  <ol class="steps">
+    <li>حدد التاريخ والزبون والمخزن.</li>
+    <li>ابحث عن المنتجات وأضفها لجدول Order items، وعدّل السعر/الكمية/الخصم.</li>
+    <li>أضف الخصم العام والملاحظة، ثم اضغط Submit.</li>
+  </ol>
+  <div class="tip"><b>متى أستخدمها بدل POS؟</b> لتسجيل فاتورة بتاريخ سابق أو بيع جملة يحتاج تفاصيل أكثر.</div>
+
+  <h3 id="reservations">الحجوزات</h3>
+  <figure><img src="img/32-reservations.png" alt="الحجوزات"><figcaption>شاشة الحجوزات</figcaption></figure>
+  <p>لحجز قطع لزبون لفترة محددة مقابل عربون.</p>
+  <ol class="steps">
+    <li>اختر <b>الزبون</b> و<b>المخزن</b> و<b>مدة الحجز</b> (مثلاً 24 ساعة).</li>
+    <li>ابحث عن المنتج بالاسم أو الباركود واضغط <span class="ui">بحث</span> لإضافته.</li>
+    <li>اكتب قيمة <b>العربون</b> واختر <b>طريقة دفع العربون</b> (نقدي...). يظهر الإجمالي والمتبقي تلقائياً.</li>
+    <li>اضغط <span class="ui">حفظ الحجز</span>.</li>
+  </ol>
+  <p>أسفل الشاشة جدول الحجوزات مع رقم الحجز، الزبون، الهاتف، تاريخ الحجز وانتهائه، الإجمالي، العربون، المتبقي، والحالة (ملونة). زر <span class="ui">عرض</span> لتفاصيل الحجز و<span class="ui">تعديل</span> لتعديله أو إتمامه.</p>
+
+  <h3 id="deposits">العربونات</h3>
+  <figure><img src="img/34-reservation-deposits.png" alt="العربونات"><figcaption>شاشة العربونات</figcaption></figure>
+  <p>سجل كل العربونات المدفوعة (رقم العربون DEP_…، رقم الحجز المرتبط، الزبون، الهاتف، العربون، إجمالي الحجز، المتبقي، تاريخ الدفع). يمكنك البحث بالاسم/الهاتف/رقم الحجز، والفلترة بالحالة والتاريخ، وإضافة عربون مستقل من زر <span class="ui">إضافة عربون</span>، وطباعة القائمة من <span class="ui">طباعة</span>.</p>
+
+  <h3 id="emp-purchases">مشتريات الموظفات</h3>
+  <figure><img src="img/33-employee-purchases.png" alt="مشتريات الموظفات"><figcaption>حسابات مشتريات الموظفات</figcaption></figure>
+  <p>لتسجيل ما تشتريه الموظفات من المحل على حساب شهري يُقتطع من الراتب.</p>
+  <ol class="steps">
+    <li>اختر <b>الموظفة</b> و<b>الشهر</b> و<b>المخزن</b> ثم <span class="ui">فتح حساب الموظفة</span> (لكل موظفة حساب واحد مفتوح في الشهر).</li>
+    <li>لعرض حساب موجود اختره من «عرض حساب موجود» واضغط <span class="ui">عرض الحساب</span> لإضافة المشتريات عليه.</li>
+    <li>البطاقات تلخص: عدد الحسابات، المفتوحة، المغلقة، الإجمالي، المقتطع، والمتبقي.</li>
+  </ol>
+
+  <h3 id="returns">مرتجع المبيعات</h3>
+  <figure><img src="img/35-sale-returns.png" alt="مرتجع المبيعات"><figcaption>Sales Return — Return List</figcaption></figure>
+  <p>من <b>Sales Return</b> تظهر كل المرتجعات. لإنشاء مرتجع اضغط <span class="ui">Create</span> أو من POS اختر «إنشاء مرتجع»، ثم اختر الفاتورة الأصلية وحدد القطع المرتجعة وكمياتها. تعود الكمية تلقائياً للمخزن.</p>
+
+  <h3 id="quotations">عروض الأسعار</h3>
+  <figure><img src="img/36-quotations.png" alt="عروض الأسعار"><figcaption>Quotation List</figcaption></figure>
+  <p>لإنشاء عرض سعر لزبون دون خصم من المخزون. يمكن لاحقاً تحويل العرض إلى فاتورة بيع من قائمة الإجراءات (Create Sale).</p>
+</section>
+
+<!-- 6 -->
+<section class="chapter" id="purchases">
+  <h2 class="ch"><span class="n">6</span>المشتريات</h2>
+  <p class="lead">إدخال البضاعة الجديدة من الموردين — هي الطريقة الأساسية لزيادة كميات المنتجات.</p>
+  <h3>قائمة المشتريات</h3>
+  <figure><img src="img/40-purchases-list.png" alt="قائمة المشتريات"><figcaption>Purchase List</figcaption></figure>
+  <p>تعرض التاريخ، رقم المرجع (PR_…)، المنتجات والكميات، المورد، الخصم، والإجمالي. من <b>⋮</b> يمكنك العرض، التعديل، الدفعات، أو الحذف.</p>
+
+  <h3>إنشاء فاتورة مشتريات</h3>
+  <figure><img src="img/41-purchases-create.png" alt="إنشاء مشتريات"><figcaption>Create Purchase</figcaption></figure>
+  <ol class="steps">
+    <li>حدد التاريخ، والمورد (Supplier)، والمخزن (Warehouse).</li>
+    <li>ابحث عن المنتج بالباركود أو الاسم وأضفه.</li>
+    <li>في جدول Order items عدّل <b>Net Unit Cost</b> (سعر التكلفة) و<b>Qty</b> (الكمية المستلمة).</li>
+    <li>أضف الخصم أو الشحن إن وجد — يظهر الملخص (إجمالي الكمية، الخصم، الشحن، الإجمالي) تلقائياً.</li>
+    <li>اضغط Submit — تزيد الكميات في المخزن فوراً.</li>
+  </ol>
+
+  <h3>مرتجع المشتريات</h3>
+  <figure><img src="img/42-purchase-returns.png" alt="مرتجع المشتريات"><figcaption>Purchases Return</figcaption></figure>
+  <p>لإرجاع بضاعة للمورد (تالف، خطأ في الطلب...). تُخصم الكمية من المخزن.</p>
+</section>
+
+<!-- 7 -->
+<section class="chapter" id="cash">
+  <h2 class="ch"><span class="n">7</span>المصاريف والكاش</h2>
+  <p class="lead">كل ما يخرج أو يدخل الصندوق خارج عمليات البيع يُسجل هنا حتى يطابق الجرد آخر اليوم.</p>
+
+  <h3 id="expenses">المصاريف</h3>
+  <figure><img src="img/50-expenses-list.png" alt="قائمة المصاريف"><figcaption>Expense List</figcaption></figure>
+  <div class="grid2">
+    <figure><img src="img/51-expenses-create.png" alt="إضافة مصروف"><figcaption>Create Expense</figcaption></figure>
+    <figure><img src="img/52-expense-category.png" alt="فئات المصاريف"><figcaption>Expense Category</figcaption></figure>
+  </div>
+  <ol class="steps">
+    <li>من <b>Expenses</b> ← Create، حدد التاريخ والمخزن.</li>
+    <li>اختر <b>Expense Category</b> (نقليات، ضيافة، رواتب، فواتير...).</li>
+    <li>اكتب المبلغ (Amount) والتفاصيل (Details) ثم Submit.</li>
+  </ol>
+  <p>لإضافة فئة مصاريف جديدة: Expenses ← Expense Category ← Create.</p>
+
+  <h3 id="takes">المأخوذات</h3>
+  <figure><img src="img/53-takes.png" alt="المأخوذات"><figcaption>Take List</figcaption></figure>
+  <p>المأخوذات هي المبالغ المسحوبة من الصندوق (سلفة، تسليم مكتوب، إيداع...). لكل مأخوذ: التاريخ، الرقم (Take_…)، التفاصيل، الفئة، المبلغ، والمخزن. الإضافة من <span class="ui">Create</span>، وإدارة الفئات من صفحة Takes ← Categories.</p>
+
+  <h3 id="cash-add">إضافة كاش (حركات كاش)</h3>
+  <figure><img src="img/54-cash-additions.png" alt="إضافة كاش"><figcaption>حركات الكاش</figcaption></figure>
+  <ol class="steps">
+    <li>اختر <b>نوع الحركة</b>: <span class="ui">زيادة</span> أو <span class="ui">تنقيص</span>.</li>
+    <li>اكتب رقم الفاتورة واضغط <span class="ui">تحقق</span> للربط بها (اختياري)، ثم المبلغ المسلم ورقم الطلبية.</li>
+    <li>اختر <b>سبب الزيادة</b> وموظف التوصيل إن وجد، واكتب الملاحظات.</li>
+    <li>اضغط <span class="ui">حفظ زيادة كاش</span>.</li>
+  </ol>
+  <p><b>إدارة أسباب الكاش:</b> في نفس الصفحة يمكنك إضافة سبب جديد (نوعه زيادة أو تنقيص)، وتعديل أو حذف الأسباب الموجودة (مثل: طلبية داخلية، تحاصيل توصيل، الحجز، كاش خارجي، إرجاع مبلغ، تصحيح رصيد...).</p>
+
+  <h3 id="discrepancy">خلل كاشير</h3>
+  <figure><img src="img/55-cashier-discrepancies.png" alt="خلل كاشير"><figcaption>تسجيل ومتابعة خلل الكاشير</figcaption></figure>
+  <p>لتسجيل فرق الصندوق (نقص أو زيادة) عند التسكير. البطاقات أعلى الصفحة: إجمالي الزيادات، إجمالي النواقص، وصافي الخلل.</p>
+  <ol class="steps">
+    <li>اختر اسم موظف الكاشير (أو اكتب اسماً يدوياً)، وتاريخ الخلل، والوردية.</li>
+    <li>اختر النوع (نقص / زيادة) واكتب المبلغ.</li>
+    <li>اكتب رقم تسكيرة الكاش والملاحظات ثم <span class="ui">حفظ الخلل</span>.</li>
+  </ol>
+  <p>يمكن البحث بالكاشير والفترة والشهر والنوع، وزر <span class="ui">عكس</span> لإلغاء قيد خاطئ، وزر <span class="ui">تصفير خلل الكاشير</span> لبدء فترة جديدة.</p>
+
+  <h3 id="wages">أجور العمال والموظفين</h3>
+  <figure><img src="img/56-employee-wages.png" alt="أجور العمال"><figcaption>حسابات العمال</figcaption></figure>
+  <ol class="steps">
+    <li>أنشئ حساباً للعامل من <span class="ui">إنشاء حساب عامل</span> (أجرة ثابتة أو نسبة).</li>
+    <li>اختر العامل من القائمة يساراً لعرض حسابه: إجمالي السحب، المكافآت، الإضافات، والمستحق النهائي.</li>
+    <li>من «إضافة مكافأة / مبلغ» حدد التاريخ ونوع الحركة وطريقة الحساب والمبلغ ثم <span class="ui">إضافة</span>.</li>
+    <li>استخدم <span class="ui">طباعة كشف حساب</span> لطباعة الكشف، و<span class="ui">تصفير الحساب</span> بعد تسليم المستحقات.</li>
+  </ol>
+</section>
+
+<!-- 8 -->
+<section class="chapter" id="stock">
+  <h2 class="ch"><span class="n">8</span>تعديل وتحويل المخزون</h2>
+  <div class="grid2">
+    <figure><img src="img/60-adjustments.png" alt="تعديل المخزون"><figcaption>Adjustment List</figcaption></figure>
+    <figure><img src="img/61-transfers.png" alt="تحويل المخزون"><figcaption>Transfer List</figcaption></figure>
+  </div>
+  <p><b>تعديل المخزون (Adjustment):</b> لتصحيح الكميات بعد الجرد أو عند وجود تالف/مفقود. اضغط Create، اختر المخزن، أضف المنتجات، وحدد لكل منتج «إضافة» أو «طرح» والكمية.</p>
+  <p><b>تحويل المخزون (Transfer):</b> لنقل البضاعة من مخزن إلى آخر (From Warehouse ← To Warehouse) مع حالة التحويل.</p>
+</section>
+
+<!-- 9 -->
+<section class="chapter" id="shipping">
+  <h2 class="ch"><span class="n">9</span>الشحن</h2>
+  <p class="lead">من القائمة الجانبية <b>الشحن</b>: حساب تكلفة شحنات تركيا والصين والأردن وتوزيعها على البضاعة.</p>
+
+  <h3>مشتريات تركيا</h3>
+  <figure><img src="img/70-ship-turkey.png" alt="شحنات تركيا"><figcaption>مشتريات تركيا</figcaption></figure>
+  <ol class="steps">
+    <li>أدخل بيانات الشحنة: رقم الشحنة، التاريخ، اسم عامل الشحن، عدد الطرود، سعر الدولار قبل المصروف، رسوم الحوالة $، النقل الداخلي والخارجي، والرصيد السابق لشركة الشحن.</li>
+    <li>في قسم <b>الحوالات</b> أضف كل حوالة (التاريخ، المبلغ $، سعر الصرف، ملاحظات) ثم <span class="ui">إضافة حوالة</span>.</li>
+    <li>أضف الشركات (اسم الشركة، قيمة المشتريات $، عدد القطع 3$ أو أكثر، وعدد القطع أقل من 3$) من <span class="ui">إضافة شركة</span>.</li>
+    <li>يحسب النظام التكلفة ويعرض جدول الشركات والإجمالي.</li>
+  </ol>
+
+  <h3>شحنات الصين</h3>
+  <figure><img src="img/71-ship-china.png" alt="شحنات الصين"><figcaption>شحنات الصين</figcaption></figure>
+  <ol class="steps">
+    <li>رقم الكونتينر يتولد تلقائياً عند الحفظ. أدخل اسم الكونتينر، تاريخه، اسم عامل الشحن، والملاحظات.</li>
+    <li><b>معامل المصروف</b> الافتراضي 0.7 — يُطبق مباشرة على الـ RMB لحساب تكلفة الشيكل بعد المصروف.</li>
+    <li>أضف الأصناف: التصنيف (مع زر <span class="ui">إدارة</span> للتصنيفات)، الكمية، سعر القطعة RMB، والإجمالي RMB، ثم <span class="ui">إضافة صنف</span>.</li>
+    <li>جدول «نتيجة التصنيفات» يعرض سعر القطعة بعد المصروف بالشيكل والتكلفة النهائية. زر <span class="ui">طباعة الملخص</span> للطباعة.</li>
+  </ol>
+
+  <h3>شحنات الأردن</h3>
+  <figure><img src="img/72-ship-jordan.png" alt="شحنات الأردن"><figcaption>شحنات الأردن</figcaption></figure>
+  <ol class="steps">
+    <li>أدخل رقم الشحنة وتاريخها واسم عامل الشحن وحالتها (مسودة...).</li>
+    <li>حدد سعر الصرف اليدوي، وسعر شحن الفئة الأولى (افتراضي 1.1) والثانية (افتراضي 0.6)، أجور الحوالات، ونسبة المسوق %.</li>
+    <li>أضف <b>حوالات الدينار الأردني</b> (المبلغ بالدينار، المدفوع بالشيكل، سعر الصرف).</li>
+    <li>أضف الشركات/المشاغل داخل الشحنة (قيمة المشتريات بالدينار وعدد قطع كل فئة).</li>
+  </ol>
+</section>
+
+<!-- 10 -->
+<section class="chapter" id="mobile">
+  <h2 class="ch"><span class="n">10</span>التحكم بالموبايل (الريلز)</h2>
+  <figure><img src="img/98-mobile-control.png" alt="الريلز"><figcaption>إدارة الريلز لتطبيق الموبايل</figcaption></figure>
+  <p>لإضافة فيديوهات قصيرة (Reels) تظهر في تطبيق الموبايل ومرتبطة بمنتج.</p>
+  <ol class="steps">
+    <li>الصق <b>رابط فيديو Bunny</b> (رابط iframe.mediadelivery.net/play/...).</li>
+    <li>اكتب عنوان الريل (اختياري — يظهر اسم المنتج بدلاً منه)، ورقم الترتيب، وفعّل «ظاهر».</li>
+    <li>ابحث عن المنتج باسمه أو الباركود واختره.</li>
+    <li>اضغط <span class="ui">إضافة الريل</span>. تظهر الريلز في القائمة أسفل مع إمكانية البحث.</li>
+  </ol>
+</section>
+
+<!-- 11 -->
+<section class="chapter" id="people">
+  <h2 class="ch"><span class="n">11</span>الأشخاص</h2>
+  <h3>الزبائن</h3>
+  <figure><img src="img/80-customers.png" alt="الزبائن"><figcaption>Customer Management</figcaption></figure>
+  <p>قائمة الزبائن مع الكود، الاسم، الهاتف، البريد، النقاط، الدولة، المدينة. اضغط <span class="ui">Create</span> لإضافة زبون أو <span class="ui">Import Customers</span> للاستيراد. من عمود Action: عرض، تعديل، حذف.</p>
+
+  <h3>نقاط الزبائن</h3>
+  <figure><img src="img/81-customer-points.png" alt="نقاط الزبائن"><figcaption>نقاط الزبائن</figcaption></figure>
+  <p>البطاقات العلوية: النقاط الحالية، النقاط المصدرة، النقاط المستخدمة، وقيمة النقاط بالشيكل. ابحث عن الزبون برقم الجوال أو الاسم أو رقم البطاقة، ثم اضغط على الزبون في الجدول لعرض كل حركات نقاطه.</p>
+
+  <h3>الموردون</h3>
+  <figure><img src="img/82-suppliers.png" alt="الموردون"><figcaption>Suppliers Management</figcaption></figure>
+
+  <h3>المستخدمون</h3>
+  <figure><img src="img/83-users.png" alt="المستخدمون"><figcaption>Users management</figcaption></figure>
+  <ol class="steps">
+    <li>اضغط <span class="ui">Create</span> وأدخل الاسم، اسم المستخدم، البريد، الهاتف، كلمة المرور، واختر <b>مجموعة الصلاحيات</b> (Role).</li>
+    <li>مفتاح <b>Status</b> لتفعيل أو إيقاف المستخدم فوراً دون حذفه.</li>
+    <li>زر ✎ لتعديل البيانات أو تغيير كلمة المرور.</li>
+  </ol>
+
+  <h3>موظفو الأونلاين</h3>
+  <figure><img src="img/84-online-employees.png" alt="موظفو الأونلاين"><figcaption>موظفو الأونلاين</figcaption></figure>
+  <p>قائمة بأسماء موظفي البيع الأونلاين (تُستخدم عند تسجيل البيع الأونلاين وفي تقرير كاشير الأونلاين). اكتب الاسم واضغط Create للإضافة.</p>
+</section>
+
+<!-- 12 -->
+<section class="chapter" id="settings">
+  <h2 class="ch"><span class="n">12</span>الإعدادات</h2>
+  <h3>إعدادات النظام</h3>
+  <figure><img src="img/90-settings-system.png" alt="إعدادات النظام"><figcaption>System Settings</figcaption></figure>
+  <p>العملة الافتراضية، البريد، الشعار، اسم الشركة، الهاتف، الزبون الافتراضي في POS، المخزن الافتراضي، حجم ورق الباركود، والعنوان الذي يظهر على الفواتير. اضغط Submit للحفظ.</p>
+
+  <h3>صلاحيات المجموعات</h3>
+  <figure><img src="img/91-permissions.png" alt="الصلاحيات"><figcaption>Group Permissions</figcaption></figure>
+  <p>كل مجموعة (مثل: كاشير، Owner) لها قائمة صلاحيات. اضغط ✎ على المجموعة وحدد ما يُسمح لها برؤيته أو تعديله (عرض/إضافة/تعديل/حذف لكل قسم)، ثم احفظ. أي مستخدم في هذه المجموعة يأخذ الصلاحيات تلقائياً.</p>
+  <div class="warn"><b>تنبيه:</b> لا تعطِ صلاحية الحذف أو الإعدادات لمجموعة الكاشير.</div>
+
+  <h3>الفئات، الماركات، المخازن، الوحدات، العملات</h3>
+  <div class="grid2">
+    <figure><img src="img/92-categories.png" alt="الفئات"><figcaption>Category</figcaption></figure>
+    <figure><img src="img/93-brands.png" alt="الماركات"><figcaption>Brand</figcaption></figure>
+    <figure><img src="img/94-warehouses.png" alt="المخازن"><figcaption>Warehouse</figcaption></figure>
+    <figure><img src="img/95-units.png" alt="الوحدات"><figcaption>Unit</figcaption></figure>
+    <figure><img src="img/96-currencies.png" alt="العملات"><figcaption>Currency</figcaption></figure>
+    <figure><img src="img/97-backup.png" alt="النسخ الاحتياطي"><figcaption>Backup Database</figcaption></figure>
+  </div>
+  <p>كل هذه الشاشات تعمل بنفس الطريقة: زر <span class="ui">Create</span> للإضافة، ✎ للتعديل، ✕ للحذف. الفئات الفرعية وتحت الفرعية من صفحتي SubCategories وSubSubCategories.</p>
+  <p><b>النسخ الاحتياطي:</b> اضغط <span class="ui">Generate Backup</span> لإنشاء نسخة من قاعدة البيانات، ثم زر التنزيل ⬇ لحفظها على جهازك. يُنصح بعمل نسخة أسبوعياً على الأقل.</p>
+
+  <h3>الملف الشخصي</h3>
+  <figure><img src="img/B0-profile.png" alt="الملف الشخصي"><figcaption>Profile</figcaption></figure>
+  <p>لتعديل اسمك وهاتفك وصورتك وتغيير كلمة المرور (اترك خانة كلمة المرور فارغة إذا لا تريد تغييرها).</p>
+</section>
+
+<!-- 13 -->
+<section class="chapter" id="reports">
+  <h2 class="ch"><span class="n">13</span>التقارير</h2>
+  <p class="lead">من القائمة الجانبية <b>Reports</b>. أغلب التقارير فيها فلتر بالتاريخ وأزرار تصدير PDF وEXCEL.</p>
+
+  <h3>الأرباح والخسائر</h3>
+  <figure><img src="img/A0-report-profit.png" alt="الأرباح والخسائر"><figcaption>Profit and Loss</figcaption></figure>
+  <p>اختر الفترة (اليوم، أمس، آخر 7/30/90/365 يوم، أو فترة مخصصة من التقويم) واضغط Submit. تظهر بطاقات المبيعات، المشتريات، المرتجعات، المصاريف، والربح.</p>
+
+  <h3>تقرير المبيعات وتقرير الكاشير</h3>
+  <div class="grid2">
+    <figure><img src="img/A1-report-sales.png" alt="تقرير المبيعات"><figcaption>Sale Report</figcaption></figure>
+    <figure><img src="img/A2-report-cashiers.png" alt="تقرير الكاشير"><figcaption>تقرير الكاشير</figcaption></figure>
+  </div>
+  <p><b>تقرير الكاشير</b> يُستخدم عند تسكير الوردية لمطابقة مبيعات كل كاشير مع الصندوق. يوجد أيضاً <b>تقرير كاشير الأونلاين</b>.</p>
+
+  <h3>تقرير المخزن وتنبيهات الكمية</h3>
+  <div class="grid2">
+    <figure><img src="img/A3-report-stock.png" alt="تقرير المخزن"><figcaption>Warehouse report</figcaption></figure>
+    <figure><img src="img/A4-report-alerts.png" alt="تنبيهات الكمية"><figcaption>Product Quantity Alerts</figcaption></figure>
+  </div>
+  <p><b>تنبيهات الكمية</b> تعرض المنتجات التي وصلت كميتها للحد الأدنى (Stock Alert) — راجعها يومياً لطلب البضاعة.</p>
+
+  <h3>تقرير الأصناف</h3>
+  <figure><img src="img/A8-report-items.png" alt="تقرير الأصناف"><figcaption>Items Report</figcaption></figure>
+  <p>لكل صنف: الكمية المدخلة، الخارج أونلاين، الخارج أوفلاين، إجمالي الخارج، الكمية القديمة، والكمية النهائية.</p>
+
+  <h3>تقارير الزبائن والمدفوعات والمشتريات</h3>
+  <div class="grid2">
+    <figure><img src="img/A5-report-customers.png" alt="تقرير الزبائن"><figcaption>Customer Report</figcaption></figure>
+    <figure><img src="img/A6-report-payments-sale.png" alt="مدفوعات المبيعات"><figcaption>Sales payments</figcaption></figure>
+  </div>
+  <figure><img src="img/A7-report-purchase.png" alt="تقرير المشتريات"><figcaption>Purchase Report</figcaption></figure>
+  <p><b>تقرير الزبائن</b> يعرض لكل زبون عدد الفواتير، المبلغ، المدفوع، والمتبقي عليه (Due)؛ زر <span class="ui">Reports</span> يفتح تفاصيل الزبون. وتوجد أيضاً تقارير: تبديلات الزبائن، مشتريات الموظفات، الموردين، وتقارير الدفعات لكل نوع.</p>
+</section>
+
+
+</main>
+</div>
+
+<div class="lightbox" id="lb" role="dialog" aria-label="تكبير الصورة"><img alt=""></div>
+<button class="themebtn" id="tb" type="button">الوضع الليلي / النهاري</button>
+<script>
+(function(){
+  var lb=document.getElementById('lb'), li=lb.querySelector('img');
+  document.querySelectorAll('figure img').forEach(function(im){
+    im.loading='lazy';
+    im.addEventListener('click',function(){li.src=im.src;li.alt=im.alt;lb.classList.add('open');});
+  });
+  lb.addEventListener('click',function(){lb.classList.remove('open');});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')lb.classList.remove('open');});
+  var root=document.documentElement, tb=document.getElementById('tb');
+  try{var t=localStorage.getItem('guide-theme'); if(t) root.setAttribute('data-theme',t);}catch(e){}
+  tb.addEventListener('click',function(){
+    var dark=root.getAttribute('data-theme')==='dark' || (!root.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+    var n=dark?'light':'dark'; root.setAttribute('data-theme',n);
+    try{localStorage.setItem('guide-theme',n);}catch(e){}
+  });
+})();
+</script>
+</body>
+</html>

@@ -28,8 +28,10 @@
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-form-group label="سعر الدولار قبل المصروف">
-                        <b-form-input type="number" min="0" step="0.001" v-model.number="shipment.exchange_rate"></b-form-input>
+                    <b-form-group label="سعر الدولار قبل المصروف"
+                                  :description="transfers.length ? 'المتوسط المرجح للحوالات' : ''">
+                        <b-form-input v-if="transfers.length" :value="formatNumber(exchangeRate, 3)" disabled></b-form-input>
+                        <b-form-input v-else type="number" min="0" step="0.001" v-model.number="shipment.exchange_rate"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
@@ -60,6 +62,69 @@
                     </b-form-group>
                 </b-col>
             </b-row>
+        </b-card>
+
+        <b-card class="mb-3" title="الحوالات">
+            <b-row class="align-items-end">
+                <b-col lg="2" md="6" sm="12">
+                    <b-form-group label="تاريخ الحوالة">
+                        <b-form-input type="date" v-model="transfer.date"></b-form-input>
+                    </b-form-group>
+                </b-col>
+                <b-col lg="2" md="6" sm="12">
+                    <b-form-group label="مبلغ الحوالة $">
+                        <b-form-input type="number" min="0" step="0.01" v-model.number="transfer.amount_usd"></b-form-input>
+                    </b-form-group>
+                </b-col>
+                <b-col lg="2" md="6" sm="12">
+                    <b-form-group label="سعر الصرف">
+                        <b-form-input type="number" min="0" step="0.001" v-model.number="transfer.exchange_rate" @keyup.enter="addTransfer"></b-form-input>
+                    </b-form-group>
+                </b-col>
+                <b-col lg="3" md="6" sm="12">
+                    <b-form-group label="ملاحظات">
+                        <b-form-input v-model="transfer.notes"></b-form-input>
+                    </b-form-group>
+                </b-col>
+                <b-col lg="3" md="12" sm="12" class="mb-3">
+                    <b-button variant="primary" @click="addTransfer">إضافة حوالة</b-button>
+                </b-col>
+            </b-row>
+            <div v-if="transfers.length" class="table-responsive">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead>
+                    <tr>
+                        <th>التاريخ</th>
+                        <th>المبلغ $</th>
+                        <th>سعر الصرف</th>
+                        <th>المبلغ شيكل</th>
+                        <th>ملاحظات</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr v-for="(row, index) in transfers" :key="index">
+                        <td>{{row.date || "-"}}</td>
+                        <td>{{formatNumber(row.amount_usd)}}</td>
+                        <td>{{formatNumber(row.exchange_rate, 3)}}</td>
+                        <td>{{formatNumber(row.amount_usd * row.exchange_rate)}}</td>
+                        <td>{{row.notes || "-"}}</td>
+                        <td>
+                            <b-button size="sm" variant="danger" @click="transfers.splice(index, 1)">حذف</b-button>
+                        </td>
+                    </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr>
+                        <th>المجموع</th>
+                        <th>{{formatNumber(transferTotals.usd)}}</th>
+                        <th>{{formatNumber(exchangeRate, 3)}}</th>
+                        <th>{{formatNumber(transferTotals.ils)}}</th>
+                        <th colspan="2" class="text-muted">سعر الصرف = المتوسط المرجح</th>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
         </b-card>
 
         <b-card class="mb-3">
@@ -274,6 +339,8 @@ export default {
                 low_price_pieces: 0
             },
             companies: [],
+            transfer: this.emptyTransfer(),
+            transfers: [],
             shipments: [],
             filters: {
                 ref: "",
@@ -294,6 +361,20 @@ export default {
         this.loadShipments();
     },
     computed: {
+        transferTotals() {
+            return this.transfers.reduce((carry, row) => {
+                carry.usd += Number(row.amount_usd || 0);
+                carry.ils += Number(row.amount_usd || 0) * Number(row.exchange_rate || 0);
+                return carry;
+            }, { usd: 0, ils: 0 });
+        },
+        // With transfers, the rate before expenses is their weighted average: Σ(amount × rate) / Σ(amount).
+        exchangeRate() {
+            if (this.transfers.length) {
+                return this.transferTotals.usd > 0 ? this.transferTotals.ils / this.transferTotals.usd : 0;
+            }
+            return Number(this.shipment.exchange_rate || 0);
+        },
         summary() {
             const totals = this.companies.reduce((carry, row) => {
                 carry.totalPurchasesUsd += Number(row.purchases_usd || 0);
@@ -308,10 +389,10 @@ export default {
             totals.totalPieces = totals.totalHighPieces + totals.totalLowPieces;
             totals.workerFeesUsd = (totals.totalHighPieces * 0.15) + (totals.totalLowPieces * 0.075);
             totals.transportIls = Number(this.shipment.local_transport_ils || 0) + Number(this.shipment.external_transport_ils || 0);
-            totals.transportUsd = Number(this.shipment.exchange_rate || 0) > 0 ? totals.transportIls / Number(this.shipment.exchange_rate) : 0;
+            totals.transportUsd = this.exchangeRate > 0 ? totals.transportIls / this.exchangeRate : 0;
             totals.totalExpensesUsd = totals.workerFeesUsd + Number(this.shipment.bank_fees_usd || 0) + totals.transportUsd;
             totals.expensesRate = totals.totalPurchasesUsd > 0 ? totals.totalExpensesUsd / totals.totalPurchasesUsd : 0;
-            totals.exchangeRateAfterExpenses = Number(this.shipment.exchange_rate || 0) + (totals.expensesRate * Number(this.shipment.exchange_rate || 0));
+            totals.exchangeRateAfterExpenses = this.exchangeRate + (totals.expensesRate * this.exchangeRate);
             return totals;
         },
         summaryCards() {
@@ -325,7 +406,7 @@ export default {
                 { label: "إجمالي النقل $", value: this.formatNumber(this.summary.transportUsd) },
                 { label: "إجمالي مصاريف الشحنة $", value: this.formatNumber(this.summary.totalExpensesUsd) },
                 { label: "نسبة المصاريف", value: (this.summary.expensesRate * 100).toFixed(2) + "%" },
-                { label: "سعر الدولار قبل المصروف", value: this.formatNumber(this.shipment.exchange_rate, 3) },
+                { label: "سعر الدولار قبل المصروف", value: this.formatNumber(this.exchangeRate, 3) },
                 { label: "سعر الدولار بعد المصروف", value: this.formatNumber(this.summary.exchangeRateAfterExpenses, 3) },
                 { label: "رصيد شركة الشحن السابق $", value: this.formatNumber(this.shipment.previous_shipping_balance_usd) },
                 { label: "المتبقي للتحويل $", value: this.formatNumber(this.shipment.remaining_shipping_transfer_usd) }
@@ -351,6 +432,22 @@ export default {
                 high_price_pieces: 0,
                 low_price_pieces: 0
             };
+        },
+        emptyTransfer() {
+            return {
+                date: new Date().toISOString().slice(0, 10),
+                amount_usd: 0,
+                exchange_rate: 0,
+                notes: ""
+            };
+        },
+        addTransfer() {
+            if (!(Number(this.transfer.amount_usd) > 0) || !(Number(this.transfer.exchange_rate) > 0)) {
+                this.toast("اكتب مبلغ الحوالة وسعر الصرف", "warning");
+                return;
+            }
+            this.transfers.push({ ...this.transfer });
+            this.transfer = this.emptyTransfer();
         },
         totalPieces(row) {
             return Number(row.high_price_pieces || 0) + Number(row.low_price_pieces || 0);
@@ -404,7 +501,8 @@ export default {
                 previous_shipping_balance_usd: this.shipment.previous_shipping_balance_usd,
                 remaining_shipping_transfer_usd: this.shipment.remaining_shipping_transfer_usd,
                 notes: this.shipment.notes,
-                companies: this.companies
+                companies: this.companies,
+                transfers: this.transfers
             };
         },
         saveShipment() {
@@ -449,6 +547,12 @@ export default {
                     high_price_pieces: row.high_price_pieces,
                     low_price_pieces: row.low_price_pieces
                 }));
+                this.transfers = (data.transfers || []).map(row => ({
+                    date: row.date || "",
+                    amount_usd: row.amount_usd,
+                    exchange_rate: row.exchange_rate,
+                    notes: row.notes || ""
+                }));
             }).catch(error => this.toast(this.errorMessage(error), "danger"));
         },
         deleteShipment(id) {
@@ -478,6 +582,8 @@ export default {
                 notes: ""
             };
             this.companies = [];
+            this.transfer = this.emptyTransfer();
+            this.transfers = [];
         },
         toast(message, variant) {
             if (this.$bvToast) {

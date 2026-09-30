@@ -359,9 +359,13 @@ class ClientController extends BaseController
             $query->whereBetween('created_at', [$request->date_from, $request->date_to]);
         }
 
-        $issued = (clone $query)->where('points', '>', 0)->sum('points');
         $used = abs((clone $query)->where('type', RewardPointTransaction::TYPE_REDEEM)->sum('points'));
+        // Net of restores (a return edited or deleted gives points back as positive rows).
         $returnDeducted = abs((clone $query)->where('type', RewardPointTransaction::TYPE_RETURN_DEDUCT)->sum('points'));
+        // Points given out, minus what returns took back — returned purchases don't count as issued.
+        $issued = (clone $query)->where('points', '>', 0)
+            ->where('type', '!=', RewardPointTransaction::TYPE_RETURN_DEDUCT)
+            ->sum('points') - $returnDeducted;
         $settings = app(RewardsService::class)->settings();
         $outstandingPoints = Client::where('deleted_at', '=', null)->sum('reward_points');
         $liabilityValue = $settings->points_per_discount_currency

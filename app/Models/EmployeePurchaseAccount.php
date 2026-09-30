@@ -15,13 +15,14 @@ class EmployeePurchaseAccount extends Model
     protected $dates = ['deleted_at', 'month', 'approved_at'];
 
     protected $fillable = [
-        'Ref', 'employee_name', 'employee_code', 'warehouse_id', 'user_id', 'approved_by',
+        'Ref', 'employee_id', 'employee_name', 'employee_code', 'warehouse_id', 'user_id', 'approved_by',
         'sale_id', 'month', 'status', 'subtotal', 'discount_total', 'GrandTotal',
         'salary_deducted_amount', 'salary_remaining_amount', 'salary_payment_status',
         'approved_at', 'notes',
     ];
 
     protected $casts = [
+        'employee_id' => 'integer',
         'warehouse_id' => 'integer',
         'user_id' => 'integer',
         'approved_by' => 'integer',
@@ -32,6 +33,11 @@ class EmployeePurchaseAccount extends Model
         'salary_deducted_amount' => 'double',
         'salary_remaining_amount' => 'double',
     ];
+
+    public function employee()
+    {
+        return $this->belongsTo(PurchaseEmployee::class, 'employee_id');
+    }
 
     public function details()
     {

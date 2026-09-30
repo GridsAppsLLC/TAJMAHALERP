@@ -162,8 +162,8 @@
             <h6 class="mb-3">فلترة كونتينرات الصين السابقة</h6>
             <b-row class="align-items-end">
                 <b-col lg="3" md="6" sm="12">
-                    <b-form-group label="رقم الكونتينر">
-                        <b-form-input v-model="filters.number"></b-form-input>
+                    <b-form-group label="رقم أو اسم الكونتينر">
+                        <b-form-input v-model="filters.number" @keyup.enter="loadContainers"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="3" md="6" sm="12">

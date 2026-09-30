@@ -87,6 +87,12 @@ class Product extends Model
         return $this->belongsTo('App\Models\Brand');
     }
 
+    // Visible reels for the mobile app, in display order.
+    public function reels()
+    {
+        return $this->hasMany(ProductReel::class)->active()->ordered();
+    }
+
     public function upsales()
     {
         return $this->hasMany(product_upsale::class,'product_id');

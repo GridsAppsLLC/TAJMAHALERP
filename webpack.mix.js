@@ -14,6 +14,8 @@ const mix = require('laravel-mix');
 
 const MomentLocalesPlugin = require('moment-locales-webpack-plugin');
 const TargetsPlugin = require("targets-webpack-plugin");
+// Changes on every build so browsers fetch the new page bundles instead of cached ones.
+const buildVersion = Date.now();
 
 
 mix.js('resources/src/main.js', 'public').js('resources/src/login.js', 'public')
@@ -25,7 +27,7 @@ mix.js('resources/src/main.js', 'public').js('resources/src/login.js', 'public')
         output: {
           
             filename:'js/[name].min.js',
-            chunkFilename: 'js/bundle/[name].js?v=20260915-1105',
+            chunkFilename: 'js/bundle/[name].js?v=' + buildVersion,
           },
         plugins: [
             new MomentLocalesPlugin(),

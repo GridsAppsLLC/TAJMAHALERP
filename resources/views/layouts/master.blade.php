@@ -47,7 +47,7 @@
     <div id="app">
     </div>
 
-    <script src="/js/main.min.js?v=20260920-0005"></script>
+    <script src="/js/main.min.js?v={{ filemtime(public_path('js/main.min.js')) }}"></script>
     <script>
         (function () {
             function useGoldLogo() {

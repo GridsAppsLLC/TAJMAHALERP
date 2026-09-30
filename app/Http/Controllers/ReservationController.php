@@ -438,8 +438,10 @@ class ReservationController extends BaseController
         $item = [
             'id' => $reservation->id,
             'Ref' => $reservation->Ref,
-            'date' => $reservation->date,
-            'expires_at' => $reservation->expires_at,
+            // Local (app timezone) wall time — the default JSON form is UTC ("…T18:50Z"),
+            // which showed times 3 hours off and shifted the expiry when a reservation was edited.
+            'date' => optional($reservation->date)->format('Y-m-d H:i:s'),
+            'expires_at' => optional($reservation->expires_at)->format('Y-m-d H:i:s'),
             'status' => $reservation->status,
             'display_status' => $status,
             'client_id' => $reservation->client_id,

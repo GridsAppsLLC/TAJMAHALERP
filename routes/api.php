@@ -130,6 +130,7 @@ Route::middleware(['auth:api', 'Is_Active'])->group(function () {
     Route::resource('reservation-deposits', 'ReservationDepositController')->only(['index', 'store', 'show']);
 
     //-------------------------- Employee Purchases --------------------------\\
+    Route::resource('employee-purchase-employees', 'PurchaseEmployeeController')->only(['index', 'store', 'update', 'destroy']);
     Route::get('employee-purchases/elements', 'EmployeePurchaseController@elements');
     Route::post('employee-purchases/{id}/details', 'EmployeePurchaseController@addDetail');
     Route::put('employee-purchases/{accountId}/details/{detailId}', 'EmployeePurchaseController@updateDetail');
@@ -277,6 +278,10 @@ Route::middleware(['auth:api', 'Is_Active'])->group(function () {
 
     //------------------------------- Jordan Shipments --------------------------\\
     Route::resource('jordan-shipments', 'JordanShipmentController')->only(['index', 'store', 'show', 'update', 'destroy']);
+
+    //------------------------------- Mobile Control (app reels) --------------------------\
+    Route::get('mobile-reels/products', 'MobileReelController@products');
+    Route::resource('mobile-reels', 'MobileReelController')->only(['index', 'store', 'update', 'destroy']);
 
     //------------------------------- Expenses --------------------------\\
     //------------------------------------------------------------------\\

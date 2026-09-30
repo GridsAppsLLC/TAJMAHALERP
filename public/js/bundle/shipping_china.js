@@ -5655,9 +5655,15 @@ sm:"12"
 }
 },[_c("b-form-group",{
 attrs:{
-label:"رقم الكونتينر"
+label:"رقم أو اسم الكونتينر"
 }
 },[_c("b-form-input",{
+on:{
+keyup:function keyup($event){
+if(!$event.type.indexOf("key")&&_vm._k($event.keyCode,"enter",13,$event.key,"Enter"))return null;
+return _vm.loadContainers.apply(null,arguments);
+}
+},
 model:{
 value:_vm.filters.number,
 callback:function callback($$v){

@@ -572,6 +572,9 @@ class SalesReturnController extends BaseController
                 'payment_statut' => $payment_statut,
             ]);
 
+            // New amount, status or customer: re-sync the points taken back for this return.
+            app(RewardsService::class)->deductForSaleReturn($current_SaleReturn->fresh(), Auth::user()->id);
+
         }, 10);
 
         return response()->json(['success' => true]);
@@ -649,6 +652,8 @@ class SalesReturnController extends BaseController
             PaymentSaleReturns::where('sale_return_id', $id)->update([
                 'deleted_at' => Carbon::now(),
             ]);
+            // The return no longer exists: give the customer back the points it took.
+            app(RewardsService::class)->deductForSaleReturn($current_SaleReturn, Auth::user()->id, true);
 
         }, 10);
 
@@ -730,6 +735,7 @@ class SalesReturnController extends BaseController
                 PaymentSaleReturns::where('sale_return_id', $SaleReturn_id)->update([
                     'deleted_at' => Carbon::now(),
                 ]);
+                app(RewardsService::class)->deductForSaleReturn($current_SaleReturn, Auth::user()->id, true);
             }
 
         }, 10);

@@ -2184,6 +2184,7 @@
                     ["turkey_shipments_admin", "شحن تركيا"],
                     ["china_containers_admin", "شحن الصين"],
                     ["jordan_shipments_admin", "شحن الأردن"],
+                    ["mobile_control_admin", "التحكم بالموبايل"],
                 ];
 
                 const col = document.createElement("div");

@@ -16,6 +16,16 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 Route::get('ping', 'StatusController@ping');
 
+// Catalog (public, read-only)
+Route::get('categories', 'CatalogController@categories');
+Route::get('products', 'CatalogController@products');
+Route::get('products/reels', 'CatalogController@reels');
+// Paths suggested by the integration spec, same handlers.
+Route::get('products/categories', 'CatalogController@categories');
+Route::get('products/search', 'CatalogController@products');
+Route::get('products/{id}', 'CatalogController@product')->where('id', '[0-9]+');
+Route::get('prices', 'CatalogController@prices');
+
 // Keep this last: unknown /api/v1 paths get a JSON 404 instead of
 // falling through to the dashboard's SPA catch-all in routes/web.php.
 Route::any('{any}', function () {

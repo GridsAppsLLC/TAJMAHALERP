@@ -216,11 +216,10 @@ const routes = [
                 component: () =>
                     import(/* webpackChunkName: "employee_wages" */"./views/app/pages/take/employee_wages")
             },
+            // Moved under Sales; keep old bookmarks working.
             {
-                name: "reservation_deposits",
                 path: "/app/reservation-deposits",
-                component: () =>
-                    import(/* webpackChunkName: "reservation_deposits" */"./views/app/pages/sales/reservation_deposits")
+                redirect: "/app/sales/reservation-deposits"
             },
             {
                 name: "shipping_turkey",
@@ -239,6 +238,12 @@ const routes = [
                 path: "/app/shipping/jordan",
                 component: () =>
                     import(/* webpackChunkName: "shipping_jordan" */"./views/app/pages/shipping/jordan")
+            },
+            {
+                name: "mobile_control",
+                path: "/app/mobile-control",
+                component: () =>
+                    import(/* webpackChunkName: "mobile_control" */"./views/app/pages/mobile_control/reels")
             },
 
             //Quotation
@@ -366,6 +371,12 @@ const routes = [
                         path: "employee-purchases",
                         component: () =>
                             import(/* webpackChunkName: "employee_purchases" */"./views/app/pages/sales/employee_purchases")
+                    },
+                    {
+                        name: "reservation_deposits",
+                        path: "reservation-deposits",
+                        component: () =>
+                            import(/* webpackChunkName: "reservation_deposits" */"./views/app/pages/sales/reservation_deposits")
                     }
                 ]
             },

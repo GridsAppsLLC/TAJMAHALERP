@@ -34,6 +34,9 @@ Route::get('password/find/{token}', 'PasswordResetController@find');
 
 //------------------------------------------------------------------\\
 
+Route::view('/online_store', 'store.generalhub')->name('store.generalhub');
+Route::redirect('/online-store', '/online_store', 301);
+
 $installed = Storage::disk('public')->exists('installed');
 
 if ($installed === false) {
@@ -152,5 +155,4 @@ Route::get('/update/finish', function () {
 Route::post('/update/lastStep', [
     'as' => 'update_lastStep', 'uses' => 'UpdateController@lastStep',
 ]);
-
 

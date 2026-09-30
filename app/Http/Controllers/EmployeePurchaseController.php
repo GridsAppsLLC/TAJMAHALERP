@@ -9,6 +9,7 @@ use App\Models\EmployeePurchaseDetail;
 use App\Models\PaymentSale;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\PurchaseEmployee;
 use App\Models\Sale;
 use App\Models\SaleDetail;
 use App\Models\Unit;
@@ -52,6 +53,9 @@ class EmployeePurchaseController extends BaseController
                     }
                 });
             })
+            ->when($request->filled('employee_id'), function ($query) use ($request) {
+                return $query->where('employee_id', $request->employee_id);
+            })
             ->when($request->filled('month'), function ($query) use ($request) {
                 return $query->where('month', Carbon::parse($request->month)->startOfMonth()->toDateString());
             })
@@ -76,43 +80,51 @@ class EmployeePurchaseController extends BaseController
 
         return response()->json([
             'warehouses' => Warehouse::where('deleted_at', '=', null)->get(['id', 'name']),
-            'employees' => EmployeePurchaseAccount::where('deleted_at', '=', null)
-                ->select('employee_name', 'employee_code')
-                ->distinct()
-                ->orderBy('employee_name')
-                ->limit(500)
-                ->get(),
+            'employees' => PurchaseEmployee::where('is_active', 1)
+                ->orderBy('name')
+                ->get(['id', 'name', 'code']),
         ]);
     }
 
+    // Opens the employee's account: her current open cycle, or a new one if all are approved.
+    // An employee never has two open cycles, so the same person can't end up with two accounts.
     public function store(Request $request)
     {
         $this->authorizeForUser($request->user('api'), 'create', EmployeePurchaseAccount::class);
         $request->validate([
-            'employee_name' => 'required|string|max:192',
+            'employee_id' => 'required|integer',
             'warehouse_id' => 'required|integer',
             'month' => 'nullable|date',
-        ]);
-
-        $month = Carbon::parse($request->month ?: Carbon::now())->startOfMonth()->toDateString();
-
-        $account = EmployeePurchaseAccount::firstOrCreate([
-            'employee_name' => trim($request->employee_name),
-            'employee_code' => $request->employee_code,
-            'month' => $month,
         ], [
-            'Ref' => $this->getNumberOrder(),
-            'warehouse_id' => $request->warehouse_id,
-            'user_id' => Auth::id(),
-            'status' => EmployeePurchaseAccount::STATUS_OPEN,
-            'notes' => $request->notes,
+            'employee_id.required' => 'اختر الموظفة من القائمة.',
         ]);
 
-        if ($account->status !== EmployeePurchaseAccount::STATUS_OPEN) {
-            throw ValidationException::withMessages(['account' => 'لا يمكن تعديل حساب موظفة معتمد.']);
-        }
+        $account = DB::transaction(function () use ($request) {
+            $employee = PurchaseEmployee::lockForUpdate()->find($request->employee_id);
+            if (!$employee || !$employee->is_active) {
+                throw ValidationException::withMessages(['employee_id' => 'الموظفة غير موجودة أو غير فعّالة.']);
+            }
 
-        $this->audit($account, null, 'account_opened', null, $account->toArray());
+            $open = $employee->openCycle()->first();
+            if ($open) {
+                return $open;
+            }
+
+            $account = EmployeePurchaseAccount::create([
+                'Ref' => $this->getNumberOrder(),
+                'employee_id' => $employee->id,
+                'employee_name' => $employee->name,
+                'employee_code' => $employee->code,
+                'month' => Carbon::parse($request->month ?: Carbon::now())->startOfMonth()->toDateString(),
+                'warehouse_id' => $request->warehouse_id,
+                'user_id' => Auth::id(),
+                'status' => EmployeePurchaseAccount::STATUS_OPEN,
+                'notes' => $request->notes,
+            ]);
+            $this->audit($account, null, 'account_opened', null, $account->toArray());
+
+            return $account;
+        }, 10);
 
         return response()->json(['success' => true, 'id' => $account->id]);
     }
@@ -222,6 +234,13 @@ class EmployeePurchaseController extends BaseController
             if ($account->status !== EmployeePurchaseAccount::STATUS_APPROVED) {
                 return;
             }
+            $otherOpen = $account->employee_id && EmployeePurchaseAccount::where('employee_id', $account->employee_id)
+                ->where('status', EmployeePurchaseAccount::STATUS_OPEN)
+                ->where('id', '!=', $account->id)
+                ->exists();
+            if ($otherOpen) {
+                throw ValidationException::withMessages(['account' => 'لدى الموظفة دورة مفتوحة، اعتمديها أولاً قبل تعديل هذه الدورة.']);
+            }
 
             $old = $account->toArray();
             $sale = $account->sale;
@@ -265,6 +284,9 @@ class EmployeePurchaseController extends BaseController
             if ($account->activeDetails->isEmpty()) {
                 throw ValidationException::withMessages(['details' => 'لا توجد قطع لاعتمادها.']);
             }
+            if ($request->has('salary_deducted_amount')) {
+                $this->assertDeductionWithinTotal($request->salary_deducted_amount, $account->GrandTotal);
+            }
 
             $client = $this->employeeClient($account);
             $sale = Sale::create([
@@ -306,9 +328,10 @@ class EmployeePurchaseController extends BaseController
                 addProductQuantityHelper($detail->product_id);
             }
 
+            // A deduction saved earlier may predate removed items: cap it rather than reject it.
             $deducted = $request->has('salary_deducted_amount')
                 ? (float) $request->salary_deducted_amount
-                : ($account->salary_deducted_amount > 0 ? $account->salary_deducted_amount : $account->GrandTotal);
+                : ($account->salary_deducted_amount > 0 ? min($account->salary_deducted_amount, $account->GrandTotal) : $account->GrandTotal);
 
             $account->update([
                 'status' => EmployeePurchaseAccount::STATUS_APPROVED,
@@ -339,6 +362,7 @@ class EmployeePurchaseController extends BaseController
             'details.product', 'details.productVariant', 'details.addedBy',
             'audits.user'
         )->findOrFail($id);
+        $this->assertDeductionWithinTotal($request->salary_deducted_amount, $account->GrandTotal);
         $old = $account->toArray();
         $deducted = (float) $request->salary_deducted_amount;
         $account->update([
@@ -394,7 +418,8 @@ class EmployeePurchaseController extends BaseController
 
     public function getNumberOrder()
     {
-        $last = EmployeePurchaseAccount::where('deleted_at', '=', null)->latest('id')->first();
+        // Include deleted cycles: Ref is unique across all rows, so reusing a deleted one's number fails.
+        $last = EmployeePurchaseAccount::withTrashed()->latest('id')->first();
         $next = $last ? $last->id + 1 : 1;
         return 'EP_' . str_pad($next, 4, '0', STR_PAD_LEFT);
     }
@@ -423,6 +448,15 @@ class EmployeePurchaseController extends BaseController
         ]);
     }
 
+    private function assertDeductionWithinTotal($deducted, $grandTotal)
+    {
+        if (round((float) $deducted, 2) > round((float) $grandTotal, 2)) {
+            throw ValidationException::withMessages([
+                'salary_deducted_amount' => 'المبلغ المقتطع من الراتب لا يمكن أن يكون أكبر من مجموع الفاتورة (' . number_format($grandTotal, 2) . ').',
+            ]);
+        }
+    }
+
     private function lineTotal($quantity, $price, $discount)
     {
         return max(0, ((float) $quantity * (float) $price) - (float) $discount);
@@ -440,9 +474,10 @@ class EmployeePurchaseController extends BaseController
         ]);
     }
 
+    // One POS client per employee (not per cycle), so her approved sales stay together.
     private function employeeClient(EmployeePurchaseAccount $account)
     {
-        $code = $account->employee_code ?: (900000 + $account->id);
+        $code = $account->employee_code ?: (900000 + ($account->employee_id ?: $account->id));
         return Client::firstOrCreate([
             'code' => $code,
         ], [
@@ -528,6 +563,7 @@ class EmployeePurchaseController extends BaseController
         $item = [
             'id' => $account->id,
             'Ref' => $account->Ref,
+            'employee_id' => $account->employee_id,
             'employee_name' => $account->employee_name,
             'employee_code' => $account->employee_code,
             'month' => $account->month ? $account->month->format('Y-m') : null,

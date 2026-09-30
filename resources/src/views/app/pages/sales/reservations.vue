@@ -206,6 +206,7 @@
                             <img src="/images/logo_black.png" alt="" class="invoice-logo">
                             <h4>فاتورة حجز</h4>
                             <p>0529007337 / 0597979072</p>
+                            <p>هاتف: <span dir="ltr">02 - 2794343</span></p>
                             <p>www.tajmahal.ps</p>
                         </div>
 
@@ -239,19 +240,19 @@
                         <table class="invoice-table">
                             <thead>
                             <tr>
-                                <th>المنتج</th>
-                                <th>الكود</th>
+                                <th>اسم المنتج</th>
                                 <th>الكمية</th>
                                 <th>السعر</th>
+                                <th>الخصم</th>
                                 <th>المجموع</th>
                             </tr>
                             </thead>
                             <tbody>
                             <tr v-for="detail in selectedReservation.details" :key="detail.id">
                                 <td>{{detail.name}}</td>
-                                <td>{{detail.code}}</td>
                                 <td>{{formatNumber(detail.quantity)}}</td>
                                 <td>{{formatNumber(detail.price)}}</td>
+                                <td>{{formatNumber(detail.discount)}}</td>
                                 <td>{{formatNumber(detail.total)}}</td>
                             </tr>
                             </tbody>
@@ -260,15 +261,15 @@
                         <table class="invoice-totals">
                             <tbody>
                             <tr>
-                                <td>الإجمالي</td>
+                                <td>المجموع النهائي</td>
                                 <td>{{formatNumber(selectedReservation.GrandTotal)}}</td>
                             </tr>
                             <tr>
-                                <td>العربون المدفوع</td>
+                                <td>العربون</td>
                                 <td>{{formatNumber(selectedReservation.deposit_amount)}}</td>
                             </tr>
                             <tr>
-                                <td>المتبقي</td>
+                                <td>المبلغ المتبقي</td>
                                 <td>{{formatNumber(selectedReservation.remaining_amount)}}</td>
                             </tr>
                             </tbody>
@@ -379,6 +380,21 @@ export default {
         addProduct(product) {
             if (Number(product.qte_sale || 0) <= 0) {
                 this.$bvToast && this.$bvToast.toast("الكمية غير متاحة للبيع", { variant: "warning" });
+                return;
+            }
+            // Same product and same variant already on the reservation: bump its quantity
+            // instead of adding a duplicate line.
+            const variantId = product.product_variant_id || null;
+            const existing = this.details.find(detail =>
+                detail.product_id === product.id && (detail.product_variant_id || null) === variantId
+            );
+            if (existing) {
+                if (Number(existing.quantity || 0) + 1 > Number(product.qte_sale)) {
+                    this.$bvToast && this.$bvToast.toast("لا توجد كمية إضافية متاحة من هذا الصنف", { variant: "warning" });
+                    return;
+                }
+                existing.quantity = Number(existing.quantity || 0) + 1;
+                this.calculateDetail(existing);
                 return;
             }
             const detail = {
@@ -521,16 +537,21 @@ export default {
         formatNumber(value) {
             return Number(value || 0).toFixed(2);
         },
+        // "2026-09-21 21:50:15" (or an ISO "…T21:50…") -> "2026-09-21 – 21:50"
         formatDate(date) {
-            return date ? String(date).substring(0, 16) : "-";
+            if (!date) {
+                return "-";
+            }
+            const [day, time] = String(date).replace("T", " ").split(" ");
+            return time ? day + " – " + time.substring(0, 5) : day;
         },
         reservationDurationLabel(reservation) {
             if (!reservation || !reservation.date || !reservation.expires_at) {
                 return "-";
             }
 
-            const start = new Date(reservation.date);
-            const end = new Date(reservation.expires_at);
+            const start = new Date(String(reservation.date).replace(" ", "T"));
+            const end = new Date(String(reservation.expires_at).replace(" ", "T"));
             const hours = Math.max(0, Math.round((end - start) / (1000 * 60 * 60)));
 
             if (hours < 24) {
@@ -573,11 +594,11 @@ export default {
                             table { border-collapse: collapse; width: 100%; max-width: 100%; margin-top: 5px; table-layout: fixed; page-break-inside: avoid; break-inside: avoid; }
                             tr, th, td { page-break-inside: avoid; break-inside: avoid; }
                             th, td { border: 1px solid #222; padding: 3px 2px; text-align: center; font-size: 9px; line-height: 12px; overflow-wrap: anywhere; word-break: break-word; }
-                            .invoice-table th:nth-child(1), .invoice-table td:nth-child(1) { width: 28%; }
-                            .invoice-table th:nth-child(2), .invoice-table td:nth-child(2) { width: 28%; font-size: 8px; }
-                            .invoice-table th:nth-child(3), .invoice-table td:nth-child(3) { width: 14%; }
-                            .invoice-table th:nth-child(4), .invoice-table td:nth-child(4) { width: 15%; }
-                            .invoice-table th:nth-child(5), .invoice-table td:nth-child(5) { width: 15%; }
+                            .invoice-table th:nth-child(1), .invoice-table td:nth-child(1) { width: 34%; }
+                            .invoice-table th:nth-child(2), .invoice-table td:nth-child(2) { width: 13%; }
+                            .invoice-table th:nth-child(3), .invoice-table td:nth-child(3) { width: 17%; }
+                            .invoice-table th:nth-child(4), .invoice-table td:nth-child(4) { width: 17%; }
+                            .invoice-table th:nth-child(5), .invoice-table td:nth-child(5) { width: 19%; }
                             th, .invoice-totals td:first-child { background: #eee; font-weight: bold; }
                             .invoice-totals { margin-top: 4px; page-break-before: avoid; break-before: avoid; page-break-inside: avoid; break-inside: avoid; }
                             .invoice-totals td:first-child { width: 64%; }
@@ -738,27 +759,27 @@ export default {
     box-sizing: border-box;
 }
 
+/* اسم المنتج | الكمية | السعر | الخصم | المجموع */
 .reservation-invoice .invoice-table th:nth-child(1),
 .reservation-invoice .invoice-table td:nth-child(1) {
-    width: 28%;
+    width: 34%;
 }
 
 .reservation-invoice .invoice-table th:nth-child(2),
 .reservation-invoice .invoice-table td:nth-child(2) {
-    width: 28%;
-    font-size: 8px;
+    width: 13%;
 }
 
 .reservation-invoice .invoice-table th:nth-child(3),
-.reservation-invoice .invoice-table td:nth-child(3) {
-    width: 14%;
+.reservation-invoice .invoice-table td:nth-child(3),
+.reservation-invoice .invoice-table th:nth-child(4),
+.reservation-invoice .invoice-table td:nth-child(4) {
+    width: 17%;
 }
 
-.reservation-invoice .invoice-table th:nth-child(4),
-.reservation-invoice .invoice-table td:nth-child(4),
 .reservation-invoice .invoice-table th:nth-child(5),
 .reservation-invoice .invoice-table td:nth-child(5) {
-    width: 15%;
+    width: 19%;
 }
 
 .reservation-invoice .invoice-table th,

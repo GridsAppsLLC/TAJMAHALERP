@@ -200,6 +200,10 @@ class ChinaShipmentTest extends TestCase
         $byNumber = $this->indexIds($admin, ['number' => $numberA]);
         $this->assertSame([$a], $byNumber);
 
+        // نفس الحقل يبحث باسم الكونتينر أيضاً، ويبقى مقيّداً بباقي الفلاتر
+        $this->assertSame([$b], $this->indexIds($admin, ['number' => 'B']));
+        $this->assertSame([], $this->indexIds($admin, ['number' => $numberA, 'date' => '2026-09-15']));
+
         // فلترة حسب التاريخ
         $byDate = $this->indexIds($admin, ['date' => '2026-09-15']);
         sort($byDate);

@@ -3,20 +3,19 @@
         <breadcumb page="مشتريات الموظفات" :folder="$t('Sales')"/>
 
         <div v-if="isLoading" class="loading_page spinner spinner-primary mr-3"></div>
-        <div v-else>
+        <b-tabs v-else v-model="activeTab" content-class="mt-3">
+            <b-tab title="الحسابات">
             <b-card class="mb-3">
                 <b-row class="align-items-end">
-                    <b-col lg="3" md="6" sm="12">
-                        <b-form-group label="اسم الموظفة">
-                            <b-form-input v-model="account.employee_name" list="employee-purchase-employees"></b-form-input>
-                            <datalist id="employee-purchase-employees">
-                                <option v-for="employee in employees" :key="employee.employee_name + employee.employee_code" :value="employee.employee_name"></option>
-                            </datalist>
-                        </b-form-group>
-                    </b-col>
-                    <b-col lg="2" md="6" sm="12">
-                        <b-form-group label="الرقم الوظيفي">
-                            <b-form-input v-model="account.employee_code"></b-form-input>
+                    <b-col lg="4" md="6" sm="12">
+                        <b-form-group label="الموظفة" description="لكل موظفة حساب واحد؛ يُفتح على دورتها المفتوحة إن وُجدت.">
+                            <v-select
+                                v-model="account.employee_id"
+                                :reduce="employee => employee.id"
+                                :options="employees"
+                                :get-option-label="employeeLabel"
+                                placeholder="اختر الموظفة"
+                            />
                         </b-form-group>
                     </b-col>
                     <b-col lg="2" md="6" sm="12">
@@ -36,7 +35,7 @@
                         </b-form-group>
                     </b-col>
                     <b-col lg="2" md="12" sm="12">
-                        <b-button block variant="primary" :disabled="saving" @click="openAccount">فتح حساب جديد</b-button>
+                        <b-button block variant="primary" :disabled="saving" @click="openAccount">فتح حساب الموظفة</b-button>
                     </b-col>
                     <b-col lg="3" md="6" sm="12">
                         <b-form-group label="عرض حساب موجود">
@@ -89,7 +88,7 @@
                             <b-input-group>
                                 <b-form-input v-model="productSearch" @keyup.enter="searchProducts" placeholder="كود أو باركود أو اسم القطعة"></b-form-input>
                                 <b-input-group-append>
-                                    <b-button variant="outline-primary" @click="searchProducts">بحث</b-button>
+                                    <b-button variant="outline-primary" @click="searchProducts">اضافة مبيعك</b-button>
                                 </b-input-group-append>
                             </b-input-group>
                         </b-form-group>
@@ -214,6 +213,17 @@
                             ></b-form-input>
                         </b-form-group>
                     </b-col>
+                    <b-col lg="3" md="6" sm="12">
+                        <b-form-group label="الموظفة">
+                            <v-select
+                                v-model="filter.employee_id"
+                                :reduce="employee => employee.id"
+                                :options="employees"
+                                :get-option-label="employeeLabel"
+                                placeholder="كل الموظفات"
+                            />
+                        </b-form-group>
+                    </b-col>
                     <b-col lg="2" md="6" sm="12">
                         <b-form-group label="الشهر">
                             <b-form-input type="month" v-model="filter.month"></b-form-input>
@@ -255,7 +265,95 @@
                     </template>
                 </vue-good-table>
             </b-card>
-        </div>
+            </b-tab>
+
+            <b-tab title="الموظفات" @click="loadEmployees">
+                <b-card class="mb-3" :title="employeeForm.id ? 'تعديل موظفة' : 'إضافة موظفة'">
+                    <b-row class="align-items-end">
+                        <b-col lg="3" md="6" sm="12">
+                            <b-form-group label="الاسم">
+                                <b-form-input v-model="employeeForm.name"></b-form-input>
+                            </b-form-group>
+                        </b-col>
+                        <b-col lg="2" md="6" sm="12">
+                            <b-form-group label="الرقم الوظيفي">
+                                <b-form-input v-model="employeeForm.code"></b-form-input>
+                            </b-form-group>
+                        </b-col>
+                        <b-col lg="2" md="6" sm="12">
+                            <b-form-group label="الهاتف">
+                                <b-form-input v-model="employeeForm.phone"></b-form-input>
+                            </b-form-group>
+                        </b-col>
+                        <b-col lg="2" md="6" sm="12">
+                            <b-form-group>
+                                <b-form-checkbox v-model="employeeForm.is_active" switch>فعّالة</b-form-checkbox>
+                            </b-form-group>
+                        </b-col>
+                        <b-col lg="3" md="12" sm="12" class="action-bar">
+                            <b-button variant="primary" :disabled="savingEmployee" @click="saveEmployee">
+                                {{employeeForm.id ? 'حفظ التعديل' : 'إضافة'}}
+                            </b-button>
+                            <b-button v-if="employeeForm.id" variant="outline-secondary" @click="resetEmployeeForm">إلغاء</b-button>
+                        </b-col>
+                    </b-row>
+                </b-card>
+
+                <b-card>
+                    <b-row class="mb-3">
+                        <b-col lg="4" md="6" sm="12">
+                            <b-form-input v-model="employeeSearch" placeholder="بحث بالاسم أو الرقم الوظيفي أو الهاتف"></b-form-input>
+                        </b-col>
+                    </b-row>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th>الموظفة</th>
+                                <th>الرقم الوظيفي</th>
+                                <th>الهاتف</th>
+                                <th>الدورة المفتوحة</th>
+                                <th>عدد الدورات</th>
+                                <th>إجمالي المشتريات</th>
+                                <th>المقتطع</th>
+                                <th>المتبقي</th>
+                                <th>الحالة</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr v-if="!filteredEmployeeRows.length">
+                                <td colspan="10" class="text-center text-muted">لا يوجد موظفات</td>
+                            </tr>
+                            <tr v-for="row in filteredEmployeeRows" :key="row.id">
+                                <td>{{row.name}}</td>
+                                <td>{{row.code || '-'}}</td>
+                                <td>{{row.phone || '-'}}</td>
+                                <td>
+                                    <span v-if="row.open_cycle">{{row.open_cycle.Ref}} ({{formatNumber(row.open_cycle.GrandTotal)}})</span>
+                                    <span v-else class="text-muted">-</span>
+                                </td>
+                                <td>{{row.cycles_count}}</td>
+                                <td>{{formatNumber(row.total_purchases)}}</td>
+                                <td>{{formatNumber(row.total_deducted)}}</td>
+                                <td>{{formatNumber(row.total_remaining)}}</td>
+                                <td>
+                                    <span :class="row.is_active ? 'badge badge-success' : 'badge badge-secondary'">
+                                        {{row.is_active ? 'فعّالة' : 'غير فعّالة'}}
+                                    </span>
+                                </td>
+                                <td class="actions">
+                                    <b-button size="sm" variant="outline-info" @click="showEmployeeAccount(row)">كشف الحساب</b-button>
+                                    <b-button size="sm" variant="outline-primary" @click="editEmployee(row)">تعديل</b-button>
+                                    <b-button size="sm" variant="outline-danger" @click="deleteEmployee(row)">حذف</b-button>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </b-card>
+            </b-tab>
+        </b-tabs>
     </div>
 </template>
 
@@ -269,6 +367,11 @@ export default {
         return {
             isLoading: true,
             saving: false,
+            activeTab: 0,
+            employeeRows: [],
+            employeeSearch: "",
+            savingEmployee: false,
+            employeeForm: { id: null, name: "", code: "", phone: "", is_active: true },
             warehouses: [],
             employees: [],
             products: [],
@@ -285,14 +388,14 @@ export default {
             totalRows: 0,
             limit: 10,
             account: {
-                employee_name: "",
-                employee_code: "",
+                employee_id: null,
                 month: currentMonth,
                 warehouse_id: "",
                 notes: ""
             },
             filter: {
                 search: "",
+                employee_id: null,
                 month: currentMonth,
                 status: ""
             },
@@ -322,6 +425,15 @@ export default {
                 { label: "الإجراءات", field: "actions", sortable: false }
             ];
         },
+        filteredEmployeeRows() {
+            const term = this.employeeSearch.trim();
+            if (!term) {
+                return this.employeeRows;
+            }
+            return this.employeeRows.filter(row =>
+                [row.name, row.code, row.phone].some(value => String(value || "").includes(term))
+            );
+        },
         piecesCount() {
             if (!this.selectedAccount || !this.selectedAccount.details) {
                 return 0;
@@ -348,6 +460,7 @@ export default {
                 SortField: this.serverParams.sort.field,
                 SortType: this.serverParams.sort.type,
                 search: this.filter.search || "",
+                employee_id: this.filter.employee_id || "",
                 month: this.filter.month || "",
                 status: this.filter.status || ""
             });
@@ -375,15 +488,17 @@ export default {
                 });
             },
         openAccount() {
-            if (!this.account.employee_name || !this.account.warehouse_id) {
-                this.toast("أدخل اسم الموظفة واختر المخزن", "warning");
+            if (!this.account.employee_id || !this.account.warehouse_id) {
+                this.toast("اختر الموظفة والمخزن", "warning");
                 return;
             }
             this.saving = true;
             NProgress.start();
             axios.post("employee-purchases", this.account).then(response => {
                 return this.loadAccount(response.data.id);
-            }).then(() => this.loadAccounts()).finally(() => {
+            }).then(() => this.loadAccounts()).catch(error => {
+                this.toast(this.errorMessage(error), "danger");
+            }).finally(() => {
                 this.saving = false;
                 NProgress.done();
             });
@@ -448,7 +563,8 @@ export default {
             }
             axios.post("employee-purchases/" + this.selectedAccount.id + "/reopen")
                 .then(() => this.loadAccount(this.selectedAccount.id))
-                .then(() => this.loadAccounts());
+                .then(() => this.loadAccounts())
+                .catch(error => this.toast(this.errorMessage(error), "danger"));
         },
         approveAccount() {
             if (!confirm("هل أنت متأكد من اعتماد حساب الموظفة لهذا الشهر؟ بعد الاعتماد لن يكون من الممكن تعديل الفاتورة إلا بصلاحية إدارية خاصة.")) {
@@ -458,7 +574,8 @@ export default {
                 salary_deducted_amount: this.salary_deducted_amount
             })
                 .then(() => this.loadAccount(this.selectedAccount.id))
-                .then(() => this.loadAccounts());
+                .then(() => this.loadAccounts())
+                .catch(error => this.toast(this.errorMessage(error), "danger"));
         },
         saveSalaryDeduction() {
             this.savingDeduction = true;
@@ -475,9 +592,7 @@ export default {
                 this.salaryDeductionVariant = "success";
                 this.toast("تم حفظ الاقتطاع", "success");
             }).then(() => this.loadAccounts()).catch(error => {
-                const message = error.response && error.response.data && error.response.data.message
-                    ? error.response.data.message
-                    : "تعذر حفظ الاقتطاع";
+                const message = this.errorMessage(error);
                 this.salaryDeductionMessage = message;
                 this.salaryDeductionVariant = "danger";
                 this.toast(message, "danger");
@@ -635,6 +750,84 @@ export default {
         },
         formatNumber(value) {
             return Number(value || 0).toFixed(2);
+        },
+        employeeLabel(employee) {
+            return employee.code ? employee.name + " - " + employee.code : employee.name;
+        },
+        loadEmployees() {
+            return axios.get("employee-purchase-employees").then(response => {
+                this.employeeRows = response.data.employees || [];
+            });
+        },
+        saveEmployee() {
+            if (!this.employeeForm.name.trim()) {
+                this.toast("اكتب اسم الموظفة", "warning");
+                return;
+            }
+            if (!String(this.employeeForm.code || "").trim()) {
+                this.toast("اكتب الرقم الوظيفي", "warning");
+                return;
+            }
+            this.savingEmployee = true;
+            const request = this.employeeForm.id
+                ? axios.put("employee-purchase-employees/" + this.employeeForm.id, this.employeeForm)
+                : axios.post("employee-purchase-employees", this.employeeForm);
+            request.then(() => {
+                this.toast(this.employeeForm.id ? "تم حفظ التعديل" : "تمت إضافة الموظفة", "success");
+                this.resetEmployeeForm();
+                return Promise.all([this.loadEmployees(), this.loadElements(), this.loadAccounts()]);
+            }).catch(error => {
+                this.toast(this.errorMessage(error), "danger");
+            }).finally(() => {
+                this.savingEmployee = false;
+            });
+        },
+        editEmployee(row) {
+            this.employeeForm = {
+                id: row.id,
+                name: row.name,
+                code: row.code || "",
+                phone: row.phone || "",
+                is_active: row.is_active
+            };
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        },
+        deleteEmployee(row) {
+            if (!window.confirm("حذف الموظفة " + row.name + " من القائمة؟ دوراتها السابقة تبقى في السجل.")) {
+                return;
+            }
+            axios.delete("employee-purchase-employees/" + row.id).then(() => {
+                this.toast("تم حذف الموظفة", "success");
+                return Promise.all([this.loadEmployees(), this.loadElements(), this.loadAccounts()]);
+            }).catch(error => this.toast(this.errorMessage(error), "danger"));
+        },
+        resetEmployeeForm() {
+            this.employeeForm = { id: null, name: "", code: "", phone: "", is_active: true };
+        },
+        // All of one employee's cycles, across every month.
+        showEmployeeAccount(row) {
+            this.filter.employee_id = row.id;
+            this.filter.month = "";
+            this.filter.status = "";
+            this.filter.search = "";
+            this.serverParams.page = 1;
+            this.activeTab = 0;
+            this.loadAccounts();
+        },
+        // The global axios interceptor (main.js) rejects with the response body itself.
+        errorMessage(error) {
+            const data = error && error.response ? error.response.data : error;
+            if (data && typeof data === "object") {
+                if (data.errors) {
+                    const firstKey = Object.keys(data.errors)[0];
+                    const first = data.errors[firstKey];
+                    return Array.isArray(first) ? first[0] : first;
+                }
+                if (data.message) {
+                    return data.message;
+                }
+            }
+            return "حدث خطأ غير متوقع";
         },
         defaultSalaryDeduction(account) {
             const savedDeduction = Number(account.salary_deducted_amount || 0);

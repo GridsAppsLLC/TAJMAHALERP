@@ -24,6 +24,7 @@ class TurkeyShipmentTest extends TestCase
     {
         parent::setUp();
 
+        Schema::dropIfExists('turkey_shipment_transfers');
         Schema::dropIfExists('turkey_shipment_companies');
         Schema::dropIfExists('turkey_shipments');
         Schema::dropIfExists('users');
@@ -64,6 +65,17 @@ class TurkeyShipmentTest extends TestCase
             $table->decimal('purchases_usd', 15, 2)->default(0);
             $table->integer('high_price_pieces')->default(0);
             $table->integer('low_price_pieces')->default(0);
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        Schema::create('turkey_shipment_transfers', function (Blueprint $table) {
+            $table->increments('id');
+            $table->integer('turkey_shipment_id');
+            $table->date('date')->nullable();
+            $table->decimal('amount_usd', 15, 2)->default(0);
+            $table->decimal('exchange_rate', 15, 3)->default(0);
+            $table->string('notes')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });
@@ -128,6 +140,39 @@ class TurkeyShipmentTest extends TestCase
         $this->assertSame('شركة إزمير', $shipment['companies'][0]['name']);
         $this->assertSame(2500.0, (float) $shipment['summary']['totalPurchasesUsd']);
         $this->assertSame(30, (int) $shipment['summary']['totalPieces']);
+    }
+
+    public function test_transfers_set_the_rate_to_their_weighted_average(): void
+    {
+        $admin = $this->admin();
+
+        // 1000$ × 3.6 + 3000$ × 3.8 = 15000₪ over 4000$ → 3.75, not the plain average 3.7.
+        $id = $this->store($admin, [
+            'date' => '2026-09-10',
+            'exchange_rate' => 9,
+            'local_transport_ils' => 375,
+            'companies' => [['name' => 'شركة أنطاليا', 'purchases_usd' => 4000]],
+            'transfers' => [
+                ['date' => '2026-09-01', 'amount_usd' => 1000, 'exchange_rate' => 3.6],
+                ['date' => '2026-09-08', 'amount_usd' => 3000, 'exchange_rate' => 3.8],
+            ],
+        ])['id'];
+
+        $shipment = $this->controller()->show($this->request($admin), $id)->getData(true)['shipment'];
+
+        $this->assertSame(3.75, (float) $shipment['exchange_rate']);
+        $this->assertCount(2, $shipment['transfers']);
+        $this->assertSame(100.0, (float) $shipment['summary']['transportUsd']);
+
+        // Editing the transfers recalculates the rate; without transfers the typed rate is kept.
+        $this->controller()->update($this->request($admin, [
+            'date' => '2026-09-10',
+            'exchange_rate' => 3.5,
+            'companies' => [['name' => 'شركة أنطاليا', 'purchases_usd' => 4000]],
+        ]), $id);
+        $shipment = $this->controller()->show($this->request($admin), $id)->getData(true)['shipment'];
+        $this->assertSame(3.5, (float) $shipment['exchange_rate']);
+        $this->assertCount(0, $shipment['transfers']);
     }
 
     // ------------------------------- Helpers -------------------------------

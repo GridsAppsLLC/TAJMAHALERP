@@ -4030,6 +4030,8 @@ high_price_pieces:0,
 low_price_pieces:0
 },
 companies:[],
+transfer:this.emptyTransfer(),
+transfers:[],
 shipments:[],
 filters:{
 ref:"",
@@ -4050,6 +4052,23 @@ this.loadWorkerAccounts();
 this.loadShipments();
 },
 computed:{
+transferTotals:function transferTotals(){
+return this.transfers.reduce(function(carry,row){
+carry.usd+=Number(row.amount_usd||0);
+carry.ils+=Number(row.amount_usd||0)*Number(row.exchange_rate||0);
+return carry;
+},{
+usd:0,
+ils:0
+});
+},
+// With transfers, the rate before expenses is their weighted average: Σ(amount × rate) / Σ(amount).
+exchangeRate:function exchangeRate(){
+if(this.transfers.length){
+return this.transferTotals.usd>0?this.transferTotals.ils/this.transferTotals.usd:0;
+}
+return Number(this.shipment.exchange_rate||0);
+},
 summary:function summary(){
 var totals=this.companies.reduce(function(carry,row){
 carry.totalPurchasesUsd+=Number(row.purchases_usd||0);
@@ -4064,10 +4083,10 @@ totalLowPieces:0
 totals.totalPieces=totals.totalHighPieces+totals.totalLowPieces;
 totals.workerFeesUsd=totals.totalHighPieces*0.15+totals.totalLowPieces*0.075;
 totals.transportIls=Number(this.shipment.local_transport_ils||0)+Number(this.shipment.external_transport_ils||0);
-totals.transportUsd=Number(this.shipment.exchange_rate||0)>0?totals.transportIls/Number(this.shipment.exchange_rate):0;
+totals.transportUsd=this.exchangeRate>0?totals.transportIls/this.exchangeRate:0;
 totals.totalExpensesUsd=totals.workerFeesUsd+Number(this.shipment.bank_fees_usd||0)+totals.transportUsd;
 totals.expensesRate=totals.totalPurchasesUsd>0?totals.totalExpensesUsd/totals.totalPurchasesUsd:0;
-totals.exchangeRateAfterExpenses=Number(this.shipment.exchange_rate||0)+totals.expensesRate*Number(this.shipment.exchange_rate||0);
+totals.exchangeRateAfterExpenses=this.exchangeRate+totals.expensesRate*this.exchangeRate;
 return totals;
 },
 summaryCards:function summaryCards(){
@@ -4100,7 +4119,7 @@ label:"نسبة المصاريف",
 value:(this.summary.expensesRate*100).toFixed(2)+"%"
 },{
 label:"سعر الدولار قبل المصروف",
-value:this.formatNumber(this.shipment.exchange_rate,3)
+value:this.formatNumber(this.exchangeRate,3)
 },{
 label:"سعر الدولار بعد المصروف",
 value:this.formatNumber(this.summary.exchangeRateAfterExpenses,3)
@@ -4133,6 +4152,22 @@ purchases_usd:0,
 high_price_pieces:0,
 low_price_pieces:0
 };
+},
+emptyTransfer:function emptyTransfer(){
+return {
+date:new Date().toISOString().slice(0,10),
+amount_usd:0,
+exchange_rate:0,
+notes:""
+};
+},
+addTransfer:function addTransfer(){
+if(!(Number(this.transfer.amount_usd)>0)||!(Number(this.transfer.exchange_rate)>0)){
+this.toast("اكتب مبلغ الحوالة وسعر الصرف","warning");
+return;
+}
+this.transfers.push(_objectSpread({},this.transfer));
+this.transfer=this.emptyTransfer();
 },
 totalPieces:function totalPieces(row){
 return Number(row.high_price_pieces||0)+Number(row.low_price_pieces||0);
@@ -4192,7 +4227,8 @@ external_transport_ils:this.shipment.external_transport_ils,
 previous_shipping_balance_usd:this.shipment.previous_shipping_balance_usd,
 remaining_shipping_transfer_usd:this.shipment.remaining_shipping_transfer_usd,
 notes:this.shipment.notes,
-companies:this.companies
+companies:this.companies,
+transfers:this.transfers
 };
 },
 saveShipment:function saveShipment(){
@@ -4239,6 +4275,14 @@ high_price_pieces:row.high_price_pieces,
 low_price_pieces:row.low_price_pieces
 };
 });
+_this5.transfers=(data.transfers||[]).map(function(row){
+return {
+date:row.date||"",
+amount_usd:row.amount_usd,
+exchange_rate:row.exchange_rate,
+notes:row.notes||""
+};
+});
 })["catch"](function(error){
 return _this5.toast(_this5.errorMessage(error),"danger");
 });
@@ -4273,6 +4317,8 @@ remaining_shipping_transfer_usd:0,
 notes:""
 };
 this.companies=[];
+this.transfer=this.emptyTransfer();
+this.transfers=[];
 },
 toast:function toast(message,variant){
 if(this.$bvToast){
@@ -4423,9 +4469,15 @@ sm:"12"
 }
 },[_c("b-form-group",{
 attrs:{
-label:"سعر الدولار قبل المصروف"
+label:"سعر الدولار قبل المصروف",
+description:_vm.transfers.length?"المتوسط المرجح للحوالات":""
 }
-},[_c("b-form-input",{
+},[_vm.transfers.length?_c("b-form-input",{
+attrs:{
+value:_vm.formatNumber(_vm.exchangeRate,3),
+disabled:""
+}
+}):_c("b-form-input",{
 attrs:{
 type:"number",
 min:"0",
@@ -4552,6 +4604,141 @@ _vm.$set(_vm.shipment,"remaining_shipping_transfer_usd",_vm._n($$v));
 expression:"shipment.remaining_shipping_transfer_usd"
 }
 })],1)],1)],1)],1),_vm._v(" "),_c("b-card",{
+staticClass:"mb-3",
+attrs:{
+title:"الحوالات"
+}
+},[_c("b-row",{
+staticClass:"align-items-end"
+},[_c("b-col",{
+attrs:{
+lg:"2",
+md:"6",
+sm:"12"
+}
+},[_c("b-form-group",{
+attrs:{
+label:"تاريخ الحوالة"
+}
+},[_c("b-form-input",{
+attrs:{
+type:"date"
+},
+model:{
+value:_vm.transfer.date,
+callback:function callback($$v){
+_vm.$set(_vm.transfer,"date",$$v);
+},
+expression:"transfer.date"
+}
+})],1)],1),_vm._v(" "),_c("b-col",{
+attrs:{
+lg:"2",
+md:"6",
+sm:"12"
+}
+},[_c("b-form-group",{
+attrs:{
+label:"مبلغ الحوالة $"
+}
+},[_c("b-form-input",{
+attrs:{
+type:"number",
+min:"0",
+step:"0.01"
+},
+model:{
+value:_vm.transfer.amount_usd,
+callback:function callback($$v){
+_vm.$set(_vm.transfer,"amount_usd",_vm._n($$v));
+},
+expression:"transfer.amount_usd"
+}
+})],1)],1),_vm._v(" "),_c("b-col",{
+attrs:{
+lg:"2",
+md:"6",
+sm:"12"
+}
+},[_c("b-form-group",{
+attrs:{
+label:"سعر الصرف"
+}
+},[_c("b-form-input",{
+attrs:{
+type:"number",
+min:"0",
+step:"0.001"
+},
+on:{
+keyup:function keyup($event){
+if(!$event.type.indexOf("key")&&_vm._k($event.keyCode,"enter",13,$event.key,"Enter"))return null;
+return _vm.addTransfer.apply(null,arguments);
+}
+},
+model:{
+value:_vm.transfer.exchange_rate,
+callback:function callback($$v){
+_vm.$set(_vm.transfer,"exchange_rate",_vm._n($$v));
+},
+expression:"transfer.exchange_rate"
+}
+})],1)],1),_vm._v(" "),_c("b-col",{
+attrs:{
+lg:"3",
+md:"6",
+sm:"12"
+}
+},[_c("b-form-group",{
+attrs:{
+label:"ملاحظات"
+}
+},[_c("b-form-input",{
+model:{
+value:_vm.transfer.notes,
+callback:function callback($$v){
+_vm.$set(_vm.transfer,"notes",$$v);
+},
+expression:"transfer.notes"
+}
+})],1)],1),_vm._v(" "),_c("b-col",{
+staticClass:"mb-3",
+attrs:{
+lg:"3",
+md:"12",
+sm:"12"
+}
+},[_c("b-button",{
+attrs:{
+variant:"primary"
+},
+on:{
+click:_vm.addTransfer
+}
+},[_vm._v("إضافة حوالة")])],1)],1),_vm._v(" "),_vm.transfers.length?_c("div",{
+staticClass:"table-responsive"
+},[_c("table",{
+staticClass:"table table-sm table-bordered mb-0"
+},[_c("thead",[_c("tr",[_c("th",[_vm._v("التاريخ")]),_vm._v(" "),_c("th",[_vm._v("المبلغ $")]),_vm._v(" "),_c("th",[_vm._v("سعر الصرف")]),_vm._v(" "),_c("th",[_vm._v("المبلغ شيكل")]),_vm._v(" "),_c("th",[_vm._v("ملاحظات")]),_vm._v(" "),_c("th")])]),_vm._v(" "),_c("tbody",_vm._l(_vm.transfers,function(row,index){
+return _c("tr",{
+key:index
+},[_c("td",[_vm._v(_vm._s(row.date||"-"))]),_vm._v(" "),_c("td",[_vm._v(_vm._s(_vm.formatNumber(row.amount_usd)))]),_vm._v(" "),_c("td",[_vm._v(_vm._s(_vm.formatNumber(row.exchange_rate,3)))]),_vm._v(" "),_c("td",[_vm._v(_vm._s(_vm.formatNumber(row.amount_usd*row.exchange_rate)))]),_vm._v(" "),_c("td",[_vm._v(_vm._s(row.notes||"-"))]),_vm._v(" "),_c("td",[_c("b-button",{
+attrs:{
+size:"sm",
+variant:"danger"
+},
+on:{
+click:function click($event){
+return _vm.transfers.splice(index,1);
+}
+}
+},[_vm._v("حذف")])],1)]);
+}),0),_vm._v(" "),_c("tfoot",[_c("tr",[_c("th",[_vm._v("المجموع")]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.formatNumber(_vm.transferTotals.usd)))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.formatNumber(_vm.exchangeRate,3)))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.formatNumber(_vm.transferTotals.ils)))]),_vm._v(" "),_c("th",{
+staticClass:"text-muted",
+attrs:{
+colspan:"2"
+}
+},[_vm._v("سعر الصرف = المتوسط المرجح")])])])])]):_vm._e()],1),_vm._v(" "),_c("b-card",{
 staticClass:"mb-3"
 },[_c("b-row",{
 staticClass:"align-items-end"
@@ -4990,7 +5177,7 @@ exports=module.exports=__webpack_require__(/*! ../../../../../../node_modules/cs
 
 
 // module
-exports.push([module.i,"\n.exchange-rate-after-expenses h5[data-v-7d492662] {\r\n    color: #c82333;\r\n    font-weight: 700;\n}\r\n",""]);
+exports.push([module.i,"\n.exchange-rate-after-expenses h5[data-v-7d492662] {\n    color: #c82333;\n    font-weight: 700;\n}\n",""]);
 
 // exports
 

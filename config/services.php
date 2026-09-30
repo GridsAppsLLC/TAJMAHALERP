@@ -30,4 +30,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Bunny Stream: product reels for the mobile app. The API key stays on
+    // the server — the app only ever receives public play URLs.
+    'bunny' => [
+        'library_id' => env('BUNNY_LIBRARY_ID'),
+        'api_key' => env('BUNNY_API_KEY'),
+        'pull_zone_host' => env('BUNNY_PULL_ZONE_HOST'),
+    ],
+
 ];

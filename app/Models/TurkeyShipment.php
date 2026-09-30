@@ -33,6 +33,11 @@ class TurkeyShipment extends Model
         return $this->hasMany(TurkeyShipmentCompany::class, 'turkey_shipment_id');
     }
 
+    public function transfers()
+    {
+        return $this->hasMany(TurkeyShipmentTransfer::class, 'turkey_shipment_id');
+    }
+
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');

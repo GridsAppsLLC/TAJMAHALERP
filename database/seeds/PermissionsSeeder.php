@@ -425,6 +425,10 @@ class PermissionsSeeder extends Seeder
 		[
 			'id'    => 104,
 			'name'  => 'reservations_admin',
+		],
+		[
+			'id'    => 105,
+			'name'  => 'mobile_control_admin',
 		])
 	);
     }

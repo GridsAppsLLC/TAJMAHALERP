@@ -136,16 +136,6 @@
                             <span class="nav-text">أجور العمال</span>
                         </router-link>
                     </li>
-                    <li
-                        v-show="currentUserPermissions && currentUserPermissions.includes('reservation_deposits_admin')"
-                        class="nav-item"
-                        :class="{ active: $route.path == '/app/reservation-deposits' }"
-                    >
-                        <router-link tag="a" class="nav-item-hold" to="/app/reservation-deposits">
-                            <i class="nav-icon i-Cash-register2"></i>
-                            <span class="nav-text">العربونات</span>
-                        </router-link>
-                    </li>
 
                     <li
                         v-show="currentUserPermissions && (currentUserPermissions.includes('Quotations_view')
@@ -192,6 +182,18 @@
                             <span class="nav-text">الشحن</span>
                         </a>
                         <div class="triangle"></div>
+                    </li>
+                    <li
+                        v-show="currentUserPermissions && currentUserPermissions.includes('mobile_control_admin')"
+                        @mouseenter="toggleSubMenu"
+                        class="nav-item"
+                        :class="{ active: selectedParentMenu == 'mobile-control' }"
+                        data-item="mobile-control"
+                    >
+                        <router-link tag="a" class="nav-item-hold" to="/app/mobile-control">
+                            <i class="nav-icon i-Smartphone-4"></i>
+                            <span class="nav-text">التحكم بالموبايل</span>
+                        </router-link>
                     </li>
                     <li
                         v-show="currentUserPermissions && (currentUserPermissions.includes('Sales_view')
@@ -543,6 +545,15 @@
                         <router-link tag="a" class to="/app/sales/reservations">
                             <i class="nav-icon i-Tag"></i>
                             <span class="item-name">الحجوزات</span>
+                        </router-link>
+                    </li>
+                    <li
+                        class="nav-item"
+                        v-if="currentUserPermissions && currentUserPermissions.includes('reservation_deposits_admin')"
+                    >
+                        <router-link tag="a" class to="/app/sales/reservation-deposits">
+                            <i class="nav-icon i-Cash-register2"></i>
+                            <span class="item-name">العربونات</span>
                         </router-link>
                     </li>
                     <li

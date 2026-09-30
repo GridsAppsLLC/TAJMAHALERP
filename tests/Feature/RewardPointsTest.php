@@ -415,6 +415,120 @@ class RewardPointsTest extends TestCase
         $this->assertSame(500, $client->fresh()->reward_points);
     }
 
+    public function test_return_takes_points_off_the_earned_total_too(): void
+    {
+        $client = $this->client(['reward_points' => 500, 'reward_points_earned' => 500]);
+        $ret = $this->saleReturn($client, 200);
+
+        $this->service()->deductForSaleReturn($ret);
+
+        $client->refresh();
+        $this->assertSame(300, $client->reward_points);
+        $this->assertSame(300, $client->reward_points_earned);
+    }
+
+    public function test_return_sync_is_idempotent(): void
+    {
+        $client = $this->client(['reward_points' => 500, 'reward_points_earned' => 500]);
+        $ret = $this->saleReturn($client, 200);
+
+        $this->service()->deductForSaleReturn($ret);
+        $this->assertNull($this->service()->deductForSaleReturn($ret));
+
+        $this->assertSame(300, $client->fresh()->reward_points);
+        $this->assertSame(1, RewardPointTransaction::count());
+    }
+
+    public function test_editing_a_return_adjusts_the_points(): void
+    {
+        $client = $this->client(['reward_points' => 500, 'reward_points_earned' => 500]);
+        $ret = $this->saleReturn($client, 200);
+        $this->service()->deductForSaleReturn($ret);
+
+        // Smaller return: the difference comes back.
+        $ret->update(['GrandTotal' => 50]);
+        $txn = $this->service()->deductForSaleReturn($ret->fresh());
+        $this->assertSame(150, $txn->points);
+        $this->assertSame(450, $client->fresh()->reward_points);
+
+        // Bigger return: more is taken.
+        $ret->update(['GrandTotal' => 120]);
+        $this->service()->deductForSaleReturn($ret->fresh());
+        $this->assertSame(380, $client->fresh()->reward_points);
+
+        // No longer received: everything comes back.
+        $ret->update(['statut' => 'pending']);
+        $this->service()->deductForSaleReturn($ret->fresh());
+        $client->refresh();
+        $this->assertSame(500, $client->reward_points);
+        $this->assertSame(500, $client->reward_points_earned);
+    }
+
+    public function test_deleting_a_return_gives_the_points_back(): void
+    {
+        $client = $this->client(['reward_points' => 500, 'reward_points_earned' => 500]);
+        $ret = $this->saleReturn($client, 200);
+        $this->service()->deductForSaleReturn($ret);
+
+        $txn = $this->service()->deductForSaleReturn($ret, null, true);
+
+        $this->assertSame(200, $txn->points);
+        $this->assertSame(500, $client->fresh()->reward_points);
+        $this->assertSame(0, (int) RewardPointTransaction::where('sale_return_id', $ret->id)->sum('points'));
+    }
+
+    public function test_moving_a_return_to_another_customer_refunds_the_first(): void
+    {
+        $first = $this->client(['reward_points' => 500, 'reward_points_earned' => 500]);
+        $second = $this->client(['code' => 2, 'reward_points' => 400, 'reward_points_earned' => 400]);
+        $ret = $this->saleReturn($first, 100);
+        $this->service()->deductForSaleReturn($ret);
+
+        $ret->update(['client_id' => $second->id]);
+        $this->service()->deductForSaleReturn($ret->fresh());
+
+        $this->assertSame(500, $first->fresh()->reward_points);
+        $this->assertSame(300, $second->fresh()->reward_points);
+    }
+
+    public function test_capped_deduction_restores_only_what_was_taken(): void
+    {
+        $client = $this->client(['reward_points' => 30, 'reward_points_earned' => 30]);
+        $ret = $this->saleReturn($client, 100);
+        $this->service()->deductForSaleReturn($ret);
+        $this->assertSame(0, $client->fresh()->reward_points);
+
+        $this->service()->deductForSaleReturn($ret, null, true);
+
+        $this->assertSame(30, $client->fresh()->reward_points);
+    }
+
+    public function test_report_counts_issued_points_net_of_returns(): void
+    {
+        $client = $this->client();
+        $this->service()->earnFromSale($this->sale($client, ['GrandTotal' => 300]));
+        $this->service()->deductForSaleReturn($this->saleReturn($client, 100));
+
+        $issued = RewardPointTransaction::where('points', '>', 0)
+            ->where('type', '!=', RewardPointTransaction::TYPE_RETURN_DEDUCT)->sum('points')
+            - abs(RewardPointTransaction::where('type', RewardPointTransaction::TYPE_RETURN_DEDUCT)->sum('points'));
+
+        $this->assertEquals(200, $issued);
+        $this->assertSame(200, $client->fresh()->reward_points);
+    }
+
+    private function saleReturn(Client $client, $grandTotal): SaleReturn
+    {
+        static $n = 100;
+
+        return SaleReturn::create([
+            'Ref' => 'SR_' . $n++,
+            'client_id' => $client->id,
+            'statut' => 'received',
+            'GrandTotal' => $grandTotal,
+        ]);
+    }
+
     // ---- manual adjustments ----
 
     public function test_manual_add(): void

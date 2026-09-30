@@ -74,6 +74,7 @@ class TurkeyShipmentController extends BaseController
             ));
 
             $this->syncCompanies($shipment, $data['companies'] ?? []);
+            $this->syncTransfers($shipment, $data['transfers'] ?? []);
 
             return $shipment;
         }, 10);
@@ -85,7 +86,7 @@ class TurkeyShipmentController extends BaseController
     {
         $this->authorizeAdmin($request);
 
-        $shipment = TurkeyShipment::with('creator', 'companies')->findOrFail($id);
+        $shipment = TurkeyShipment::with('creator', 'companies', 'transfers')->findOrFail($id);
 
         return response()->json(['shipment' => $this->formatShipment($shipment, true)]);
     }
@@ -100,6 +101,8 @@ class TurkeyShipmentController extends BaseController
             $shipment->update($this->shipmentAttributes($data));
             $shipment->companies()->delete();
             $this->syncCompanies($shipment, $data['companies'] ?? []);
+            $shipment->transfers()->delete();
+            $this->syncTransfers($shipment, $data['transfers'] ?? []);
         }, 10);
 
         return response()->json(['success' => true, 'id' => $shipment->id]);
@@ -112,6 +115,7 @@ class TurkeyShipmentController extends BaseController
 
         DB::transaction(function () use ($shipment) {
             $shipment->companies()->delete();
+            $shipment->transfers()->delete();
             $shipment->delete();
         }, 10);
 
@@ -137,6 +141,14 @@ class TurkeyShipmentController extends BaseController
             'companies.*.purchases_usd' => 'nullable|numeric|min:0',
             'companies.*.high_price_pieces' => 'nullable|integer|min:0',
             'companies.*.low_price_pieces' => 'nullable|integer|min:0',
+            'transfers' => 'nullable|array',
+            'transfers.*.date' => 'nullable|date',
+            'transfers.*.amount_usd' => 'required|numeric|gt:0',
+            'transfers.*.exchange_rate' => 'required|numeric|gt:0',
+            'transfers.*.notes' => 'nullable|string|max:192',
+        ], [
+            'transfers.*.amount_usd.*' => 'مبلغ الحوالة يجب أن يكون أكبر من صفر.',
+            'transfers.*.exchange_rate.*' => 'سعر صرف الحوالة يجب أن يكون أكبر من صفر.',
         ]);
     }
 
@@ -146,7 +158,10 @@ class TurkeyShipmentController extends BaseController
             'date' => $data['date'],
             'shipping_worker_name' => $data['shipping_worker_name'] ?? null,
             'packages' => $data['packages'] ?? 0,
-            'exchange_rate' => $data['exchange_rate'] ?? 0,
+            // With transfers, the rate before expenses is their weighted average, not a typed value.
+            'exchange_rate' => !empty($data['transfers'])
+                ? $this->weightedExchangeRate($data['transfers'])
+                : ($data['exchange_rate'] ?? 0),
             'bank_fees_usd' => $data['bank_fees_usd'] ?? 0,
             'local_transport_ils' => $data['local_transport_ils'] ?? 0,
             'external_transport_ils' => $data['external_transport_ils'] ?? 0,
@@ -168,6 +183,31 @@ class TurkeyShipmentController extends BaseController
         }
     }
 
+    private function syncTransfers(TurkeyShipment $shipment, array $transfers)
+    {
+        foreach ($transfers as $transfer) {
+            $shipment->transfers()->create([
+                'date' => $transfer['date'] ?? null,
+                'amount_usd' => $transfer['amount_usd'],
+                'exchange_rate' => $transfer['exchange_rate'],
+                'notes' => $transfer['notes'] ?? null,
+            ]);
+        }
+    }
+
+    // Σ(amount × rate) / Σ(amount): the shekels actually paid per dollar across all transfers.
+    private function weightedExchangeRate($transfers)
+    {
+        $totalUsd = 0;
+        $totalIls = 0;
+        foreach ($transfers as $transfer) {
+            $totalUsd += (float) $transfer['amount_usd'];
+            $totalIls += (float) $transfer['amount_usd'] * (float) $transfer['exchange_rate'];
+        }
+
+        return $totalUsd > 0 ? round($totalIls / $totalUsd, 3) : 0;
+    }
+
     private function formatShipment(TurkeyShipment $shipment, $withCompanies)
     {
         $companies = $withCompanies
@@ -178,6 +218,17 @@ class TurkeyShipmentController extends BaseController
                     'purchases_usd' => (float) $company->purchases_usd,
                     'high_price_pieces' => (int) $company->high_price_pieces,
                     'low_price_pieces' => (int) $company->low_price_pieces,
+                ];
+            })->values()
+            : [];
+        $transfers = $withCompanies
+            ? $shipment->transfers->map(function ($transfer) {
+                return [
+                    'id' => $transfer->id,
+                    'date' => optional($transfer->date)->format('Y-m-d'),
+                    'amount_usd' => (float) $transfer->amount_usd,
+                    'exchange_rate' => (float) $transfer->exchange_rate,
+                    'notes' => $transfer->notes,
                 ];
             })->values()
             : [];
@@ -197,6 +248,7 @@ class TurkeyShipmentController extends BaseController
             'notes' => $shipment->notes,
             'companies_count' => $withCompanies ? $shipment->companies->count() : $shipment->companies_count,
             'companies' => $companies,
+            'transfers' => $transfers,
             'summary' => $this->summary($shipment),
             'created_by' => optional($shipment->creator)->username,
             'created_at' => $shipment->created_at,

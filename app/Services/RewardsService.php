@@ -114,22 +114,60 @@ class RewardsService
         ]);
     }
 
-    public function deductForSaleReturn(SaleReturn $saleReturn, $userId = null)
+    /**
+     * Brings the points taken back for a sale return in line with the return as it is now,
+     * so it is safe to call after creating, editing or deleting it ($removed = true):
+     * a received return takes back the points its amount earned — from the customer's
+     * balance and from their earned total — and editing or deleting it gives back the
+     * difference. If the customer moved to another client, the old one is refunded.
+     *
+     * The deduction stops at the customer's balance (never negative); a shortfall can only
+     * come from points already spent, and is taken on a later sync if points came back.
+     *
+     * Returns the transaction written for the return's current customer, if any.
+     */
+    public function deductForSaleReturn(SaleReturn $saleReturn, $userId = null, $removed = false)
     {
         $settings = $this->settings();
-        if (!$settings->is_enabled || $saleReturn->statut !== 'received') {
+        $target = 0;
+        if (!$removed && $settings->is_enabled && $saleReturn->statut === 'received') {
+            $baseAmount = $this->eligibleRewardAmount($saleReturn, 'sale_return_details', 'sale_return_id', $settings);
+            $target = (int) floor(max(0, $baseAmount) * (float) $settings->points_per_currency);
+        }
+
+        // Net points already taken back for this return, per customer (restores are positive rows).
+        $alreadyDeducted = RewardPointTransaction::where('sale_return_id', $saleReturn->id)
+            ->where('type', RewardPointTransaction::TYPE_RETURN_DEDUCT)
+            ->groupBy('client_id')
+            ->selectRaw('client_id, -SUM(points) as deducted')
+            ->pluck('deducted', 'client_id');
+
+        foreach ($alreadyDeducted as $clientId => $deducted) {
+            if ((int) $clientId !== (int) $saleReturn->client_id && (int) $deducted !== 0) {
+                $this->applyReturnPoints($saleReturn, $clientId, -(int) $deducted, $userId);
+            }
+        }
+
+        $delta = $target - (int) ($alreadyDeducted[$saleReturn->client_id] ?? 0);
+
+        return $delta === 0 ? null : $this->applyReturnPoints($saleReturn, $saleReturn->client_id, $delta, $userId);
+    }
+
+    // $delta > 0 takes points back (capped at the balance), $delta < 0 gives them back.
+    private function applyReturnPoints(SaleReturn $saleReturn, $clientId, $delta, $userId)
+    {
+        $client = Client::lockForUpdate()->find($clientId);
+        if (!$client) {
             return null;
         }
 
-        $baseAmount = $this->eligibleRewardAmount($saleReturn, 'sale_return_details', 'sale_return_id', $settings);
-        $points = (int) floor(max(0, $baseAmount) * (float) $settings->points_per_currency);
-        if ($points <= 0) {
+        $points = $delta > 0 ? -min((int) $client->reward_points, $delta) : -$delta;
+        if ($points === 0) {
             return null;
         }
 
-        $client = Client::lockForUpdate()->findOrFail($saleReturn->client_id);
-        $deducted = min((int) $client->reward_points, $points);
-        $client->reward_points = (int) $client->reward_points - $deducted;
+        $client->reward_points = (int) $client->reward_points + $points;
+        $client->reward_points_earned = max(0, (int) $client->reward_points_earned + $points);
         $client->save();
 
         return RewardPointTransaction::create([
@@ -137,10 +175,11 @@ class RewardsService
             'sale_return_id' => $saleReturn->id,
             'user_id' => $userId,
             'type' => RewardPointTransaction::TYPE_RETURN_DEDUCT,
-            'points' => -$deducted,
+            'points' => $points,
             'balance_after' => $client->reward_points,
             'currency_value' => 0,
-            'description' => 'Deducted points from sale return ' . $saleReturn->Ref,
+            'description' => ($points < 0 ? 'Deducted points from sale return ' : 'Restored points after editing/deleting sale return ')
+                . $saleReturn->Ref,
         ]);
     }
 

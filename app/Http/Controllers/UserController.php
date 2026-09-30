@@ -114,6 +114,7 @@ class UserController extends BaseController
                 'turkey_shipments_admin',
                 'china_containers_admin',
                 'jordan_shipments_admin',
+                'mobile_control_admin',
             ])->unique()->values();
         }
         $products_alerts = product_warehouse::join('products', 'product_warehouse.product_id', '=', 'products.id')
@@ -449,6 +450,7 @@ class UserController extends BaseController
                     'turkey_shipments_admin',
                     'china_containers_admin',
                     'jordan_shipments_admin',
+                    'mobile_control_admin',
                 ] as $permissionName) {
                     $item[$permissionName]['slug'] = $permissionName;
                     $item[$permissionName]['id'] = 0;

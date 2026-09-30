@@ -3223,27 +3223,6 @@ staticClass:"nav-text"
 directives:[{
 name:"show",
 rawName:"v-show",
-value:_vm.currentUserPermissions&&_vm.currentUserPermissions.includes("reservation_deposits_admin"),
-expression:"currentUserPermissions && currentUserPermissions.includes('reservation_deposits_admin')"
-}],
-staticClass:"nav-item",
-"class":{
-active:_vm.$route.path=="/app/reservation-deposits"
-}
-},[_c("router-link",{
-staticClass:"nav-item-hold",
-attrs:{
-tag:"a",
-to:"/app/reservation-deposits"
-}
-},[_c("i",{
-staticClass:"nav-icon i-Cash-register2"
-}),_vm._v(" "),_c("span",{
-staticClass:"nav-text"
-},[_vm._v("العربونات")])])],1),_vm._v(" "),_c("li",{
-directives:[{
-name:"show",
-rawName:"v-show",
 value:_vm.currentUserPermissions&&(_vm.currentUserPermissions.includes("Quotations_view")||_vm.currentUserPermissions.includes("Quotations_add")),
 expression:"currentUserPermissions && (currentUserPermissions.includes('Quotations_view')\n                  || currentUserPermissions.includes('Quotations_add'))"
 }],
@@ -3328,6 +3307,33 @@ staticClass:"nav-text"
 },[_vm._v("الشحن")])]),_vm._v(" "),_c("div",{
 staticClass:"triangle"
 })]),_vm._v(" "),_c("li",{
+directives:[{
+name:"show",
+rawName:"v-show",
+value:_vm.currentUserPermissions&&_vm.currentUserPermissions.includes("mobile_control_admin"),
+expression:"currentUserPermissions && currentUserPermissions.includes('mobile_control_admin')"
+}],
+staticClass:"nav-item",
+"class":{
+active:_vm.selectedParentMenu=="mobile-control"
+},
+attrs:{
+"data-item":"mobile-control"
+},
+on:{
+mouseenter:_vm.toggleSubMenu
+}
+},[_c("router-link",{
+staticClass:"nav-item-hold",
+attrs:{
+tag:"a",
+to:"/app/mobile-control"
+}
+},[_c("i",{
+staticClass:"nav-icon i-Smartphone-4"
+}),_vm._v(" "),_c("span",{
+staticClass:"nav-text"
+},[_vm._v("التحكم بالموبايل")])])],1),_vm._v(" "),_c("li",{
 directives:[{
 name:"show",
 rawName:"v-show",
@@ -3798,7 +3804,18 @@ to:"/app/sales/reservations"
 staticClass:"nav-icon i-Tag"
 }),_vm._v(" "),_c("span",{
 staticClass:"item-name"
-},[_vm._v("الحجوزات")])])],1):_vm._e(),_vm._v(" "),_vm.currentUserPermissions&&_vm.currentUserPermissions.includes("employee_purchases_view")?_c("li",{
+},[_vm._v("الحجوزات")])])],1):_vm._e(),_vm._v(" "),_vm.currentUserPermissions&&_vm.currentUserPermissions.includes("reservation_deposits_admin")?_c("li",{
+staticClass:"nav-item"
+},[_c("router-link",{
+attrs:{
+tag:"a",
+to:"/app/sales/reservation-deposits"
+}
+},[_c("i",{
+staticClass:"nav-icon i-Cash-register2"
+}),_vm._v(" "),_c("span",{
+staticClass:"item-name"
+},[_vm._v("العربونات")])])],1):_vm._e(),_vm._v(" "),_vm.currentUserPermissions&&_vm.currentUserPermissions.includes("employee_purchases_view")?_c("li",{
 staticClass:"nav-item"
 },[_c("router-link",{
 attrs:{

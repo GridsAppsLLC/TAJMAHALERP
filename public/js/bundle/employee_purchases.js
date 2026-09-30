@@ -859,50 +859,6 @@ var _export = function (options, source) {
   }
 };
 
-// `IsArray` abstract operation
-// https://tc39.es/ecma262/#sec-isarray
-// eslint-disable-next-line es/no-array-isarray -- safe
-var isArray = Array.isArray || function isArray(argument) {
-  return classofRaw(argument) === 'Array';
-};
-
-var $TypeError$6 = TypeError;
-var MAX_SAFE_INTEGER = 0x1FFFFFFFFFFFFF; // 2 ** 53 - 1 == 9007199254740991
-
-var doesNotExceedSafeInteger = function (it) {
-  if (it > MAX_SAFE_INTEGER) throw new $TypeError$6('Maximum allowed index exceeded');
-  return it;
-};
-
-var createProperty = function (object, key, value) {
-  if (descriptors) objectDefineProperty.f(object, key, createPropertyDescriptor(0, value));
-  else object[key] = value;
-};
-
-var $TypeError$7 = TypeError;
-// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
-var getOwnPropertyDescriptor$2 = Object.getOwnPropertyDescriptor;
-
-// Safari < 13 does not throw an error in this case
-var SILENT_ON_NON_WRITABLE_LENGTH_SET = descriptors && !function () {
-  // makes no sense without proper strict mode support
-  if (this !== undefined) return true;
-  try {
-    // eslint-disable-next-line es/no-object-defineproperty -- safe
-    Object.defineProperty([], 'length', { writable: false }).length = 1;
-  } catch (error) {
-    return error instanceof TypeError;
-  }
-}();
-
-var arraySetLength = SILENT_ON_NON_WRITABLE_LENGTH_SET ? function (O, length) {
-  if (isArray(O) && !getOwnPropertyDescriptor$2(O, 'length').writable) {
-    throw new $TypeError$7('Cannot set read only .length');
-  } return O.length = length;
-} : function (O, length) {
-  return O.length = length;
-};
-
 var TO_STRING_TAG = wellKnownSymbol('toStringTag');
 var test = {};
 // eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
@@ -935,231 +891,12 @@ var classof = toStringTagSupport ? classofRaw : function (it) {
     : (result = classofRaw(O)) === 'Object' && isCallable(O.callee) ? 'Arguments' : result;
 };
 
-var noop = function () { /* empty */ };
-var construct = getBuiltIn('Reflect', 'construct');
-var constructorRegExp = /^\s*(?:class|function)\b/;
-var exec = functionUncurryThis(constructorRegExp.exec);
-var INCORRECT_TO_STRING = !constructorRegExp.test(noop);
+var $String$3 = String;
 
-var isConstructorModern = function isConstructor(argument) {
-  if (!isCallable(argument)) return false;
-  try {
-    construct(noop, [], argument);
-    return true;
-  } catch (error) {
-    return false;
-  }
+var toString_1 = function (argument) {
+  if (classof(argument) === 'Symbol') throw new TypeError('Cannot convert a Symbol value to a string');
+  return $String$3(argument);
 };
-
-var isConstructorLegacy = function isConstructor(argument) {
-  if (!isCallable(argument)) return false;
-  switch (classof(argument)) {
-    case 'AsyncFunction':
-    case 'GeneratorFunction':
-    case 'AsyncGeneratorFunction': return false;
-  }
-  try {
-    // we can't check .prototype since constructors produced by .bind haven't it
-    // `Function#toString` throws on some built-it function in some legacy engines
-    // (for example, `DOMQuad` and similar in FF41-)
-    return INCORRECT_TO_STRING || !!exec(constructorRegExp, inspectSource(argument));
-  } catch (error) {
-    return true;
-  }
-};
-
-isConstructorLegacy.sham = true;
-
-// `IsConstructor` abstract operation
-// https://tc39.es/ecma262/#sec-isconstructor
-var isConstructor = !construct || fails(function () {
-  var called;
-  return isConstructorModern(isConstructorModern.call)
-    || !isConstructorModern(Object)
-    || !isConstructorModern(function () { called = true; })
-    || called;
-}) ? isConstructorLegacy : isConstructorModern;
-
-var SPECIES = wellKnownSymbol('species');
-var $Array = Array;
-
-// a part of `ArraySpeciesCreate` abstract operation
-// https://tc39.es/ecma262/#sec-arrayspeciescreate
-var arraySpeciesConstructor = function (originalArray) {
-  var C;
-  if (isArray(originalArray)) {
-    C = originalArray.constructor;
-    // cross-realm fallback
-    if (isConstructor(C) && (C === $Array || isArray(C.prototype))) C = undefined;
-    else if (isObject(C)) {
-      C = C[SPECIES];
-      if (C === null) C = undefined;
-    }
-  } return C === undefined ? $Array : C;
-};
-
-// `ArraySpeciesCreate` abstract operation
-// https://tc39.es/ecma262/#sec-arrayspeciescreate
-var arraySpeciesCreate = function (originalArray, length) {
-  return new (arraySpeciesConstructor(originalArray))(length === 0 ? 0 : length);
-};
-
-var SPECIES$1 = wellKnownSymbol('species');
-
-var arrayMethodHasSpeciesSupport = function (METHOD_NAME) {
-  // We can't use this feature detection in V8 since it causes
-  // deoptimization and serious performance degradation
-  // https://github.com/zloirock/core-js/issues/677
-  return environmentV8Version >= 51 || !fails(function () {
-    var array = [];
-    var constructor = array.constructor = {};
-    constructor[SPECIES$1] = function () {
-      return { foo: 1 };
-    };
-    return array[METHOD_NAME](Boolean).foo !== 1;
-  });
-};
-
-var IS_CONCAT_SPREADABLE = wellKnownSymbol('isConcatSpreadable');
-
-// We can't use this feature detection in V8 since it causes
-// deoptimization and serious performance degradation
-// https://github.com/zloirock/core-js/issues/679
-var IS_CONCAT_SPREADABLE_SUPPORT = environmentV8Version >= 51 || !fails(function () {
-  var array = [];
-  array[IS_CONCAT_SPREADABLE] = false;
-  return array.concat()[0] !== array;
-});
-
-var isConcatSpreadable = function (O) {
-  if (!isObject(O)) return false;
-  var spreadable = O[IS_CONCAT_SPREADABLE];
-  return spreadable !== undefined ? !!spreadable : isArray(O);
-};
-
-var FORCED = !IS_CONCAT_SPREADABLE_SUPPORT || !arrayMethodHasSpeciesSupport('concat');
-
-// `Array.prototype.concat` method
-// https://tc39.es/ecma262/#sec-array.prototype.concat
-// with adding support of @@isConcatSpreadable and @@species
-_export({ target: 'Array', proto: true, arity: 1, forced: FORCED }, {
-  // eslint-disable-next-line no-unused-vars -- required for `.length`
-  concat: function concat(arg) {
-    var O = toObject(this);
-    var A = arraySpeciesCreate(O, 0);
-    var n = 0;
-    var i, k, length, len, E;
-    for (i = -1, length = arguments.length; i < length; i++) {
-      E = i === -1 ? O : arguments[i];
-      if (isConcatSpreadable(E)) {
-        len = lengthOfArrayLike(E);
-        doesNotExceedSafeInteger(n + len);
-        for (k = 0; k < len; k++, n++) if (k in E) createProperty(A, n, E[k]);
-      } else {
-        doesNotExceedSafeInteger(n + 1);
-        createProperty(A, n++, E);
-      }
-    }
-    arraySetLength(A, n);
-    return A;
-  }
-});
-
-var functionUncurryThisClause = function (fn) {
-  // Nashorn bug:
-  //   https://github.com/zloirock/core-js/issues/1128
-  //   https://github.com/zloirock/core-js/issues/1130
-  if (classofRaw(fn) === 'Function') return functionUncurryThis(fn);
-};
-
-var bind = functionUncurryThisClause(functionUncurryThisClause.bind);
-
-// optional / simple context binding
-var functionBindContext = function (fn, that) {
-  aCallable(fn);
-  return that === undefined ? fn : functionBindNative ? bind(fn, that) : function (/* ...args */) {
-    return fn.apply(that, arguments);
-  };
-};
-
-// `Array.prototype.{ forEach, map, filter, some, every, find, findIndex, filterReject }` methods implementation
-var createMethod$1 = function (TYPE) {
-  var IS_MAP = TYPE === 1;
-  var IS_FILTER = TYPE === 2;
-  var IS_SOME = TYPE === 3;
-  var IS_EVERY = TYPE === 4;
-  var IS_FIND_INDEX = TYPE === 6;
-  var IS_FILTER_REJECT = TYPE === 7;
-  var NO_HOLES = TYPE === 5 || IS_FIND_INDEX;
-  return function ($this, callbackfn, that) {
-    var O = toObject($this);
-    var self = indexedObject(O);
-    var length = lengthOfArrayLike(self);
-    var boundFunction = functionBindContext(callbackfn, that);
-    var index = 0;
-    var resIndex = 0;
-    var target = IS_MAP ? arraySpeciesCreate($this, length) : IS_FILTER || IS_FILTER_REJECT ? arraySpeciesCreate($this, 0) : undefined;
-    var value, result;
-    for (;length > index; index++) if (NO_HOLES || index in self) {
-      value = self[index];
-      result = boundFunction(value, index, O);
-      if (TYPE) {
-        if (IS_MAP) createProperty(target, index, result);    // map
-        else if (result) switch (TYPE) {
-          case 3: return true;                                // some
-          case 5: return value;                               // find
-          case 6: return index;                               // findIndex
-          case 2: createProperty(target, resIndex++, value);  // filter
-        } else switch (TYPE) {
-          case 4: return false;                               // every
-          case 7: createProperty(target, resIndex++, value);  // filterReject
-        }
-      }
-    }
-    return IS_FIND_INDEX ? -1 : IS_SOME || IS_EVERY ? IS_EVERY : target;
-  };
-};
-
-var arrayIteration = {
-  // `Array.prototype.forEach` method
-  // https://tc39.es/ecma262/#sec-array.prototype.foreach
-  forEach: createMethod$1(0),
-  // `Array.prototype.map` method
-  // https://tc39.es/ecma262/#sec-array.prototype.map
-  map: createMethod$1(1),
-  // `Array.prototype.filter` method
-  // https://tc39.es/ecma262/#sec-array.prototype.filter
-  filter: createMethod$1(2),
-  // `Array.prototype.some` method
-  // https://tc39.es/ecma262/#sec-array.prototype.some
-  some: createMethod$1(3),
-  // `Array.prototype.every` method
-  // https://tc39.es/ecma262/#sec-array.prototype.every
-  every: createMethod$1(4),
-  // `Array.prototype.find` method
-  // https://tc39.es/ecma262/#sec-array.prototype.find
-  find: createMethod$1(5),
-  // `Array.prototype.findIndex` method
-  // https://tc39.es/ecma262/#sec-array.prototype.findIndex
-  findIndex: createMethod$1(6),
-  // `Array.prototype.filterReject` method
-  // https://github.com/tc39/proposal-array-filtering
-  filterReject: createMethod$1(7)
-};
-
-var $filter = arrayIteration.filter;
-
-
-var HAS_SPECIES_SUPPORT = arrayMethodHasSpeciesSupport('filter');
-
-// `Array.prototype.filter` method
-// https://tc39.es/ecma262/#sec-array.prototype.filter
-// with adding support of @@species
-_export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT }, {
-  filter: function filter(callbackfn /* , thisArg */) {
-    return $filter(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
-  }
-});
 
 // `Object.keys` method
 // https://tc39.es/ecma262/#sec-object.keys
@@ -1273,7 +1010,1003 @@ var objectCreate = Object.create || function create(O, Properties) {
   return Properties === undefined ? result : objectDefineProperties.f(result, Properties);
 };
 
+var arraySlice = functionUncurryThis([].slice);
+
+/* eslint-disable es/no-object-getownpropertynames -- safe */
+
+
+var $getOwnPropertyNames = objectGetOwnPropertyNames.f;
+
+
+var windowNames = typeof window == 'object' && window && Object.getOwnPropertyNames
+  ? Object.getOwnPropertyNames(window) : [];
+
+var getWindowNames = function (it) {
+  try {
+    return $getOwnPropertyNames(it);
+  } catch (error) {
+    return arraySlice(windowNames);
+  }
+};
+
+// fallback for IE11 buggy Object.getOwnPropertyNames with iframe and window
+var f$6 = function getOwnPropertyNames(it) {
+  return windowNames && classofRaw(it) === 'Window'
+    ? getWindowNames(it)
+    : $getOwnPropertyNames(toIndexedObject(it));
+};
+
+var objectGetOwnPropertyNamesExternal = {
+	f: f$6
+};
+
+var defineBuiltInAccessor = function (target, name, descriptor) {
+  if (descriptor.get) makeBuiltIn_1(descriptor.get, name, { getter: true });
+  if (descriptor.set) makeBuiltIn_1(descriptor.set, name, { setter: true });
+  return objectDefineProperty.f(target, name, descriptor);
+};
+
+var f$7 = wellKnownSymbol;
+
+var wellKnownSymbolWrapped = {
+	f: f$7
+};
+
+var path = globalThis_1;
+
 var defineProperty$1 = objectDefineProperty.f;
+
+var wellKnownSymbolDefine = function (NAME) {
+  var Symbol = path.Symbol || (path.Symbol = {});
+  if (!hasOwnProperty_1(Symbol, NAME)) defineProperty$1(Symbol, NAME, {
+    value: wellKnownSymbolWrapped.f(NAME)
+  });
+};
+
+var symbolDefineToPrimitive = function () {
+  var Symbol = getBuiltIn('Symbol');
+  var SymbolPrototype = Symbol && Symbol.prototype;
+  var valueOf = SymbolPrototype && SymbolPrototype.valueOf;
+  var TO_PRIMITIVE = wellKnownSymbol('toPrimitive');
+
+  if (SymbolPrototype && !SymbolPrototype[TO_PRIMITIVE]) {
+    // `Symbol.prototype[@@toPrimitive]` method
+    // https://tc39.es/ecma262/#sec-symbol.prototype-@@toprimitive
+    // eslint-disable-next-line no-unused-vars -- required for .length
+    defineBuiltIn(SymbolPrototype, TO_PRIMITIVE, function (hint) {
+      return functionCall(valueOf, this);
+    }, { arity: 1 });
+  }
+};
+
+var defineProperty$2 = objectDefineProperty.f;
+
+
+
+var TO_STRING_TAG$2 = wellKnownSymbol('toStringTag');
+
+var setToStringTag = function (target, TAG, STATIC) {
+  if (target && !STATIC) target = target.prototype;
+  if (target && !hasOwnProperty_1(target, TO_STRING_TAG$2)) {
+    defineProperty$2(target, TO_STRING_TAG$2, { configurable: true, value: TAG });
+  }
+};
+
+var functionUncurryThisClause = function (fn) {
+  // Nashorn bug:
+  //   https://github.com/zloirock/core-js/issues/1128
+  //   https://github.com/zloirock/core-js/issues/1130
+  if (classofRaw(fn) === 'Function') return functionUncurryThis(fn);
+};
+
+var bind = functionUncurryThisClause(functionUncurryThisClause.bind);
+
+// optional / simple context binding
+var functionBindContext = function (fn, that) {
+  aCallable(fn);
+  return that === undefined ? fn : functionBindNative ? bind(fn, that) : function (/* ...args */) {
+    return fn.apply(that, arguments);
+  };
+};
+
+// `IsArray` abstract operation
+// https://tc39.es/ecma262/#sec-isarray
+// eslint-disable-next-line es/no-array-isarray -- safe
+var isArray = Array.isArray || function isArray(argument) {
+  return classofRaw(argument) === 'Array';
+};
+
+var noop = function () { /* empty */ };
+var construct = getBuiltIn('Reflect', 'construct');
+var constructorRegExp = /^\s*(?:class|function)\b/;
+var exec = functionUncurryThis(constructorRegExp.exec);
+var INCORRECT_TO_STRING = !constructorRegExp.test(noop);
+
+var isConstructorModern = function isConstructor(argument) {
+  if (!isCallable(argument)) return false;
+  try {
+    construct(noop, [], argument);
+    return true;
+  } catch (error) {
+    return false;
+  }
+};
+
+var isConstructorLegacy = function isConstructor(argument) {
+  if (!isCallable(argument)) return false;
+  switch (classof(argument)) {
+    case 'AsyncFunction':
+    case 'GeneratorFunction':
+    case 'AsyncGeneratorFunction': return false;
+  }
+  try {
+    // we can't check .prototype since constructors produced by .bind haven't it
+    // `Function#toString` throws on some built-it function in some legacy engines
+    // (for example, `DOMQuad` and similar in FF41-)
+    return INCORRECT_TO_STRING || !!exec(constructorRegExp, inspectSource(argument));
+  } catch (error) {
+    return true;
+  }
+};
+
+isConstructorLegacy.sham = true;
+
+// `IsConstructor` abstract operation
+// https://tc39.es/ecma262/#sec-isconstructor
+var isConstructor = !construct || fails(function () {
+  var called;
+  return isConstructorModern(isConstructorModern.call)
+    || !isConstructorModern(Object)
+    || !isConstructorModern(function () { called = true; })
+    || called;
+}) ? isConstructorLegacy : isConstructorModern;
+
+var SPECIES = wellKnownSymbol('species');
+var $Array = Array;
+
+// a part of `ArraySpeciesCreate` abstract operation
+// https://tc39.es/ecma262/#sec-arrayspeciescreate
+var arraySpeciesConstructor = function (originalArray) {
+  var C;
+  if (isArray(originalArray)) {
+    C = originalArray.constructor;
+    // cross-realm fallback
+    if (isConstructor(C) && (C === $Array || isArray(C.prototype))) C = undefined;
+    else if (isObject(C)) {
+      C = C[SPECIES];
+      if (C === null) C = undefined;
+    }
+  } return C === undefined ? $Array : C;
+};
+
+// `ArraySpeciesCreate` abstract operation
+// https://tc39.es/ecma262/#sec-arrayspeciescreate
+var arraySpeciesCreate = function (originalArray, length) {
+  return new (arraySpeciesConstructor(originalArray))(length === 0 ? 0 : length);
+};
+
+var createProperty = function (object, key, value) {
+  if (descriptors) objectDefineProperty.f(object, key, createPropertyDescriptor(0, value));
+  else object[key] = value;
+};
+
+// `Array.prototype.{ forEach, map, filter, some, every, find, findIndex, filterReject }` methods implementation
+var createMethod$1 = function (TYPE) {
+  var IS_MAP = TYPE === 1;
+  var IS_FILTER = TYPE === 2;
+  var IS_SOME = TYPE === 3;
+  var IS_EVERY = TYPE === 4;
+  var IS_FIND_INDEX = TYPE === 6;
+  var IS_FILTER_REJECT = TYPE === 7;
+  var NO_HOLES = TYPE === 5 || IS_FIND_INDEX;
+  return function ($this, callbackfn, that) {
+    var O = toObject($this);
+    var self = indexedObject(O);
+    var length = lengthOfArrayLike(self);
+    var boundFunction = functionBindContext(callbackfn, that);
+    var index = 0;
+    var resIndex = 0;
+    var target = IS_MAP ? arraySpeciesCreate($this, length) : IS_FILTER || IS_FILTER_REJECT ? arraySpeciesCreate($this, 0) : undefined;
+    var value, result;
+    for (;length > index; index++) if (NO_HOLES || index in self) {
+      value = self[index];
+      result = boundFunction(value, index, O);
+      if (TYPE) {
+        if (IS_MAP) createProperty(target, index, result);    // map
+        else if (result) switch (TYPE) {
+          case 3: return true;                                // some
+          case 5: return value;                               // find
+          case 6: return index;                               // findIndex
+          case 2: createProperty(target, resIndex++, value);  // filter
+        } else switch (TYPE) {
+          case 4: return false;                               // every
+          case 7: createProperty(target, resIndex++, value);  // filterReject
+        }
+      }
+    }
+    return IS_FIND_INDEX ? -1 : IS_SOME || IS_EVERY ? IS_EVERY : target;
+  };
+};
+
+var arrayIteration = {
+  // `Array.prototype.forEach` method
+  // https://tc39.es/ecma262/#sec-array.prototype.foreach
+  forEach: createMethod$1(0),
+  // `Array.prototype.map` method
+  // https://tc39.es/ecma262/#sec-array.prototype.map
+  map: createMethod$1(1),
+  // `Array.prototype.filter` method
+  // https://tc39.es/ecma262/#sec-array.prototype.filter
+  filter: createMethod$1(2),
+  // `Array.prototype.some` method
+  // https://tc39.es/ecma262/#sec-array.prototype.some
+  some: createMethod$1(3),
+  // `Array.prototype.every` method
+  // https://tc39.es/ecma262/#sec-array.prototype.every
+  every: createMethod$1(4),
+  // `Array.prototype.find` method
+  // https://tc39.es/ecma262/#sec-array.prototype.find
+  find: createMethod$1(5),
+  // `Array.prototype.findIndex` method
+  // https://tc39.es/ecma262/#sec-array.prototype.findIndex
+  findIndex: createMethod$1(6),
+  // `Array.prototype.filterReject` method
+  // https://github.com/tc39/proposal-array-filtering
+  filterReject: createMethod$1(7)
+};
+
+var $forEach = arrayIteration.forEach;
+
+var HIDDEN = sharedKey('hidden');
+var SYMBOL = 'Symbol';
+var PROTOTYPE$1 = 'prototype';
+
+var setInternalState = internalState.set;
+var getInternalState = internalState.getterFor(SYMBOL);
+
+var ObjectPrototype = Object[PROTOTYPE$1];
+var $Symbol = globalThis_1.Symbol;
+var SymbolPrototype = $Symbol && $Symbol[PROTOTYPE$1];
+var RangeError$1 = globalThis_1.RangeError;
+var TypeError$2 = globalThis_1.TypeError;
+var QObject = globalThis_1.QObject;
+var nativeGetOwnPropertyDescriptor = objectGetOwnPropertyDescriptor.f;
+var nativeDefineProperty = objectDefineProperty.f;
+var nativeGetOwnPropertyNames = objectGetOwnPropertyNamesExternal.f;
+var nativePropertyIsEnumerable = objectPropertyIsEnumerable.f;
+var push$1 = functionUncurryThis([].push);
+
+var AllSymbols = shared('symbols');
+var ObjectPrototypeSymbols = shared('op-symbols');
+var WellKnownSymbolsStore$1 = shared('wks');
+
+// Don't use setters in Qt Script, https://github.com/zloirock/core-js/issues/173
+var USE_SETTER = !QObject || !QObject[PROTOTYPE$1] || !QObject[PROTOTYPE$1].findChild;
+
+// fallback for old Android, https://code.google.com/p/v8/issues/detail?id=687
+var fallbackDefineProperty = function (O, P, Attributes) {
+  var ObjectPrototypeDescriptor = nativeGetOwnPropertyDescriptor(ObjectPrototype, P);
+  if (ObjectPrototypeDescriptor) delete ObjectPrototype[P];
+  nativeDefineProperty(O, P, Attributes);
+  if (ObjectPrototypeDescriptor && O !== ObjectPrototype) {
+    nativeDefineProperty(ObjectPrototype, P, ObjectPrototypeDescriptor);
+  } return O;
+};
+
+var setSymbolDescriptor = descriptors && fails(function () {
+  return objectCreate(nativeDefineProperty({}, 'a', {
+    get: function () { return nativeDefineProperty(this, 'a', { value: 7 }).a; }
+  })).a !== 7;
+}) ? fallbackDefineProperty : nativeDefineProperty;
+
+var wrap = function (tag, description) {
+  var symbol = AllSymbols[tag] = objectCreate(SymbolPrototype);
+  setInternalState(symbol, {
+    type: SYMBOL,
+    tag: tag,
+    description: description
+  });
+  if (!descriptors) symbol.description = description;
+  return symbol;
+};
+
+var $defineProperty$1 = function defineProperty(O, P, Attributes) {
+  if (O === ObjectPrototype) $defineProperty$1(ObjectPrototypeSymbols, P, Attributes);
+  anObject(O);
+  var key = toPropertyKey(P);
+  anObject(Attributes);
+  if (hasOwnProperty_1(AllSymbols, key)) {
+    // first definition - default non-enumerable; redefinition - preserve existing state
+    if (!('enumerable' in Attributes) ? !hasOwnProperty_1(O, key) || (hasOwnProperty_1(O, HIDDEN) && O[HIDDEN][key]) : !Attributes.enumerable) {
+      if (!hasOwnProperty_1(O, HIDDEN)) nativeDefineProperty(O, HIDDEN, createPropertyDescriptor(1, objectCreate(null)));
+      O[HIDDEN][key] = true;
+    } else {
+      if (hasOwnProperty_1(O, HIDDEN) && O[HIDDEN][key]) O[HIDDEN][key] = false;
+      Attributes = objectCreate(Attributes, { enumerable: createPropertyDescriptor(0, false) });
+    } return setSymbolDescriptor(O, key, Attributes);
+  } return nativeDefineProperty(O, key, Attributes);
+};
+
+var $defineProperties = function defineProperties(O, Properties) {
+  anObject(O);
+  var properties = toIndexedObject(Properties);
+  var keys = objectKeys(properties).concat($getOwnPropertySymbols(properties));
+  $forEach(keys, function (key) {
+    if (!descriptors || functionCall($propertyIsEnumerable$1, properties, key)) $defineProperty$1(O, key, properties[key]);
+  });
+  return O;
+};
+
+var $create = function create(O, Properties) {
+  return Properties === undefined ? objectCreate(O) : $defineProperties(objectCreate(O), Properties);
+};
+
+var $propertyIsEnumerable$1 = function propertyIsEnumerable(V) {
+  var P = toPropertyKey(V);
+  var enumerable = functionCall(nativePropertyIsEnumerable, this, P);
+  if (this === ObjectPrototype && hasOwnProperty_1(AllSymbols, P) && !hasOwnProperty_1(ObjectPrototypeSymbols, P)) return false;
+  return enumerable || !hasOwnProperty_1(this, P) || !hasOwnProperty_1(AllSymbols, P) || hasOwnProperty_1(this, HIDDEN) && this[HIDDEN][P]
+    ? enumerable : true;
+};
+
+var $getOwnPropertyDescriptor$2 = function getOwnPropertyDescriptor(O, P) {
+  var it = toIndexedObject(O);
+  var key = toPropertyKey(P);
+  if (it === ObjectPrototype && hasOwnProperty_1(AllSymbols, key) && !hasOwnProperty_1(ObjectPrototypeSymbols, key)) return;
+  var descriptor = nativeGetOwnPropertyDescriptor(it, key);
+  if (descriptor && hasOwnProperty_1(AllSymbols, key) && !(hasOwnProperty_1(it, HIDDEN) && it[HIDDEN][key])) {
+    descriptor.enumerable = true;
+  }
+  return descriptor;
+};
+
+var $getOwnPropertyNames$1 = function getOwnPropertyNames(O) {
+  var names = nativeGetOwnPropertyNames(toIndexedObject(O));
+  var result = [];
+  $forEach(names, function (key) {
+    if (!hasOwnProperty_1(AllSymbols, key) && !hasOwnProperty_1(hiddenKeys, key)) push$1(result, key);
+  });
+  return result;
+};
+
+var $getOwnPropertySymbols = function (O) {
+  var IS_OBJECT_PROTOTYPE = O === ObjectPrototype;
+  var names = nativeGetOwnPropertyNames(IS_OBJECT_PROTOTYPE ? ObjectPrototypeSymbols : toIndexedObject(O));
+  var result = [];
+  $forEach(names, function (key) {
+    if (hasOwnProperty_1(AllSymbols, key) && (!IS_OBJECT_PROTOTYPE || hasOwnProperty_1(ObjectPrototype, key))) {
+      push$1(result, AllSymbols[key]);
+    }
+  });
+  return result;
+};
+
+// `Symbol` constructor
+// https://tc39.es/ecma262/#sec-symbol-constructor
+if (!symbolConstructorDetection) {
+  $Symbol = function Symbol() {
+    if (objectIsPrototypeOf(SymbolPrototype, this)) throw new TypeError$2('Symbol is not a constructor');
+    var description = !arguments.length || arguments[0] === undefined ? undefined : toString_1(arguments[0]);
+    var tag = uid(description);
+    var setter = function (value) {
+      var $this = this === undefined ? globalThis_1 : this;
+      if ($this === ObjectPrototype) functionCall(setter, ObjectPrototypeSymbols, value);
+      if (hasOwnProperty_1($this, HIDDEN) && hasOwnProperty_1($this[HIDDEN], tag)) $this[HIDDEN][tag] = false;
+      var descriptor = createPropertyDescriptor(1, value);
+      try {
+        setSymbolDescriptor($this, tag, descriptor);
+      } catch (error) {
+        if (!(error instanceof RangeError$1)) throw error;
+        fallbackDefineProperty($this, tag, descriptor);
+      }
+    };
+    if (descriptors && USE_SETTER) setSymbolDescriptor(ObjectPrototype, tag, { configurable: true, set: setter });
+    return wrap(tag, description);
+  };
+
+  SymbolPrototype = $Symbol[PROTOTYPE$1];
+
+  defineBuiltIn(SymbolPrototype, 'toString', function toString() {
+    return getInternalState(this).tag;
+  });
+
+  defineBuiltIn($Symbol, 'withoutSetter', function (description) {
+    return wrap(uid(description), description);
+  });
+
+  objectPropertyIsEnumerable.f = $propertyIsEnumerable$1;
+  objectDefineProperty.f = $defineProperty$1;
+  objectDefineProperties.f = $defineProperties;
+  objectGetOwnPropertyDescriptor.f = $getOwnPropertyDescriptor$2;
+  objectGetOwnPropertyNames.f = objectGetOwnPropertyNamesExternal.f = $getOwnPropertyNames$1;
+  objectGetOwnPropertySymbols.f = $getOwnPropertySymbols;
+
+  wellKnownSymbolWrapped.f = function (name) {
+    return wrap(wellKnownSymbol(name), name);
+  };
+
+  if (descriptors) {
+    // https://tc39.es/ecma262/#sec-symbol.prototype.description
+    defineBuiltInAccessor(SymbolPrototype, 'description', {
+      configurable: true,
+      get: function description() {
+        return getInternalState(this).description;
+      }
+    });
+    {
+      defineBuiltIn(ObjectPrototype, 'propertyIsEnumerable', $propertyIsEnumerable$1, { unsafe: true });
+    }
+  }
+}
+
+_export({ global: true, constructor: true, wrap: true, forced: !symbolConstructorDetection, sham: !symbolConstructorDetection }, {
+  Symbol: $Symbol
+});
+
+$forEach(objectKeys(WellKnownSymbolsStore$1), function (name) {
+  wellKnownSymbolDefine(name);
+});
+
+_export({ target: SYMBOL, stat: true, forced: !symbolConstructorDetection }, {
+  useSetter: function () { USE_SETTER = true; },
+  useSimple: function () { USE_SETTER = false; }
+});
+
+_export({ target: 'Object', stat: true, forced: !symbolConstructorDetection, sham: !descriptors }, {
+  // `Object.create` method
+  // https://tc39.es/ecma262/#sec-object.create
+  create: $create,
+  // `Object.defineProperty` method
+  // https://tc39.es/ecma262/#sec-object.defineproperty
+  defineProperty: $defineProperty$1,
+  // `Object.defineProperties` method
+  // https://tc39.es/ecma262/#sec-object.defineproperties
+  defineProperties: $defineProperties,
+  // `Object.getOwnPropertyDescriptor` method
+  // https://tc39.es/ecma262/#sec-object.getownpropertydescriptors
+  getOwnPropertyDescriptor: $getOwnPropertyDescriptor$2
+});
+
+_export({ target: 'Object', stat: true, forced: !symbolConstructorDetection }, {
+  // `Object.getOwnPropertyNames` method
+  // https://tc39.es/ecma262/#sec-object.getownpropertynames
+  getOwnPropertyNames: $getOwnPropertyNames$1
+});
+
+// `Symbol.prototype[@@toPrimitive]` method
+// https://tc39.es/ecma262/#sec-symbol.prototype-@@toprimitive
+symbolDefineToPrimitive();
+
+// `Symbol.prototype[@@toStringTag]` property
+// https://tc39.es/ecma262/#sec-symbol.prototype-@@tostringtag
+setToStringTag($Symbol, SYMBOL);
+
+hiddenKeys[HIDDEN] = true;
+
+/* eslint-disable es/no-symbol -- safe */
+var symbolRegistryDetection = symbolConstructorDetection && !!Symbol['for'] && !!Symbol.keyFor;
+
+var StringToSymbolRegistry = shared('string-to-symbol-registry');
+var SymbolToStringRegistry = shared('symbol-to-string-registry');
+
+// `Symbol.for` method
+// https://tc39.es/ecma262/#sec-symbol.for
+_export({ target: 'Symbol', stat: true, forced: !symbolRegistryDetection }, {
+  'for': function (key) {
+    var string = toString_1(key);
+    if (hasOwnProperty_1(StringToSymbolRegistry, string)) return StringToSymbolRegistry[string];
+    var symbol = getBuiltIn('Symbol')(string);
+    StringToSymbolRegistry[string] = symbol;
+    SymbolToStringRegistry[symbol] = string;
+    return symbol;
+  }
+});
+
+var SymbolToStringRegistry$1 = shared('symbol-to-string-registry');
+
+// `Symbol.keyFor` method
+// https://tc39.es/ecma262/#sec-symbol.keyfor
+_export({ target: 'Symbol', stat: true, forced: !symbolRegistryDetection }, {
+  keyFor: function keyFor(sym) {
+    if (!isSymbol(sym)) throw new TypeError(tryToString(sym) + ' is not a symbol');
+    if (hasOwnProperty_1(SymbolToStringRegistry$1, sym)) return SymbolToStringRegistry$1[sym];
+  }
+});
+
+var getInternalState$1 = internalState.get;
+
+var isRawJson = function isRawJSON(O) {
+  if (!isObject(O)) return false;
+  var state = getInternalState$1(O);
+  return !!state && state.type === 'RawJSON';
+};
+
+// `thisNumberValue` abstract operation
+// https://tc39.es/ecma262/#sec-thisnumbervalue
+var thisNumberValue = functionUncurryThis(1.1.valueOf);
+
+var $SyntaxError = SyntaxError;
+var $parseInt = parseInt;
+var fromCharCode = String.fromCharCode;
+var at = functionUncurryThis(''.charAt);
+var slice = functionUncurryThis(''.slice);
+var exec$1 = functionUncurryThis(/./.exec);
+
+var codePoints = {
+  '\\"': '"',
+  '\\\\': '\\',
+  '\\/': '/',
+  '\\b': '\b',
+  '\\f': '\f',
+  '\\n': '\n',
+  '\\r': '\r',
+  '\\t': '\t'
+};
+
+var IS_4_HEX_DIGITS = /^[\da-f]{4}$/i;
+// eslint-disable-next-line regexp/no-control-character -- safe
+var IS_C0_CONTROL_CODE = /^[\u0000-\u001F]$/;
+
+var parseJsonString = function (source, i) {
+  var unterminated = true;
+  var value = '';
+  while (i < source.length) {
+    var chr = at(source, i);
+    if (chr === '\\') {
+      var twoChars = slice(source, i, i + 2);
+      if (hasOwnProperty_1(codePoints, twoChars)) {
+        value += codePoints[twoChars];
+        i += 2;
+      } else if (twoChars === '\\u') {
+        i += 2;
+        var fourHexDigits = slice(source, i, i + 4);
+        if (!exec$1(IS_4_HEX_DIGITS, fourHexDigits)) throw new $SyntaxError('Bad Unicode escape at: ' + i);
+        value += fromCharCode($parseInt(fourHexDigits, 16));
+        i += 4;
+      } else throw new $SyntaxError('Unknown escape sequence: "' + twoChars + '"');
+    } else if (chr === '"') {
+      unterminated = false;
+      i++;
+      break;
+    } else {
+      if (exec$1(IS_C0_CONTROL_CODE, chr)) throw new $SyntaxError('Bad control character in string literal at: ' + i);
+      value += chr;
+      i++;
+    }
+  }
+  if (unterminated) throw new $SyntaxError('Unterminated string at: ' + i);
+  return { value: value, end: i };
+};
+
+/* eslint-disable es/no-json -- safe */
+
+
+var nativeRawJson = !fails(function () {
+  var unsafeInt = '9007199254740993';
+  // eslint-disable-next-line es/no-json-rawjson -- feature detection
+  var raw = JSON.rawJSON(unsafeInt);
+  // eslint-disable-next-line es/no-json-israwjson -- feature detection
+  return !JSON.isRawJSON(raw) || JSON.stringify(raw) !== unsafeInt;
+});
+
+var includes = arrayIncludes.includes;
+
+
+
+
+
+
+
+var $String$4 = String;
+var $TypeError$6 = TypeError;
+var $stringify = getBuiltIn('JSON', 'stringify');
+var $BigInt = getBuiltIn('BigInt');
+var stringValueOf = functionUncurryThis(''.valueOf);
+var booleanValueOf = functionUncurryThis(true.valueOf);
+var bigIntValueOf = $BigInt && functionUncurryThis($BigInt.prototype.valueOf);
+var exec$2 = functionUncurryThis(/./.exec);
+var charAt = functionUncurryThis(''.charAt);
+var charCodeAt = functionUncurryThis(''.charCodeAt);
+var replace = functionUncurryThis(''.replace);
+var slice$1 = functionUncurryThis(''.slice);
+var push$2 = functionUncurryThis([].push);
+var pop = functionUncurryThis([].pop);
+var numberToString = functionUncurryThis(1.1.toString);
+
+var surrogates = /[\uD800-\uDFFF]/g;
+var leadingSurrogates = /^[\uD800-\uDBFF]$/;
+var trailingSurrogates = /^[\uDC00-\uDFFF]$/;
+var digits = /^\d+$/;
+
+// a placeholder of a raw JSON value
+var RAW_MARK = uid();
+// a prefix of keys of a reordered object, see `createOrderedObject`
+var KEY_MARK = uid();
+// the last key of a reordered object, marks the end of its serialization
+var END_MARK = uid();
+var RAW_MARK_LENGTH = RAW_MARK.length;
+var KEY_MARK_LENGTH = KEY_MARK.length;
+
+var WRONG_SYMBOLS_CONVERSION = !symbolConstructorDetection || fails(function () {
+  var symbol = getBuiltIn('Symbol')('stringify detection');
+  // MS Edge converts symbol values to JSON as {}
+  return $stringify([symbol]) !== '[null]'
+    // WebKit converts symbol values to JSON as null
+    || $stringify({ a: symbol }) !== '{}'
+    // V8 throws on boxed symbols
+    || $stringify(Object(symbol)) !== '{}';
+});
+
+// https://github.com/tc39/proposal-well-formed-stringify
+var ILL_FORMED_UNICODE = fails(function () {
+  return $stringify('\uDF06\uD834') !== '"\\udf06\\ud834"'
+    || $stringify('\uDEAD') !== '"\\udead"';
+});
+
+var isRawJSONValue = nativeRawJson ? getBuiltIn('JSON', 'isRawJSON') : isRawJson;
+
+var stringifyWithProperSymbolsConversion = WRONG_SYMBOLS_CONVERSION ? function (it, replacer, space) {
+  return $stringify(it, function (key, value) {
+    var replaced = functionCall(replacer, this, key, value);
+    if (!isSymbol(replaced)) return replaced;
+  }, space);
+} : $stringify;
+
+var fixIllFormedJSON = function (match, offset, string) {
+  var prev = charAt(string, offset - 1);
+  var next = charAt(string, offset + 1);
+  if (
+    (exec$2(leadingSurrogates, match) && !exec$2(trailingSurrogates, next)) ||
+    (exec$2(trailingSurrogates, match) && !exec$2(leadingSurrogates, prev))
+  ) {
+    return '\\u' + numberToString(charCodeAt(match, 0), 16);
+  } return match;
+};
+
+// `PropertyList` of `JSON.stringify`
+// https://tc39.es/ecma262/#sec-json.stringify
+var getPropertyList = function (replacer) {
+  if (!isArray(replacer)) return;
+  var rawLength = replacer.length;
+  var propertyList = [];
+  // a null prototype object is used as a set of already added keys to keep the deduplication linear
+  var addedKeys = objectCreate(null);
+  for (var i = 0; i < rawLength; i++) {
+    var element = replacer[i];
+    var key;
+    if (typeof element == 'string') key = element;
+    else if (typeof element == 'number' || classofRaw(element) === 'Number' || classofRaw(element) === 'String') key = toString_1(element);
+    else continue;
+    if (!hasOwnProperty_1(addedKeys, key)) {
+      addedKeys[key] = true;
+      push$2(propertyList, key);
+    }
+  }
+  return propertyList;
+};
+
+// values with such an internal slot are unwrapped by `SerializeJSONProperty` instead of being serialized as objects
+var hasInternalSlot = function (valueOf, it) {
+  try {
+    valueOf(it);
+    return true;
+  } catch (error) {
+    return false;
+  }
+};
+
+// the slot check is expensive, so it's performed only for the kind reported by the value itself -
+// a value lying about its kind via `Symbol.toStringTag` is serialized as an ordinary object
+var isBoxedPrimitive = function (it) {
+  var kind = classofRaw(it);
+  return (kind === 'Number' && hasInternalSlot(thisNumberValue, it))
+    || (kind === 'String' && hasInternalSlot(stringValueOf, it))
+    || (kind === 'Boolean' && hasInternalSlot(booleanValueOf, it))
+    || (!!bigIntValueOf && kind === 'BigInt' && hasInternalSlot(bigIntValueOf, it));
+};
+
+// only objects serialized by `SerializeJSONObject` are affected by the property list
+var isSerializedAsObject = function (it) {
+  if (!isObject(it) || isCallable(it) || isArray(it)) return false;
+  try {
+    return !isBoxedPrimitive(it);
+  // `classof` reads `Symbol.toStringTag`, so a proxy could throw - it has no internal slots anyway
+  } catch (error) {
+    return true;
+  }
+};
+
+// the engine unwraps it in the same order as it would read the original property,
+// so the property is read lazily and `toJSON` is called once and with the original key
+var createElementHolder = function (holder, key) {
+  return {
+    toJSON: function () {
+      var element = holder[key];
+      if (isObject(element) || typeof element == 'bigint') {
+        var elementToJSON = element.toJSON;
+        if (isCallable(elementToJSON)) element = functionCall(elementToJSON, element, key);
+      } return element;
+    }
+  };
+};
+
+// own keys of objects are sorted - integer-like keys are moved to the beginning,
+// so such keys should be marked and restored in the serialized string
+var getKeyPrefix = function (propertyList) {
+  for (var i = 0, length = propertyList.length; i < length; i++) {
+    if (exec$2(digits, propertyList[i])) return KEY_MARK;
+  } return '';
+};
+
+// `SerializeJSONObject` iterates the property list, so the value is replaced with an object with keys in this order
+var createOrderedObject = function (value, propertyList, keyPrefix) {
+  // keys are not marked if the property list has no integer-like keys, so `Object.prototype`
+  // with a setter, a non-writable property or `__proto__` should not intercept the assignment
+  var ordered = objectCreate(null);
+  for (var i = 0, length = propertyList.length; i < length; i++) {
+    var key = propertyList[i];
+    ordered[keyPrefix + key] = createElementHolder(value, key);
+  }
+  ordered[END_MARK] = null;
+  return ordered;
+};
+
+// `JSON.stringify` method
+// https://tc39.es/ecma262/#sec-json.stringify
+// https://github.com/tc39/proposal-json-parse-with-source
+if ($stringify) _export({ target: 'JSON', stat: true, arity: 3, forced: WRONG_SYMBOLS_CONVERSION || ILL_FORMED_UNICODE || !nativeRawJson }, {
+  stringify: function stringify(text, replacer, space) {
+    var replacerFunction = isCallable(replacer) ? replacer : undefined;
+    var propertyList = replacerFunction ? undefined : getPropertyList(replacer);
+    var keyPrefix = propertyList && getKeyPrefix(propertyList);
+    var rawStrings = [];
+    var openObjects = [];
+    var parentOrdered = [];
+    var currentOrdered;
+    var marked = false;
+    var root = true;
+
+    var json = stringifyWithProperSymbolsConversion(text, function (key, value) {
+      // some old implementations (like WebKit) could pass numbers as keys
+      key = $String$4(key);
+
+      if (propertyList) {
+        if (key === END_MARK) {
+          pop(openObjects);
+          currentOrdered = pop(parentOrdered);
+          return;
+        }
+        if (root) root = false;
+        // the innermost reordered object already contains only keys of the property list and arrays are not
+        // affected by it, the rest of objects (like objects with a fake `Symbol.toStringTag`) are filtered here
+        else if (this !== currentOrdered && !isArray(this) && !includes(propertyList, key)) return;
+      } else if (replacerFunction) value = functionCall(replacerFunction, this, key, value);
+
+      if (isRawJSONValue(value)) {
+        if (nativeRawJson) return value;
+        marked = true;
+        return RAW_MARK + (push$2(rawStrings, value.rawJSON) - 1);
+      }
+
+      if (propertyList && isSerializedAsObject(value)) {
+        // reordered objects are new each time, so cycles should be detected before the engine does it
+        if (includes(openObjects, value)) throw new $TypeError$6('Converting circular structure to JSON');
+        var ordered = createOrderedObject(value, propertyList, keyPrefix);
+        push$2(openObjects, value);
+        push$2(parentOrdered, currentOrdered);
+        currentOrdered = ordered;
+        if (keyPrefix) marked = true;
+        return ordered;
+      }
+
+      return value;
+    }, space);
+
+    if (typeof json != 'string') return json;
+
+    if (ILL_FORMED_UNICODE) json = replace(json, surrogates, fixIllFormedJSON);
+
+    if (!marked) return json;
+
+    var result = '';
+    var length = json.length;
+
+    for (var i = 0; i < length; i++) {
+      var chr = charAt(json, i);
+      if (chr === '"') {
+        var end = parseJsonString(json, ++i).end - 1;
+        var string = slice$1(json, i, end);
+        if (slice$1(string, 0, RAW_MARK_LENGTH) === RAW_MARK) result += rawStrings[slice$1(string, RAW_MARK_LENGTH)];
+        else if (slice$1(string, 0, KEY_MARK_LENGTH) === KEY_MARK) result += '"' + slice$1(string, KEY_MARK_LENGTH) + '"';
+        else result += '"' + string + '"';
+        i = end;
+      } else result += chr;
+    }
+
+    return result;
+  }
+});
+
+// V8 ~ Chrome 38 and 39 `Object.getOwnPropertySymbols` fails on primitives
+// https://bugs.chromium.org/p/v8/issues/detail?id=3443
+var FORCED = !symbolConstructorDetection || fails(function () { objectGetOwnPropertySymbols.f(1); });
+
+// `Object.getOwnPropertySymbols` method
+// https://tc39.es/ecma262/#sec-object.getownpropertysymbols
+_export({ target: 'Object', stat: true, forced: FORCED }, {
+  getOwnPropertySymbols: function getOwnPropertySymbols(it) {
+    var $getOwnPropertySymbols = objectGetOwnPropertySymbols.f;
+    return $getOwnPropertySymbols ? $getOwnPropertySymbols(toObject(it)) : [];
+  }
+});
+
+var NativeSymbol = globalThis_1.Symbol;
+var SymbolPrototype$1 = NativeSymbol && NativeSymbol.prototype;
+
+if (descriptors && isCallable(NativeSymbol) && (!('description' in SymbolPrototype$1) ||
+  // Safari 12 bug
+  NativeSymbol().description !== undefined
+)) {
+  var EmptyStringDescriptionStore = {};
+  // wrap Symbol constructor for correct work with undefined description
+  var SymbolWrapper = function Symbol() {
+    var description = arguments.length < 1 || arguments[0] === undefined ? undefined : toString_1(arguments[0]);
+    var result = objectIsPrototypeOf(SymbolPrototype$1, this)
+      // eslint-disable-next-line sonarjs/inconsistent-function-call -- ok
+      ? new NativeSymbol(description)
+      // in Edge 13, String(Symbol(undefined)) === 'Symbol(undefined)'
+      : description === undefined ? NativeSymbol() : NativeSymbol(description);
+    if (description === '') EmptyStringDescriptionStore[result] = true;
+    return result;
+  };
+
+  copyConstructorProperties(SymbolWrapper, NativeSymbol);
+  // wrap Symbol.for for correct handling of empty string descriptions
+  var nativeFor = SymbolWrapper['for'];
+  SymbolWrapper['for'] = { 'for': function (key) {
+    var stringKey = toString_1(key);
+    var symbol = functionCall(nativeFor, this, stringKey);
+    if (stringKey === '') EmptyStringDescriptionStore[symbol] = true;
+    return symbol;
+  } }['for'];
+  SymbolWrapper.prototype = SymbolPrototype$1;
+  SymbolPrototype$1.constructor = SymbolWrapper;
+
+  var NATIVE_SYMBOL = String(NativeSymbol('description detection')) === 'Symbol(description detection)';
+  var thisSymbolValue = functionUncurryThis(SymbolPrototype$1.valueOf);
+  var symbolDescriptiveString = functionUncurryThis(SymbolPrototype$1.toString);
+  var regexp = /^Symbol\((.*)\)[^)]+$/;
+  var replace$1 = functionUncurryThis(''.replace);
+  var stringSlice$1 = functionUncurryThis(''.slice);
+
+  defineBuiltInAccessor(SymbolPrototype$1, 'description', {
+    configurable: true,
+    get: function description() {
+      var symbol = thisSymbolValue(this);
+      if (hasOwnProperty_1(EmptyStringDescriptionStore, symbol)) return '';
+      var string = symbolDescriptiveString(symbol);
+      var desc = NATIVE_SYMBOL ? stringSlice$1(string, 7, -1) : replace$1(string, regexp, '$1');
+      return desc === '' ? undefined : desc;
+    }
+  });
+
+  _export({ global: true, constructor: true, forced: true }, {
+    Symbol: SymbolWrapper
+  });
+}
+
+// `Symbol.iterator` well-known symbol
+// https://tc39.es/ecma262/#sec-symbol.iterator
+wellKnownSymbolDefine('iterator');
+
+var $TypeError$7 = TypeError;
+var MAX_SAFE_INTEGER = 0x1FFFFFFFFFFFFF; // 2 ** 53 - 1 == 9007199254740991
+
+var doesNotExceedSafeInteger = function (it) {
+  if (it > MAX_SAFE_INTEGER) throw new $TypeError$7('Maximum allowed index exceeded');
+  return it;
+};
+
+var $TypeError$8 = TypeError;
+// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+var getOwnPropertyDescriptor$2 = Object.getOwnPropertyDescriptor;
+
+// Safari < 13 does not throw an error in this case
+var SILENT_ON_NON_WRITABLE_LENGTH_SET = descriptors && !function () {
+  // makes no sense without proper strict mode support
+  if (this !== undefined) return true;
+  try {
+    // eslint-disable-next-line es/no-object-defineproperty -- safe
+    Object.defineProperty([], 'length', { writable: false }).length = 1;
+  } catch (error) {
+    return error instanceof TypeError;
+  }
+}();
+
+var arraySetLength = SILENT_ON_NON_WRITABLE_LENGTH_SET ? function (O, length) {
+  if (isArray(O) && !getOwnPropertyDescriptor$2(O, 'length').writable) {
+    throw new $TypeError$8('Cannot set read only .length');
+  } return O.length = length;
+} : function (O, length) {
+  return O.length = length;
+};
+
+var SPECIES$1 = wellKnownSymbol('species');
+
+var arrayMethodHasSpeciesSupport = function (METHOD_NAME) {
+  // We can't use this feature detection in V8 since it causes
+  // deoptimization and serious performance degradation
+  // https://github.com/zloirock/core-js/issues/677
+  return environmentV8Version >= 51 || !fails(function () {
+    var array = [];
+    var constructor = array.constructor = {};
+    constructor[SPECIES$1] = function () {
+      return { foo: 1 };
+    };
+    return array[METHOD_NAME](Boolean).foo !== 1;
+  });
+};
+
+var IS_CONCAT_SPREADABLE = wellKnownSymbol('isConcatSpreadable');
+
+// We can't use this feature detection in V8 since it causes
+// deoptimization and serious performance degradation
+// https://github.com/zloirock/core-js/issues/679
+var IS_CONCAT_SPREADABLE_SUPPORT = environmentV8Version >= 51 || !fails(function () {
+  var array = [];
+  array[IS_CONCAT_SPREADABLE] = false;
+  return array.concat()[0] !== array;
+});
+
+var isConcatSpreadable = function (O) {
+  if (!isObject(O)) return false;
+  var spreadable = O[IS_CONCAT_SPREADABLE];
+  return spreadable !== undefined ? !!spreadable : isArray(O);
+};
+
+var FORCED$1 = !IS_CONCAT_SPREADABLE_SUPPORT || !arrayMethodHasSpeciesSupport('concat');
+
+// `Array.prototype.concat` method
+// https://tc39.es/ecma262/#sec-array.prototype.concat
+// with adding support of @@isConcatSpreadable and @@species
+_export({ target: 'Array', proto: true, arity: 1, forced: FORCED$1 }, {
+  // eslint-disable-next-line no-unused-vars -- required for `.length`
+  concat: function concat(arg) {
+    var O = toObject(this);
+    var A = arraySpeciesCreate(O, 0);
+    var n = 0;
+    var i, k, length, len, E;
+    for (i = -1, length = arguments.length; i < length; i++) {
+      E = i === -1 ? O : arguments[i];
+      if (isConcatSpreadable(E)) {
+        len = lengthOfArrayLike(E);
+        doesNotExceedSafeInteger(n + len);
+        for (k = 0; k < len; k++, n++) if (k in E) createProperty(A, n, E[k]);
+      } else {
+        doesNotExceedSafeInteger(n + 1);
+        createProperty(A, n++, E);
+      }
+    }
+    arraySetLength(A, n);
+    return A;
+  }
+});
+
+var $filter = arrayIteration.filter;
+
+
+var HAS_SPECIES_SUPPORT = arrayMethodHasSpeciesSupport('filter');
+
+// `Array.prototype.filter` method
+// https://tc39.es/ecma262/#sec-array.prototype.filter
+// with adding support of @@species
+_export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT }, {
+  filter: function filter(callbackfn /* , thisArg */) {
+    return $filter(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
+  }
+});
+
+var defineProperty$3 = objectDefineProperty.f;
 
 var UNSCOPABLES = wellKnownSymbol('unscopables');
 var ArrayPrototype = Array.prototype;
@@ -1281,7 +2014,7 @@ var ArrayPrototype = Array.prototype;
 // Array.prototype[@@unscopables]
 // https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
 if (ArrayPrototype[UNSCOPABLES] === undefined) {
-  defineProperty$1(ArrayPrototype, UNSCOPABLES, {
+  defineProperty$3(ArrayPrototype, UNSCOPABLES, {
     configurable: true,
     value: objectCreate(null)
   });
@@ -1357,11 +2090,11 @@ var $indexOf = arrayIncludes.indexOf;
 var nativeIndexOf = functionUncurryThisClause([].indexOf);
 
 var NEGATIVE_ZERO = !!nativeIndexOf && 1 / nativeIndexOf([1], 1, -0) < 0;
-var FORCED$1 = NEGATIVE_ZERO || !arrayMethodIsStrict('indexOf');
+var FORCED$2 = NEGATIVE_ZERO || !arrayMethodIsStrict('indexOf');
 
 // `Array.prototype.indexOf` method
 // https://tc39.es/ecma262/#sec-array.prototype.indexof
-_export({ target: 'Array', proto: true, forced: FORCED$1 }, {
+_export({ target: 'Array', proto: true, forced: FORCED$2 }, {
   indexOf: function indexOf(searchElement /* , fromIndex = 0 */) {
     var fromIndex = arguments.length > 1 ? arguments[1] : undefined;
     return NEGATIVE_ZERO
@@ -1382,7 +2115,7 @@ var correctPrototypeGetter = !fails(function () {
 
 var IE_PROTO$1 = sharedKey('IE_PROTO');
 var $Object$4 = Object;
-var ObjectPrototype = $Object$4.prototype;
+var ObjectPrototype$1 = $Object$4.prototype;
 
 // `Object.getPrototypeOf` method
 // https://tc39.es/ecma262/#sec-object.getprototypeof
@@ -1393,7 +2126,7 @@ var objectGetPrototypeOf = correctPrototypeGetter ? $Object$4.getPrototypeOf : f
   var constructor = object.constructor;
   if (isCallable(constructor) && object instanceof constructor) {
     return constructor.prototype;
-  } return object instanceof $Object$4 ? ObjectPrototype : null;
+  } return object instanceof $Object$4 ? ObjectPrototype$1 : null;
 };
 
 var ITERATOR = wellKnownSymbol('iterator');
@@ -1435,19 +2168,6 @@ var iteratorsCore = {
   BUGGY_SAFARI_ITERATORS: BUGGY_SAFARI_ITERATORS
 };
 
-var defineProperty$2 = objectDefineProperty.f;
-
-
-
-var TO_STRING_TAG$2 = wellKnownSymbol('toStringTag');
-
-var setToStringTag = function (target, TAG, STATIC) {
-  if (target && !STATIC) target = target.prototype;
-  if (target && !hasOwnProperty_1(target, TO_STRING_TAG$2)) {
-    defineProperty$2(target, TO_STRING_TAG$2, { configurable: true, value: TAG });
-  }
-};
-
 var IteratorPrototype$1 = iteratorsCore.IteratorPrototype;
 
 
@@ -1475,12 +2195,12 @@ var isPossiblePrototype = function (argument) {
   return isObject(argument) || argument === null;
 };
 
-var $String$3 = String;
-var $TypeError$8 = TypeError;
+var $String$5 = String;
+var $TypeError$9 = TypeError;
 
 var aPossiblePrototype = function (argument) {
   if (isPossiblePrototype(argument)) return argument;
-  throw new $TypeError$8("Can't set " + $String$3(argument) + ' as a prototype');
+  throw new $TypeError$9("Can't set " + $String$5(argument) + ' as a prototype');
 };
 
 /* eslint-disable no-proto -- safe */
@@ -1604,15 +2324,15 @@ var createIterResultObject = function (value, done) {
   return { value: value, done: done };
 };
 
-var defineProperty$3 = objectDefineProperty.f;
+var defineProperty$4 = objectDefineProperty.f;
 
 
 
 
 
 var ARRAY_ITERATOR = 'Array Iterator';
-var setInternalState = internalState.set;
-var getInternalState = internalState.getterFor(ARRAY_ITERATOR);
+var setInternalState$1 = internalState.set;
+var getInternalState$2 = internalState.getterFor(ARRAY_ITERATOR);
 
 // `Array.prototype.entries` method
 // https://tc39.es/ecma262/#sec-array.prototype.entries
@@ -1625,7 +2345,7 @@ var getInternalState = internalState.getterFor(ARRAY_ITERATOR);
 // `CreateArrayIterator` internal method
 // https://tc39.es/ecma262/#sec-createarrayiterator
 var es_array_iterator = iteratorDefine(Array, 'Array', function (iterated, kind) {
-  setInternalState(this, {
+  setInternalState$1(this, {
     type: ARRAY_ITERATOR,
     target: toIndexedObject(iterated), // target
     index: 0,                          // next index
@@ -1634,7 +2354,7 @@ var es_array_iterator = iteratorDefine(Array, 'Array', function (iterated, kind)
 // `%ArrayIteratorPrototype%.next` method
 // https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
 }, function () {
-  var state = getInternalState(this);
+  var state = getInternalState$2(this);
   var target = state.target;
   var index = state.index++;
   if (!target || index >= target.length) {
@@ -1659,17 +2379,17 @@ addToUnscopables('entries');
 
 // V8 ~ Chrome 45- bug
 if ( descriptors && values.name !== 'values') try {
-  defineProperty$3(values, 'name', { value: 'values' });
+  defineProperty$4(values, 'name', { value: 'values' });
 } catch (error) { /* empty */ }
 
 var nativeJoin = functionUncurryThis([].join);
 
 var ES3_STRINGS = indexedObject !== Object;
-var FORCED$2 = ES3_STRINGS || !arrayMethodIsStrict('join', ',');
+var FORCED$3 = ES3_STRINGS || !arrayMethodIsStrict('join', ',');
 
 // `Array.prototype.join` method
 // https://tc39.es/ecma262/#sec-array.prototype.join
-_export({ target: 'Array', proto: true, forced: FORCED$2 }, {
+_export({ target: 'Array', proto: true, forced: FORCED$3 }, {
   join: function join(separator) {
     return nativeJoin(toIndexedObject(this), separator === undefined ? ',' : separator);
   }
@@ -1689,7 +2409,7 @@ _export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT$1 }, {
   }
 });
 
-var $TypeError$9 = TypeError;
+var $TypeError$a = TypeError;
 
 var REDUCE_EMPTY = 'Reduce of empty array with no initial value';
 
@@ -1700,7 +2420,7 @@ var createMethod$2 = function (IS_RIGHT) {
     var self = indexedObject(O);
     var length = lengthOfArrayLike(O);
     aCallable(callbackfn);
-    if (length === 0 && argumentsLength < 2) throw new $TypeError$9(REDUCE_EMPTY);
+    if (length === 0 && argumentsLength < 2) throw new $TypeError$a(REDUCE_EMPTY);
     var index = IS_RIGHT ? length - 1 : 0;
     var i = IS_RIGHT ? -1 : 1;
     if (argumentsLength < 2) while (true) {
@@ -1711,7 +2431,7 @@ var createMethod$2 = function (IS_RIGHT) {
       }
       index += i;
       if (IS_RIGHT ? index < 0 : length <= index) {
-        throw new $TypeError$9(REDUCE_EMPTY);
+        throw new $TypeError$a(REDUCE_EMPTY);
       }
     }
     for (;IS_RIGHT ? index >= 0 : length > index; index += i) if (index in self) {
@@ -1761,18 +2481,16 @@ var $reduce = arrayReduce.left;
 // Chrome 80-82 has a critical bug
 // https://bugs.chromium.org/p/chromium/issues/detail?id=1049982
 var CHROME_BUG = !environmentIsNode && environmentV8Version > 79 && environmentV8Version < 83;
-var FORCED$3 = CHROME_BUG || !arrayMethodIsStrict('reduce');
+var FORCED$4 = CHROME_BUG || !arrayMethodIsStrict('reduce');
 
 // `Array.prototype.reduce` method
 // https://tc39.es/ecma262/#sec-array.prototype.reduce
-_export({ target: 'Array', proto: true, forced: FORCED$3 }, {
+_export({ target: 'Array', proto: true, forced: FORCED$4 }, {
   reduce: function reduce(callbackfn /* , initialValue */) {
     var length = arguments.length;
     return $reduce(this, callbackfn, length, length > 1 ? arguments[1] : undefined);
   }
 });
-
-var arraySlice = functionUncurryThis([].slice);
 
 var HAS_SPECIES_SUPPORT$2 = arrayMethodHasSpeciesSupport('slice');
 
@@ -1811,17 +2529,10 @@ _export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT$2 }, {
   }
 });
 
-var $TypeError$a = TypeError;
+var $TypeError$b = TypeError;
 
 var deletePropertyOrThrow = function (O, P) {
-  if (!delete O[P]) throw new $TypeError$a('Cannot delete property ' + tryToString(P) + ' of ' + tryToString(O));
-};
-
-var $String$4 = String;
-
-var toString_1 = function (argument) {
-  if (classof(argument) === 'Symbol') throw new TypeError('Cannot convert a Symbol value to a string');
-  return $String$4(argument);
+  if (!delete O[P]) throw new $TypeError$b('Cannot delete property ' + tryToString(P) + ' of ' + tryToString(O));
 };
 
 var floor$1 = Math.floor;
@@ -1876,7 +2587,7 @@ var environmentWebkitVersion = !!webkit && +webkit[1];
 
 var test$1 = [];
 var nativeSort = functionUncurryThis(test$1.sort);
-var push$1 = functionUncurryThis(test$1.push);
+var push$3 = functionUncurryThis(test$1.push);
 
 // IE8-
 var FAILS_ON_UNDEFINED = fails(function () {
@@ -1924,7 +2635,7 @@ var STABLE_SORT = !fails(function () {
   return result !== 'DGBEFHACIJK';
 });
 
-var FORCED$4 = FAILS_ON_UNDEFINED || !FAILS_ON_NULL || !STRICT_METHOD || !STABLE_SORT;
+var FORCED$5 = FAILS_ON_UNDEFINED || !FAILS_ON_NULL || !STRICT_METHOD || !STABLE_SORT;
 
 var getSortCompare = function (comparefn) {
   return function (x, y) {
@@ -1939,7 +2650,7 @@ var getSortCompare = function (comparefn) {
 
 // `Array.prototype.sort` method
 // https://tc39.es/ecma262/#sec-array.prototype.sort
-_export({ target: 'Array', proto: true, forced: FORCED$4 }, {
+_export({ target: 'Array', proto: true, forced: FORCED$5 }, {
   sort: function sort(comparefn) {
     if (comparefn !== undefined) aCallable(comparefn);
 
@@ -1952,7 +2663,7 @@ _export({ target: 'Array', proto: true, forced: FORCED$4 }, {
     var itemsLength, index;
 
     for (index = 0; index < arrayLength; index++) {
-      if (index in array) push$1(items, array[index]);
+      if (index in array) push$3(items, array[index]);
     }
 
     arraySort(items, getSortCompare(comparefn));
@@ -1966,12 +2677,6 @@ _export({ target: 'Array', proto: true, forced: FORCED$4 }, {
     return array;
   }
 });
-
-var defineBuiltInAccessor = function (target, name, descriptor) {
-  if (descriptor.get) makeBuiltIn_1(descriptor.get, name, { getter: true });
-  if (descriptor.set) makeBuiltIn_1(descriptor.set, name, { setter: true });
-  return objectDefineProperty.f(target, name, descriptor);
-};
 
 var FUNCTION_NAME_EXISTS = functionName.EXISTS;
 
@@ -1998,8 +2703,6 @@ if (descriptors && !FUNCTION_NAME_EXISTS) {
   });
 }
 
-var path = globalThis_1;
-
 // makes subclassing work correct for wrapped built-ins
 var inheritIfRequired = function ($this, dummy, Wrapper) {
   var NewTarget, NewTargetPrototype;
@@ -2015,15 +2718,11 @@ var inheritIfRequired = function ($this, dummy, Wrapper) {
   return $this;
 };
 
-// `thisNumberValue` abstract operation
-// https://tc39.es/ecma262/#sec-thisnumbervalue
-var thisNumberValue = functionUncurryThis(1.1.valueOf);
-
 // a string of all valid unicode whitespaces
 var whitespaces = '\u0009\u000A\u000B\u000C\u000D\u0020\u00A0\u1680\u2000\u2001\u2002' +
   '\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000\u2028\u2029\uFEFF';
 
-var replace = functionUncurryThis(''.replace);
+var replace$2 = functionUncurryThis(''.replace);
 var ltrim = RegExp('^[' + whitespaces + ']+');
 var rtrim = RegExp('(^|[^' + whitespaces + '])[' + whitespaces + ']+$');
 
@@ -2031,8 +2730,8 @@ var rtrim = RegExp('(^|[^' + whitespaces + '])[' + whitespaces + ']+$');
 var createMethod$3 = function (TYPE) {
   return function ($this) {
     var string = toString_1(requireObjectCoercible($this));
-    if (TYPE & 1) string = replace(string, ltrim, '');
-    if (TYPE & 2) string = replace(string, rtrim, '$1');
+    if (TYPE & 1) string = replace$2(string, ltrim, '');
+    if (TYPE & 2) string = replace$2(string, rtrim, '$1');
     return string;
   };
 };
@@ -2051,7 +2750,7 @@ var stringTrim = {
 
 var getOwnPropertyNames = objectGetOwnPropertyNames.f;
 var getOwnPropertyDescriptor$3 = objectGetOwnPropertyDescriptor.f;
-var defineProperty$4 = objectDefineProperty.f;
+var defineProperty$5 = objectDefineProperty.f;
 
 var trim = stringTrim.trim;
 
@@ -2059,9 +2758,9 @@ var NUMBER = 'Number';
 var NativeNumber = globalThis_1[NUMBER];
 var PureNumberNamespace = path[NUMBER];
 var NumberPrototype = NativeNumber.prototype;
-var TypeError$2 = globalThis_1.TypeError;
-var stringSlice$1 = functionUncurryThis(''.slice);
-var charCodeAt = functionUncurryThis(''.charCodeAt);
+var TypeError$3 = globalThis_1.TypeError;
+var stringSlice$2 = functionUncurryThis(''.slice);
+var charCodeAt$1 = functionUncurryThis(''.charCodeAt);
 
 // `ToNumeric` abstract operation
 // https://tc39.es/ecma262/#sec-tonumeric
@@ -2075,15 +2774,15 @@ var toNumeric = function (value) {
 var toNumber = function (argument) {
   var it = toPrimitive(argument, 'number');
   var first, third, radix, maxCode, digits, length, index, code;
-  if (isSymbol(it)) throw new TypeError$2('Cannot convert a Symbol value to a number');
+  if (isSymbol(it)) throw new TypeError$3('Cannot convert a Symbol value to a number');
   if (typeof it == 'string' && it.length > 2) {
     it = trim(it);
-    first = charCodeAt(it, 0);
+    first = charCodeAt$1(it, 0);
     if (first === 43 || first === 45) {
-      third = charCodeAt(it, 2);
+      third = charCodeAt$1(it, 2);
       if (third === 88 || third === 120) return NaN; // Number('+0x1') should be NaN, old V8 fix
     } else if (first === 48) {
-      switch (charCodeAt(it, 1)) {
+      switch (charCodeAt$1(it, 1)) {
         // fast equal of /^0b[01]+$/i
         case 66:
         case 98:
@@ -2099,10 +2798,10 @@ var toNumber = function (argument) {
         default:
           return +it;
       }
-      digits = stringSlice$1(it, 2);
+      digits = stringSlice$2(it, 2);
       length = digits.length;
       for (index = 0; index < length; index++) {
-        code = charCodeAt(digits, index);
+        code = charCodeAt$1(digits, index);
         // parseInt parses a string to a first unavailable symbol
         // but ToNumber should return NaN if a string contains unavailable symbols
         if (code < 48 || code > maxCode) return NaN;
@@ -2111,7 +2810,7 @@ var toNumber = function (argument) {
   } return +it;
 };
 
-var FORCED$5 = isForced_1(NUMBER, !NativeNumber(' 0o1') || !NativeNumber('0b1') || NativeNumber('+0x1'));
+var FORCED$6 = isForced_1(NUMBER, !NativeNumber(' 0o1') || !NativeNumber('0b1') || NativeNumber('+0x1'));
 
 var calledWithNew = function (dummy) {
   // includes check on 1..constructor(foo) case
@@ -2126,9 +2825,9 @@ var NumberWrapper = function Number(value) {
 };
 
 NumberWrapper.prototype = NumberPrototype;
-if (FORCED$5 && !isPure) NumberPrototype.constructor = NumberWrapper;
+if (FORCED$6 && !isPure) NumberPrototype.constructor = NumberWrapper;
 
-_export({ global: true, constructor: true, wrap: true, forced: FORCED$5 }, {
+_export({ global: true, constructor: true, wrap: true, forced: FORCED$6 }, {
   Number: NumberWrapper
 });
 
@@ -2143,11 +2842,11 @@ var copyConstructorProperties$1 = function (target, source) {
     'fromString,range'
   ).split(','), j = 0, key; keys.length > j; j++) {
     if (hasOwnProperty_1(source, key = keys[j]) && !hasOwnProperty_1(target, key)) {
-      defineProperty$4(target, key, getOwnPropertyDescriptor$3(source, key));
+      defineProperty$5(target, key, getOwnPropertyDescriptor$3(source, key));
     }
   }
 };
-if (FORCED$5 || isPure) copyConstructorProperties$1(path[NUMBER], NativeNumber);
+if (FORCED$6 || isPure) copyConstructorProperties$1(path[NUMBER], NativeNumber);
 
 var $RangeError = RangeError;
 var floor$2 = Math.floor;
@@ -2164,10 +2863,10 @@ var stringRepeat = function repeat(count) {
 };
 
 var $RangeError$1 = RangeError;
-var $String$5 = String;
+var $String$6 = String;
 var floor$3 = Math.floor;
 var repeat = functionUncurryThis(stringRepeat);
-var stringSlice$2 = functionUncurryThis(''.slice);
+var stringSlice$3 = functionUncurryThis(''.slice);
 var nativeToFixed = functionUncurryThis(1.1.toFixed);
 
 var pow = function (x, n, acc) {
@@ -2212,13 +2911,13 @@ var dataToString = function (data) {
   var s = '';
   while (--index >= 0) {
     if (s !== '' || index === 0 || data[index] !== 0) {
-      var t = $String$5(data[index]);
+      var t = $String$6(data[index]);
       s = s === '' ? t : s + repeat('0', 7 - t.length) + t;
     }
   } return s;
 };
 
-var FORCED$6 = fails(function () {
+var FORCED$7 = fails(function () {
   return nativeToFixed(0.00008, 3) !== '0.000' ||
     nativeToFixed(0.9, 0) !== '1' ||
     nativeToFixed(1.255, 2) !== '1.25' ||
@@ -2230,7 +2929,7 @@ var FORCED$6 = fails(function () {
 
 // `Number.prototype.toFixed` method
 // https://tc39.es/ecma262/#sec-number.prototype.tofixed
-_export({ target: 'Number', proto: true, forced: FORCED$6 }, {
+_export({ target: 'Number', proto: true, forced: FORCED$7 }, {
   toFixed: function toFixed(fractionDigits) {
     var number = thisNumberValue(this);
     var fractDigits = toIntegerOrInfinity(fractionDigits);
@@ -2243,7 +2942,7 @@ _export({ target: 'Number', proto: true, forced: FORCED$6 }, {
     if (fractDigits < 0 || fractDigits > 20) throw new $RangeError$1('Incorrect fraction digits');
     // eslint-disable-next-line no-self-compare -- NaN check
     if (number !== number) return 'NaN';
-    if (number <= -1e21 || number >= 1e21) return $String$5(number);
+    if (number <= -1e21 || number >= 1e21) return $String$6(number);
     if (number < 0) {
       sign = '-';
       number = -number;
@@ -2280,10 +2979,20 @@ _export({ target: 'Number', proto: true, forced: FORCED$6 }, {
       k = result.length;
       result = sign + (k <= fractDigits
         ? '0.' + repeat('0', fractDigits - k) + result
-        : stringSlice$2(result, 0, k - fractDigits) + '.' + stringSlice$2(result, k - fractDigits));
+        : stringSlice$3(result, 0, k - fractDigits) + '.' + stringSlice$3(result, k - fractDigits));
     } else {
       result = sign + result;
     } return result;
+  }
+});
+
+var FAILS_ON_PRIMITIVES = fails(function () { objectKeys(1); });
+
+// `Object.keys` method
+// https://tc39.es/ecma262/#sec-object.keys
+_export({ target: 'Object', stat: true, forced: FAILS_ON_PRIMITIVES }, {
+  keys: function keys(it) {
+    return objectKeys(toObject(it));
   }
 });
 
@@ -2312,19 +3021,19 @@ var setSpecies = function (CONSTRUCTOR_NAME) {
   }
 };
 
-var $TypeError$b = TypeError;
+var $TypeError$c = TypeError;
 
 var anInstance = function (it, Prototype) {
   if (objectIsPrototypeOf(Prototype, it)) return it;
-  throw new $TypeError$b('Incorrect invocation');
+  throw new $TypeError$c('Incorrect invocation');
 };
 
-var $TypeError$c = TypeError;
+var $TypeError$d = TypeError;
 
 // `Assert: IsConstructor(argument) is true`
 var aConstructor = function (argument) {
   if (isConstructor(argument)) return argument;
-  throw new $TypeError$c(tryToString(argument) + ' is not a constructor');
+  throw new $TypeError$d(tryToString(argument) + ' is not a constructor');
 };
 
 var SPECIES$4 = wellKnownSymbol('species');
@@ -2346,10 +3055,10 @@ var functionApply = typeof Reflect == 'object' && Reflect.apply || (functionBind
   return call$2.apply(apply, arguments);
 });
 
-var $TypeError$d = TypeError;
+var $TypeError$e = TypeError;
 
 var validateArgumentsLength = function (passed, required) {
-  if (passed < required) throw new $TypeError$d('Not enough arguments');
+  if (passed < required) throw new $TypeError$e('Not enough arguments');
   return passed;
 };
 
@@ -2626,12 +3335,12 @@ var promiseConstructorDetection = {
   SUBCLASSING: SUBCLASSING
 };
 
-var $TypeError$e = TypeError;
+var $TypeError$f = TypeError;
 
 var PromiseCapability = function (C) {
   var resolve, reject;
   this.promise = new C(function ($$resolve, $$reject) {
-    if (resolve !== undefined || reject !== undefined) throw new $TypeError$e('Bad Promise constructor');
+    if (resolve !== undefined || reject !== undefined) throw new $TypeError$f('Bad Promise constructor');
     resolve = $$resolve;
     reject = $$reject;
   });
@@ -2641,12 +3350,12 @@ var PromiseCapability = function (C) {
 
 // `NewPromiseCapability` abstract operation
 // https://tc39.es/ecma262/#sec-newpromisecapability
-var f$6 = function (C) {
+var f$8 = function (C) {
   return new PromiseCapability(C);
 };
 
 var newPromiseCapability = {
-	f: f$6
+	f: f$8
 };
 
 var task$1 = task.set;
@@ -2664,11 +3373,11 @@ var FORCED_PROMISE_CONSTRUCTOR$1 = promiseConstructorDetection.CONSTRUCTOR;
 var NATIVE_PROMISE_REJECTION_EVENT$1 = promiseConstructorDetection.REJECTION_EVENT;
 var NATIVE_PROMISE_SUBCLASSING = promiseConstructorDetection.SUBCLASSING;
 var getInternalPromiseState = internalState.getterFor(PROMISE);
-var setInternalState$1 = internalState.set;
+var setInternalState$2 = internalState.set;
 var NativePromisePrototype$1 = promiseNativeConstructor && promiseNativeConstructor.prototype;
 var PromiseConstructor = promiseNativeConstructor;
 var PromisePrototype = NativePromisePrototype$1;
-var TypeError$3 = globalThis_1.TypeError;
+var TypeError$4 = globalThis_1.TypeError;
 var document$3 = globalThis_1.document;
 var process$3 = globalThis_1.process;
 var newPromiseCapability$1 = newPromiseCapability.f;
@@ -2715,7 +3424,7 @@ var callReaction = function (reaction, state) {
         }
       }
       if (result === reaction.promise) {
-        reject(new TypeError$3('Promise-chain cycle'));
+        reject(new TypeError$4('Promise-chain cycle'));
       } else if (then = isThenable(result)) {
         functionCall(then, result, resolve, reject);
       } else resolve(result);
@@ -2805,7 +3514,7 @@ var internalResolve = function (state, value, unwrap) {
   state.done = true;
   if (unwrap) state = unwrap;
   try {
-    if (state.facade === value) throw new TypeError$3("Promise can't be resolved itself");
+    if (state.facade === value) throw new TypeError$4("Promise can't be resolved itself");
     var then = isThenable(value);
     if (then) {
       microtask_1(function () {
@@ -2848,7 +3557,7 @@ if (FORCED_PROMISE_CONSTRUCTOR$1) {
 
   // eslint-disable-next-line no-unused-vars -- required for `.length`
   Internal = function Promise(executor) {
-    setInternalState$1(this, {
+    setInternalState$2(this, {
       type: PROMISE,
       done: false,
       notified: false,
@@ -2944,12 +3653,12 @@ var getIteratorMethodInternal = function (it) {
     || (classofRaw(it) === 'Arguments' ? ArrayPrototype$2[ITERATOR$3] : undefined);
 };
 
-var $TypeError$f = TypeError;
+var $TypeError$g = TypeError;
 
 var getIteratorInternal = function (argument, usingIterator) {
   var iteratorMethod = arguments.length < 2 ? getIteratorMethodInternal(argument) : usingIterator;
   if (isCallable(iteratorMethod)) return anObject(functionCall(iteratorMethod, argument));
-  throw new $TypeError$f(tryToString(argument) + ' is not iterable');
+  throw new $TypeError$g(tryToString(argument) + ' is not iterable');
 };
 
 var iteratorClose = function (iterator, kind, value) {
@@ -2972,7 +3681,7 @@ var iteratorClose = function (iterator, kind, value) {
   return value;
 };
 
-var $TypeError$g = TypeError;
+var $TypeError$h = TypeError;
 
 var Result = function (stopped, result) {
   this.stopped = stopped;
@@ -3010,7 +3719,7 @@ var iterate = function (iterable, unboundFunction, options) {
     iterator = iterable;
   } else {
     iterFn = getIteratorMethodInternal(iterable);
-    if (!iterFn) throw new $TypeError$g(tryToString(iterable) + ' is not iterable');
+    if (!iterFn) throw new $TypeError$h(tryToString(iterable) + ' is not iterable');
     // optimisation for array iterators
     if (isArrayIteratorMethod(iterFn)) {
       for (index = 0, length = lengthOfArrayLike(iterable); length > index; index++) {
@@ -3293,17 +4002,17 @@ var regexpUnsupportedNcg = fails(function () {
 
 
 
-var getInternalState$1 = internalState.get;
+var getInternalState$3 = internalState.get;
 
 
 
 var nativeReplace = shared('native-string-replace', String.prototype.replace);
 var nativeExec = RegExp.prototype.exec;
 var patchedExec = nativeExec;
-var charAt = functionUncurryThis(''.charAt);
+var charAt$1 = functionUncurryThis(''.charAt);
 var indexOf$1 = functionUncurryThis(''.indexOf);
-var replace$1 = functionUncurryThis(''.replace);
-var stringSlice$3 = functionUncurryThis(''.slice);
+var replace$3 = functionUncurryThis(''.replace);
+var stringSlice$4 = functionUncurryThis(''.slice);
 
 var UPDATES_LAST_INDEX_WRONG = (function () {
   var re1 = /a/;
@@ -3331,7 +4040,7 @@ var setGroups = function (re, groups) {
 if (PATCH) {
   patchedExec = function exec(string) {
     var re = this;
-    var state = getInternalState$1(re);
+    var state = getInternalState$3(re);
     var str = toString_1(string);
     var raw = state.raw;
     var result, reCopy, lastIndex;
@@ -3354,14 +4063,14 @@ if (PATCH) {
     var strCopy = str;
 
     if (sticky) {
-      flags = replace$1(flags, 'y', '');
+      flags = replace$3(flags, 'y', '');
       if (indexOf$1(flags, 'g') === -1) {
         flags += 'g';
       }
 
-      strCopy = stringSlice$3(str, re.lastIndex);
+      strCopy = stringSlice$4(str, re.lastIndex);
       // Support anchored sticky behavior.
-      var prevChar = re.lastIndex > 0 && charAt(str, re.lastIndex - 1);
+      var prevChar = re.lastIndex > 0 && charAt$1(str, re.lastIndex - 1);
       if (re.lastIndex > 0 &&
         (!re.multiline || re.multiline && prevChar !== '\n' && prevChar !== '\r' && prevChar !== '\u2028' && prevChar !== '\u2029')) {
         source = '(?: (?:' + source + '))';
@@ -3383,7 +4092,7 @@ if (PATCH) {
     if (sticky) {
       if (match) {
         match.input = str;
-        match[0] = stringSlice$3(match[0], charsAdded);
+        match[0] = stringSlice$4(match[0], charsAdded);
         match.index = re.lastIndex;
         re.lastIndex += match[0].length;
       } else re.lastIndex = 0;
@@ -3503,11 +4212,11 @@ var isRegexp = function (it) {
   return isObject(it) && ((isRegExp = it[MATCH]) !== undefined ? !!isRegExp : classofRaw(it) === 'RegExp');
 };
 
-var $TypeError$h = TypeError;
+var $TypeError$i = TypeError;
 
 var notARegexp = function (it) {
   if (isRegexp(it)) {
-    throw new $TypeError$h("The method doesn't accept regular expressions");
+    throw new $TypeError$i("The method doesn't accept regular expressions");
   } return it;
 };
 
@@ -3539,9 +4248,9 @@ _export({ target: 'String', proto: true, forced: !correctIsRegexpLogic('includes
   }
 });
 
-var charAt$1 = functionUncurryThis(''.charAt);
-var charCodeAt$1 = functionUncurryThis(''.charCodeAt);
-var stringSlice$4 = functionUncurryThis(''.slice);
+var charAt$2 = functionUncurryThis(''.charAt);
+var charCodeAt$2 = functionUncurryThis(''.charCodeAt);
+var stringSlice$5 = functionUncurryThis(''.slice);
 
 var createMethod$4 = function (CONVERT_TO_STRING) {
   return function ($this, pos) {
@@ -3550,14 +4259,14 @@ var createMethod$4 = function (CONVERT_TO_STRING) {
     var size = S.length;
     var first, second;
     if (position < 0 || position >= size) return CONVERT_TO_STRING ? '' : undefined;
-    first = charCodeAt$1(S, position);
+    first = charCodeAt$2(S, position);
     return first < 0xD800 || first > 0xDBFF || position + 1 === size
-      || (second = charCodeAt$1(S, position + 1)) < 0xDC00 || second > 0xDFFF
+      || (second = charCodeAt$2(S, position + 1)) < 0xDC00 || second > 0xDFFF
         ? CONVERT_TO_STRING
-          ? charAt$1(S, position)
+          ? charAt$2(S, position)
           : first
         : CONVERT_TO_STRING
-          ? stringSlice$4(S, position, position + 2)
+          ? stringSlice$5(S, position, position + 2)
           : (first - 0xD800 << 10) + (second - 0xDC00) + 0x10000;
   };
 };
@@ -3571,20 +4280,20 @@ var stringMultibyte = {
   charAt: createMethod$4(true)
 };
 
-var charAt$2 = stringMultibyte.charAt;
+var charAt$3 = stringMultibyte.charAt;
 
 
 
 
 
 var STRING_ITERATOR = 'String Iterator';
-var setInternalState$2 = internalState.set;
-var getInternalState$2 = internalState.getterFor(STRING_ITERATOR);
+var setInternalState$3 = internalState.set;
+var getInternalState$4 = internalState.getterFor(STRING_ITERATOR);
 
 // `String.prototype[@@iterator]` method
 // https://tc39.es/ecma262/#sec-string.prototype-@@iterator
 iteratorDefine(String, 'String', function (iterated) {
-  setInternalState$2(this, {
+  setInternalState$3(this, {
     type: STRING_ITERATOR,
     string: toString_1(iterated),
     index: 0
@@ -3592,12 +4301,12 @@ iteratorDefine(String, 'String', function (iterated) {
 // `%StringIteratorPrototype%.next` method
 // https://tc39.es/ecma262/#sec-%stringiteratorprototype%.next
 }, function next() {
-  var state = getInternalState$2(this);
+  var state = getInternalState$4(this);
   var string = state.string;
   var index = state.index;
   var point;
   if (index >= string.length) return createIterResultObject(undefined, true);
-  point = charAt$2(string, index);
+  point = charAt$3(string, index);
   state.index += point.length;
   return createIterResultObject(point, false);
 });
@@ -3680,18 +4389,18 @@ var fixRegexpWellKnownSymbolLogic = function (KEY, exec, FORCED, SHAM) {
   if (SHAM) createNonEnumerableProperty(RegExpPrototype$2[SYMBOL], 'sham', true);
 };
 
-var charAt$3 = stringMultibyte.charAt;
+var charAt$4 = stringMultibyte.charAt;
 
 // `AdvanceStringIndex` abstract operation
 // https://tc39.es/ecma262/#sec-advancestringindex
 var advanceStringIndex = function (S, index, unicode) {
-  return index + (unicode ? charAt$3(S, index).length || 1 : 1);
+  return index + (unicode ? charAt$4(S, index).length || 1 : 1);
 };
 
 var floor$4 = Math.floor;
-var charAt$4 = functionUncurryThis(''.charAt);
-var replace$2 = functionUncurryThis(''.replace);
-var stringSlice$5 = functionUncurryThis(''.slice);
+var charAt$5 = functionUncurryThis(''.charAt);
+var replace$4 = functionUncurryThis(''.replace);
+var stringSlice$6 = functionUncurryThis(''.slice);
 // eslint-disable-next-line redos/no-vulnerable -- safe
 var SUBSTITUTION_SYMBOLS = /\$([$&'`]|\d{1,2}|<[^>]*>)/g;
 var SUBSTITUTION_SYMBOLS_NO_NAMED = /\$([$&'`]|\d{1,2})/g;
@@ -3706,15 +4415,15 @@ var getSubstitution = function (matched, str, position, captures, namedCaptures,
     namedCaptures = toObject(namedCaptures);
     symbols = SUBSTITUTION_SYMBOLS;
   }
-  return replace$2(replacement, symbols, function (match, ch) {
+  return replace$4(replacement, symbols, function (match, ch) {
     var capture;
-    switch (charAt$4(ch, 0)) {
+    switch (charAt$5(ch, 0)) {
       case '$': return '$';
       case '&': return matched;
-      case '`': return stringSlice$5(str, 0, position);
-      case "'": return stringSlice$5(str, tailPos);
+      case '`': return stringSlice$6(str, 0, position);
+      case "'": return stringSlice$6(str, tailPos);
       case '<':
-        capture = namedCaptures[stringSlice$5(ch, 1, -1)];
+        capture = namedCaptures[stringSlice$6(ch, 1, -1)];
         break;
       default: // \d\d?
         var n = +ch;
@@ -3722,7 +4431,7 @@ var getSubstitution = function (matched, str, position, captures, namedCaptures,
         if (n > m) {
           var f = floor$4(n / 10);
           if (f === 0) return match;
-          if (f <= m) return captures[f - 1] === undefined ? charAt$4(ch, 1) : captures[f - 1] + charAt$4(ch, 1);
+          if (f <= m) return captures[f - 1] === undefined ? charAt$5(ch, 1) : captures[f - 1] + charAt$5(ch, 1);
           return match;
         }
         capture = captures[n - 1];
@@ -3731,7 +4440,7 @@ var getSubstitution = function (matched, str, position, captures, namedCaptures,
   });
 };
 
-var $TypeError$i = TypeError;
+var $TypeError$j = TypeError;
 
 // `RegExpExec` abstract operation
 // https://tc39.es/ecma262/#sec-regexpexec
@@ -3743,16 +4452,16 @@ var regexpExecAbstract = function (R, S) {
     return result;
   }
   if (classofRaw(R) === 'RegExp') return functionCall(regexpExec, R, S);
-  throw new $TypeError$i('RegExp#exec called on incompatible receiver');
+  throw new $TypeError$j('RegExp#exec called on incompatible receiver');
 };
 
 var REPLACE = wellKnownSymbol('replace');
 var max$2 = Math.max;
 var min$2 = Math.min;
 var concat$1 = functionUncurryThis([].concat);
-var push$2 = functionUncurryThis([].push);
+var push$4 = functionUncurryThis([].push);
 var stringIndexOf$1 = functionUncurryThis(''.indexOf);
-var stringSlice$6 = functionUncurryThis(''.slice);
+var stringSlice$7 = functionUncurryThis(''.slice);
 
 var maybeToString = function (it) {
   return it === undefined ? it : String(it);
@@ -3831,7 +4540,7 @@ fixRegexpWellKnownSymbolLogic('replace', function (_, nativeReplace, maybeCallNa
         result = regexpExecAbstract(rx, S);
         if (result === null) break;
 
-        push$2(results, result);
+        push$4(results, result);
         if (!global) break;
 
         var matchStr = toString_1(result[0]);
@@ -3852,22 +4561,22 @@ fixRegexpWellKnownSymbolLogic('replace', function (_, nativeReplace, maybeCallNa
         // but for some reason `nativeSlice.call(result, 1, result.length)` (called in
         // the slice polyfill when slicing native arrays) "doesn't work" in safari 9 and
         // causes a crash (https://pastebin.com/N21QzeQA) when trying to debug it.
-        for (var j = 1; j < result.length; j++) push$2(captures, maybeToString(result[j]));
+        for (var j = 1; j < result.length; j++) push$4(captures, maybeToString(result[j]));
         var namedCaptures = result.groups;
         if (functionalReplace) {
           var replacerArgs = concat$1([matched], captures, position, S);
-          if (namedCaptures !== undefined) push$2(replacerArgs, namedCaptures);
+          if (namedCaptures !== undefined) push$4(replacerArgs, namedCaptures);
           replacement = toString_1(functionApply(replaceValue, undefined, replacerArgs));
         } else {
           replacement = getSubstitution(matched, S, position, captures, namedCaptures, replaceValue);
         }
         if (position >= nextSourcePosition) {
-          accumulatedResult += stringSlice$6(S, nextSourcePosition, position) + replacement;
+          accumulatedResult += stringSlice$7(S, nextSourcePosition, position) + replacement;
           nextSourcePosition = position + matched.length;
         }
       }
 
-      return accumulatedResult + stringSlice$6(S, nextSourcePosition);
+      return accumulatedResult + stringSlice$7(S, nextSourcePosition);
     }
   ];
 }, !REPLACE_SUPPORTS_NAMED_GROUPS || !REPLACE_KEEPS_$0 || REGEXP_REPLACE_SUBSTITUTES_UNDEFINED_CAPTURE);
@@ -4048,7 +4757,7 @@ var urlConstructorDetection = !fails(function () {
 });
 
 var $RangeError$2 = RangeError;
-var fromCharCode = String.fromCharCode;
+var fromCharCode$1 = String.fromCharCode;
 // eslint-disable-next-line es/no-string-fromcodepoint -- required for testing
 var $fromCodePoint = String.fromCodePoint;
 var join = functionUncurryThis([].join);
@@ -4069,8 +4778,8 @@ _export({ target: 'String', stat: true, arity: 1, forced: INCORRECT_LENGTH }, {
       code = +arguments[i];
       if (toAbsoluteIndex(code, 0x10FFFF) !== code) throw new $RangeError$2(code + ' is not a valid code point');
       elements[i++] = code < 0x10000
-        ? fromCharCode(code)
-        : fromCharCode(((code -= 0x10000) >> 10) + 0xD800, code % 0x400 + 0xDC00);
+        ? fromCharCode$1(code)
+        : fromCharCode$1(((code -= 0x10000) >> 10) + 0xD800, code % 0x400 + 0xDC00);
     } return join(elements, '');
   }
 });
@@ -4080,15 +4789,15 @@ _export({ target: 'String', stat: true, arity: 1, forced: INCORRECT_LENGTH }, {
 
 
 
-var fromCharCode$1 = String.fromCharCode;
+var fromCharCode$2 = String.fromCharCode;
 var fromCodePoint = getBuiltIn('String', 'fromCodePoint');
 var $encodeURIComponent = encodeURIComponent;
-var $parseInt = parseInt;
-var charAt$5 = functionUncurryThis(''.charAt);
-var push$3 = functionUncurryThis([].push);
-var replace$3 = functionUncurryThis(''.replace);
-var stringSlice$7 = functionUncurryThis(''.slice);
-var exec$1 = functionUncurryThis(/./.exec);
+var $parseInt$1 = parseInt;
+var charAt$6 = functionUncurryThis(''.charAt);
+var push$5 = functionUncurryThis([].push);
+var replace$5 = functionUncurryThis(''.replace);
+var stringSlice$8 = functionUncurryThis(''.slice);
+var exec$3 = functionUncurryThis(/./.exec);
 
 var FALLBACK_REPLACER = '\uFFFD';
 var VALID_HEX = /^[0-9a-f]+$/i;
@@ -4096,10 +4805,10 @@ var VALID_HEX = /^[0-9a-f]+$/i;
 var SURROGATE = /[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g;
 
 var parseHexOctet = function (string, start) {
-  var substr = stringSlice$7(string, start, start + 2);
-  if (!exec$1(VALID_HEX, substr)) return NaN;
+  var substr = stringSlice$8(string, start, start + 2);
+  if (!exec$3(VALID_HEX, substr)) return NaN;
 
-  return $parseInt(substr, 16);
+  return $parseInt$1(substr, 16);
 };
 
 var getLeadingOnes = function (octet) {
@@ -4151,10 +4860,10 @@ var decode = function (input) {
   var i = 0;
 
   while (i < length) {
-    var decodedChar = charAt$5(input, i);
+    var decodedChar = charAt$6(input, i);
 
     if (decodedChar === '%') {
-      if (charAt$5(input, i + 1) === '%' || i + 3 > length) {
+      if (charAt$6(input, i + 1) === '%' || i + 3 > length) {
         result += '%';
         i++;
         continue;
@@ -4173,7 +4882,7 @@ var decode = function (input) {
       var byteSequenceLength = getLeadingOnes(octet);
 
       if (byteSequenceLength === 0) {
-        decodedChar = fromCharCode$1(octet);
+        decodedChar = fromCharCode$2(octet);
       } else {
         if (byteSequenceLength === 1 || byteSequenceLength > 4) {
           result += FALLBACK_REPLACER;
@@ -4186,7 +4895,7 @@ var decode = function (input) {
 
         while (sequenceIndex < byteSequenceLength) {
           i++;
-          if (i + 3 > length || charAt$5(input, i) !== '%') break;
+          if (i + 3 > length || charAt$6(input, i) !== '%') break;
 
           var nextByte = parseHexOctet(input, i + 1);
 
@@ -4201,7 +4910,7 @@ var decode = function (input) {
             if (octet === 0xF4 && nextByte > 0x8F) break;
           }
 
-          push$3(octets, nextByte);
+          push$5(octets, nextByte);
           i += 2;
           sequenceIndex++;
         }
@@ -4237,7 +4946,7 @@ var encode = function (input) {
   try {
     return $encodeURIComponent(input);
   } catch (error) {
-    return $encodeURIComponent(replace$3(input, SURROGATE, replaceLoneSurrogate));
+    return $encodeURIComponent(replace$5(input, SURROGATE, replaceLoneSurrogate));
   }
 };
 
@@ -4287,7 +4996,7 @@ var defineBuiltIns = function (target, src, options) {
 var ITERATOR$7 = wellKnownSymbol('iterator');
 var URL_SEARCH_PARAMS = 'URLSearchParams';
 var URL_SEARCH_PARAMS_ITERATOR = URL_SEARCH_PARAMS + 'Iterator';
-var setInternalState$3 = internalState.set;
+var setInternalState$4 = internalState.set;
 var getInternalParamsState = internalState.getterFor(URL_SEARCH_PARAMS);
 var getInternalIteratorState = internalState.getterFor(URL_SEARCH_PARAMS_ITERATOR);
 var percentDecode = urlPercentCoding.decode;
@@ -4298,21 +5007,21 @@ var NativeRequest = safeGetBuiltIn('Request');
 var Headers = safeGetBuiltIn('Headers');
 var RequestPrototype = NativeRequest && NativeRequest.prototype;
 var HeadersPrototype = Headers && Headers.prototype;
-var TypeError$4 = globalThis_1.TypeError;
-var charAt$6 = functionUncurryThis(''.charAt);
+var TypeError$5 = globalThis_1.TypeError;
+var charAt$7 = functionUncurryThis(''.charAt);
 var join$1 = functionUncurryThis([].join);
-var push$4 = functionUncurryThis([].push);
-var replace$4 = functionUncurryThis(''.replace);
+var push$6 = functionUncurryThis([].push);
+var replace$6 = functionUncurryThis(''.replace);
 var shift = functionUncurryThis([].shift);
 var splice = functionUncurryThis([].splice);
 var split$1 = functionUncurryThis(''.split);
-var stringSlice$8 = functionUncurryThis(''.slice);
+var stringSlice$9 = functionUncurryThis(''.slice);
 
 var plus = /\+/g;
 
 // https://url.spec.whatwg.org/#urlencoded-parsing - `+` decodes to a space
 var decodeQueryComponent = function (input) {
-  return percentDecode(replace$4(input, plus, ' '));
+  return percentDecode(replace$6(input, plus, ' '));
 };
 
 var find = /[!'()~]|%20/g;
@@ -4331,11 +5040,11 @@ var replacer = function (match) {
 };
 
 var serialize = function (it) {
-  return replace$4(percentEncode(it), find, replacer);
+  return replace$6(percentEncode(it), find, replacer);
 };
 
 var URLSearchParamsIterator = iteratorCreateConstructor(function Iterator(params, kind) {
-  setInternalState$3(this, {
+  setInternalState$4(this, {
     type: URL_SEARCH_PARAMS_ITERATOR,
     target: getInternalParamsState(params).entries,
     index: 0,
@@ -4362,7 +5071,7 @@ var URLSearchParamsState = function (init) {
 
   if (init !== undefined) {
     if (isObject(init)) this.parseObject(init);
-    else this.parseQuery(typeof init == 'string' ? charAt$6(init, 0) === '?' ? stringSlice$8(init, 1) : init : toString_1(init));
+    else this.parseQuery(typeof init == 'string' ? charAt$7(init, 0) === '?' ? stringSlice$9(init, 1) : init : toString_1(init));
   }
 };
 
@@ -4387,11 +5096,11 @@ URLSearchParamsState.prototype = {
           (first = functionCall(entryNext, entryIterator)).done ||
           (second = functionCall(entryNext, entryIterator)).done ||
           !functionCall(entryNext, entryIterator).done
-        ) throw new TypeError$4('Expected sequence with length 2');
-        push$4(entries, { key: toString_1(first.value), value: toString_1(second.value) });
+        ) throw new TypeError$5('Expected sequence with length 2');
+        push$6(entries, { key: toString_1(first.value), value: toString_1(second.value) });
       }
     } else for (var key in object) if (hasOwnProperty_1(object, key)) {
-      push$4(entries, { key: key, value: toString_1(object[key]) });
+      push$6(entries, { key: key, value: toString_1(object[key]) });
     }
   },
   parseQuery: function (query) {
@@ -4404,7 +5113,7 @@ URLSearchParamsState.prototype = {
         attribute = attributes[index++];
         if (attribute.length) {
           entry = split$1(attribute, '=');
-          push$4(entries, {
+          push$6(entries, {
             key: decodeQueryComponent(shift(entry)),
             value: decodeQueryComponent(join$1(entry, '='))
           });
@@ -4419,7 +5128,7 @@ URLSearchParamsState.prototype = {
     var entry;
     while (index < entries.length) {
       entry = entries[index++];
-      push$4(result, serialize(entry.key) + '=' + serialize(entry.value));
+      push$6(result, serialize(entry.key) + '=' + serialize(entry.value));
     } return join$1(result, '&');
   },
   update: function () {
@@ -4436,7 +5145,7 @@ URLSearchParamsState.prototype = {
 var URLSearchParamsConstructor = function URLSearchParams(/* init */) {
   anInstance(this, URLSearchParamsPrototype);
   var init = arguments.length > 0 ? arguments[0] : undefined;
-  var state = setInternalState$3(this, new URLSearchParamsState(init));
+  var state = setInternalState$4(this, new URLSearchParamsState(init));
   if (!descriptors) this.size = state.entries.length;
 };
 
@@ -4448,7 +5157,7 @@ defineBuiltIns(URLSearchParamsPrototype, {
   append: function append(name, value) {
     var state = getInternalParamsState(this);
     validateArgumentsLength(arguments.length, 2);
-    push$4(state.entries, { key: toString_1(name), value: toString_1(value) });
+    push$6(state.entries, { key: toString_1(name), value: toString_1(value) });
     if (!descriptors) this.size++;
     state.updateURL();
   },
@@ -4492,7 +5201,7 @@ defineBuiltIns(URLSearchParamsPrototype, {
     var result = [];
     var index = 0;
     for (; index < entries.length; index++) {
-      if (entries[index].key === key) push$4(result, entries[index].value);
+      if (entries[index].key === key) push$6(result, entries[index].value);
     }
     return result;
   },
@@ -4532,7 +5241,7 @@ defineBuiltIns(URLSearchParamsPrototype, {
         }
       }
     }
-    if (!found) push$4(entries, { key: key, value: val });
+    if (!found) push$6(entries, { key: key, value: val });
     if (!descriptors) this.size = entries.length;
     state.updateURL();
   },
@@ -4651,6 +5360,7 @@ if (!urlConstructorDetection && isCallable(Headers)) {
 __webpack_require__.r(__webpack_exports__);
 /* harmony import */var nprogress__WEBPACK_IMPORTED_MODULE_0__=__webpack_require__(/*! nprogress */"./node_modules/nprogress/nprogress.js");
 /* harmony import */var nprogress__WEBPACK_IMPORTED_MODULE_0___default=/*#__PURE__*/__webpack_require__.n(nprogress__WEBPACK_IMPORTED_MODULE_0__);
+function _typeof(o){"@babel/helpers - typeof";return _typeof="function"==typeof Symbol&&"symbol"==typeof Symbol.iterator?function(o){return typeof o;}:function(o){return o&&"function"==typeof Symbol&&o.constructor===Symbol&&o!==Symbol.prototype?"symbol":typeof o;},_typeof(o);}
 
 /* harmony default export */__webpack_exports__["default"]={
 metaInfo:{
@@ -4661,6 +5371,17 @@ var currentMonth=new Date().toISOString().slice(0,7);
 return {
 isLoading:true,
 saving:false,
+activeTab:0,
+employeeRows:[],
+employeeSearch:"",
+savingEmployee:false,
+employeeForm:{
+id:null,
+name:"",
+code:"",
+phone:"",
+is_active:true
+},
 warehouses:[],
 employees:[],
 products:[],
@@ -4677,14 +5398,14 @@ searchTimer:null,
 totalRows:0,
 limit:10,
 account:{
-employee_name:"",
-employee_code:"",
+employee_id:null,
 month:currentMonth,
 warehouse_id:"",
 notes:""
 },
 filter:{
 search:"",
+employee_id:null,
 month:currentMonth,
 status:""
 },
@@ -4745,6 +5466,17 @@ field:"actions",
 sortable:false
 }];
 },
+filteredEmployeeRows:function filteredEmployeeRows(){
+var term=this.employeeSearch.trim();
+if(!term){
+return this.employeeRows;
+}
+return this.employeeRows.filter(function(row){
+return [row.name,row.code,row.phone].some(function(value){
+return String(value||"").includes(term);
+});
+});
+},
 piecesCount:function piecesCount(){
 if(!this.selectedAccount||!this.selectedAccount.details){
 return 0;
@@ -4775,6 +5507,7 @@ limit:this.limit,
 SortField:this.serverParams.sort.field,
 SortType:this.serverParams.sort.type,
 search:this.filter.search||"",
+employee_id:this.filter.employee_id||"",
 month:this.filter.month||"",
 status:this.filter.status||""
 });
@@ -4808,8 +5541,8 @@ _this4.reportTotals=response.data.totals||null;
 },
 openAccount:function openAccount(){
 var _this5=this;
-if(!this.account.employee_name||!this.account.warehouse_id){
-this.toast("أدخل اسم الموظفة واختر المخزن","warning");
+if(!this.account.employee_id||!this.account.warehouse_id){
+this.toast("اختر الموظفة والمخزن","warning");
 return;
 }
 this.saving=true;
@@ -4818,6 +5551,8 @@ axios.post("employee-purchases",this.account).then(function(response){
 return _this5.loadAccount(response.data.id);
 }).then(function(){
 return _this5.loadAccounts();
+})["catch"](function(error){
+_this5.toast(_this5.errorMessage(error),"danger");
 })["finally"](function(){
 _this5.saving=false;
 nprogress__WEBPACK_IMPORTED_MODULE_0___default.a.done();
@@ -4901,6 +5636,8 @@ axios.post("employee-purchases/"+this.selectedAccount.id+"/reopen").then(functio
 return _this10.loadAccount(_this10.selectedAccount.id);
 }).then(function(){
 return _this10.loadAccounts();
+})["catch"](function(error){
+return _this10.toast(_this10.errorMessage(error),"danger");
 });
 },
 approveAccount:function approveAccount(){
@@ -4914,6 +5651,8 @@ salary_deducted_amount:this.salary_deducted_amount
 return _this11.loadAccount(_this11.selectedAccount.id);
 }).then(function(){
 return _this11.loadAccounts();
+})["catch"](function(error){
+return _this11.toast(_this11.errorMessage(error),"danger");
 });
 },
 saveSalaryDeduction:function saveSalaryDeduction(){
@@ -4934,7 +5673,7 @@ _this12.toast("تم حفظ الاقتطاع","success");
 }).then(function(){
 return _this12.loadAccounts();
 })["catch"](function(error){
-var message=error.response&&error.response.data&&error.response.data.message?error.response.data.message:"تعذر حفظ الاقتطاع";
+var message=_this12.errorMessage(error);
 _this12.salaryDeductionMessage=message;
 _this12.salaryDeductionVariant="danger";
 _this12.toast(message,"danger");
@@ -5015,6 +5754,96 @@ removed:"danger"
 formatNumber:function formatNumber(value){
 return Number(value||0).toFixed(2);
 },
+employeeLabel:function employeeLabel(employee){
+return employee.code?employee.name+" - "+employee.code:employee.name;
+},
+loadEmployees:function loadEmployees(){
+var _this14=this;
+return axios.get("employee-purchase-employees").then(function(response){
+_this14.employeeRows=response.data.employees||[];
+});
+},
+saveEmployee:function saveEmployee(){
+var _this15=this;
+if(!this.employeeForm.name.trim()){
+this.toast("اكتب اسم الموظفة","warning");
+return;
+}
+if(!String(this.employeeForm.code||"").trim()){
+this.toast("اكتب الرقم الوظيفي","warning");
+return;
+}
+this.savingEmployee=true;
+var request=this.employeeForm.id?axios.put("employee-purchase-employees/"+this.employeeForm.id,this.employeeForm):axios.post("employee-purchase-employees",this.employeeForm);
+request.then(function(){
+_this15.toast(_this15.employeeForm.id?"تم حفظ التعديل":"تمت إضافة الموظفة","success");
+_this15.resetEmployeeForm();
+return Promise.all([_this15.loadEmployees(),_this15.loadElements(),_this15.loadAccounts()]);
+})["catch"](function(error){
+_this15.toast(_this15.errorMessage(error),"danger");
+})["finally"](function(){
+_this15.savingEmployee=false;
+});
+},
+editEmployee:function editEmployee(row){
+this.employeeForm={
+id:row.id,
+name:row.name,
+code:row.code||"",
+phone:row.phone||"",
+is_active:row.is_active
+};
+window.scrollTo({
+top:0,
+behavior:"smooth"
+});
+},
+deleteEmployee:function deleteEmployee(row){
+var _this16=this;
+if(!window.confirm("حذف الموظفة "+row.name+" من القائمة؟ دوراتها السابقة تبقى في السجل.")){
+return;
+}
+axios["delete"]("employee-purchase-employees/"+row.id).then(function(){
+_this16.toast("تم حذف الموظفة","success");
+return Promise.all([_this16.loadEmployees(),_this16.loadElements(),_this16.loadAccounts()]);
+})["catch"](function(error){
+return _this16.toast(_this16.errorMessage(error),"danger");
+});
+},
+resetEmployeeForm:function resetEmployeeForm(){
+this.employeeForm={
+id:null,
+name:"",
+code:"",
+phone:"",
+is_active:true
+};
+},
+// All of one employee's cycles, across every month.
+showEmployeeAccount:function showEmployeeAccount(row){
+this.filter.employee_id=row.id;
+this.filter.month="";
+this.filter.status="";
+this.filter.search="";
+this.serverParams.page=1;
+this.activeTab=0;
+this.loadAccounts();
+},
+// The global axios interceptor (main.js) rejects with the response body itself.
+errorMessage:function errorMessage(error){
+var data=error&&error.response?error.response.data:error;
+if(data&&_typeof(data)==="object"){
+if(data.errors){
+var firstKey=Object.keys(data.errors)[0];
+var first=data.errors[firstKey];
+return Array.isArray(first)?first[0]:first;
+}
+if(data.message){
+return data.message;
+}
+}
+return "حدث خطأ غير متوقع";
+},
 defaultSalaryDeduction:function defaultSalaryDeduction(account){
 var savedDeduction=Number(account.salary_deducted_amount||0);
 return savedDeduction>0?savedDeduction:Number(account.GrandTotal||0);
@@ -5035,9 +5864,9 @@ solid:true
 }
 },
 created:function created(){
-var _this14=this;
+var _this17=this;
 Promise.all([this.loadElements(),this.loadAccounts()])["finally"](function(){
-_this14.isLoading=false;
+_this17.isLoading=false;
 });
 }
 };
@@ -5065,59 +5894,51 @@ folder:_vm.$t("Sales")
 }
 }),_vm._v(" "),_vm.isLoading?_c("div",{
 staticClass:"loading_page spinner spinner-primary mr-3"
-}):_c("div",[_c("b-card",{
+}):_c("b-tabs",{
+attrs:{
+"content-class":"mt-3"
+},
+model:{
+value:_vm.activeTab,
+callback:function callback($$v){
+_vm.activeTab=$$v;
+},
+expression:"activeTab"
+}
+},[_c("b-tab",{
+attrs:{
+title:"الحسابات"
+}
+},[_c("b-card",{
 staticClass:"mb-3"
 },[_c("b-row",{
 staticClass:"align-items-end"
 },[_c("b-col",{
 attrs:{
-lg:"3",
+lg:"4",
 md:"6",
 sm:"12"
 }
 },[_c("b-form-group",{
 attrs:{
-label:"اسم الموظفة"
+label:"الموظفة",
+description:"لكل موظفة حساب واحد؛ يُفتح على دورتها المفتوحة إن وُجدت."
 }
-},[_c("b-form-input",{
+},[_c("v-select",{
 attrs:{
-list:"employee-purchase-employees"
+reduce:function reduce(employee){
+return employee.id;
+},
+options:_vm.employees,
+"get-option-label":_vm.employeeLabel,
+placeholder:"اختر الموظفة"
 },
 model:{
-value:_vm.account.employee_name,
+value:_vm.account.employee_id,
 callback:function callback($$v){
-_vm.$set(_vm.account,"employee_name",$$v);
+_vm.$set(_vm.account,"employee_id",$$v);
 },
-expression:"account.employee_name"
-}
-}),_vm._v(" "),_c("datalist",{
-attrs:{
-id:"employee-purchase-employees"
-}
-},_vm._l(_vm.employees,function(employee){
-return _c("option",{
-key:employee.employee_name+employee.employee_code,
-domProps:{
-value:employee.employee_name
-}
-});
-}),0)],1)],1),_vm._v(" "),_c("b-col",{
-attrs:{
-lg:"2",
-md:"6",
-sm:"12"
-}
-},[_c("b-form-group",{
-attrs:{
-label:"الرقم الوظيفي"
-}
-},[_c("b-form-input",{
-model:{
-value:_vm.account.employee_code,
-callback:function callback($$v){
-_vm.$set(_vm.account,"employee_code",$$v);
-},
-expression:"account.employee_code"
+expression:"account.employee_id"
 }
 })],1)],1),_vm._v(" "),_c("b-col",{
 attrs:{
@@ -5181,7 +6002,7 @@ disabled:_vm.saving
 on:{
 click:_vm.openAccount
 }
-},[_vm._v("فتح حساب جديد")])],1),_vm._v(" "),_c("b-col",{
+},[_vm._v("فتح حساب الموظفة")])],1),_vm._v(" "),_c("b-col",{
 attrs:{
 lg:"3",
 md:"6",
@@ -5306,7 +6127,7 @@ variant:"outline-primary"
 on:{
 click:_vm.searchProducts
 }
-},[_vm._v("بحث")])],1)],1)],1)],1)],1):_vm._e(),_vm._v(" "),_vm.products.length&&_vm.selectedAccount.status==="open"?_c("div",{
+},[_vm._v("اضافة مبيعك")])],1)],1)],1)],1)],1):_vm._e(),_vm._v(" "),_vm.products.length&&_vm.selectedAccount.status==="open"?_c("div",{
 staticClass:"table-responsive mb-3"
 },[_c("table",{
 staticClass:"table table-sm table-hover"
@@ -5589,6 +6410,32 @@ expression:"filter.search"
 }
 })],1)],1),_vm._v(" "),_c("b-col",{
 attrs:{
+lg:"3",
+md:"6",
+sm:"12"
+}
+},[_c("b-form-group",{
+attrs:{
+label:"الموظفة"
+}
+},[_c("v-select",{
+attrs:{
+reduce:function reduce(employee){
+return employee.id;
+},
+options:_vm.employees,
+"get-option-label":_vm.employeeLabel,
+placeholder:"كل الموظفات"
+},
+model:{
+value:_vm.filter.employee_id,
+callback:function callback($$v){
+_vm.$set(_vm.filter,"employee_id",$$v);
+},
+expression:"filter.employee_id"
+}
+})],1)],1),_vm._v(" "),_c("b-col",{
+attrs:{
 lg:"2",
 md:"6",
 sm:"12"
@@ -5689,7 +6536,182 @@ return _vm.printEmployeeInvoice(props.row);
 },[_vm._v("طباعة")])],1)],1):_vm._e()];
 }
 }])
-})],1)],1)],1);
+})],1)],1),_vm._v(" "),_c("b-tab",{
+attrs:{
+title:"الموظفات"
+},
+on:{
+click:_vm.loadEmployees
+}
+},[_c("b-card",{
+staticClass:"mb-3",
+attrs:{
+title:_vm.employeeForm.id?"تعديل موظفة":"إضافة موظفة"
+}
+},[_c("b-row",{
+staticClass:"align-items-end"
+},[_c("b-col",{
+attrs:{
+lg:"3",
+md:"6",
+sm:"12"
+}
+},[_c("b-form-group",{
+attrs:{
+label:"الاسم"
+}
+},[_c("b-form-input",{
+model:{
+value:_vm.employeeForm.name,
+callback:function callback($$v){
+_vm.$set(_vm.employeeForm,"name",$$v);
+},
+expression:"employeeForm.name"
+}
+})],1)],1),_vm._v(" "),_c("b-col",{
+attrs:{
+lg:"2",
+md:"6",
+sm:"12"
+}
+},[_c("b-form-group",{
+attrs:{
+label:"الرقم الوظيفي"
+}
+},[_c("b-form-input",{
+model:{
+value:_vm.employeeForm.code,
+callback:function callback($$v){
+_vm.$set(_vm.employeeForm,"code",$$v);
+},
+expression:"employeeForm.code"
+}
+})],1)],1),_vm._v(" "),_c("b-col",{
+attrs:{
+lg:"2",
+md:"6",
+sm:"12"
+}
+},[_c("b-form-group",{
+attrs:{
+label:"الهاتف"
+}
+},[_c("b-form-input",{
+model:{
+value:_vm.employeeForm.phone,
+callback:function callback($$v){
+_vm.$set(_vm.employeeForm,"phone",$$v);
+},
+expression:"employeeForm.phone"
+}
+})],1)],1),_vm._v(" "),_c("b-col",{
+attrs:{
+lg:"2",
+md:"6",
+sm:"12"
+}
+},[_c("b-form-group",[_c("b-form-checkbox",{
+attrs:{
+"switch":""
+},
+model:{
+value:_vm.employeeForm.is_active,
+callback:function callback($$v){
+_vm.$set(_vm.employeeForm,"is_active",$$v);
+},
+expression:"employeeForm.is_active"
+}
+},[_vm._v("فعّالة")])],1)],1),_vm._v(" "),_c("b-col",{
+staticClass:"action-bar",
+attrs:{
+lg:"3",
+md:"12",
+sm:"12"
+}
+},[_c("b-button",{
+attrs:{
+variant:"primary",
+disabled:_vm.savingEmployee
+},
+on:{
+click:_vm.saveEmployee
+}
+},[_vm._v("\n                            "+_vm._s(_vm.employeeForm.id?"حفظ التعديل":"إضافة")+"\n                        ")]),_vm._v(" "),_vm.employeeForm.id?_c("b-button",{
+attrs:{
+variant:"outline-secondary"
+},
+on:{
+click:_vm.resetEmployeeForm
+}
+},[_vm._v("إلغاء")]):_vm._e()],1)],1)],1),_vm._v(" "),_c("b-card",[_c("b-row",{
+staticClass:"mb-3"
+},[_c("b-col",{
+attrs:{
+lg:"4",
+md:"6",
+sm:"12"
+}
+},[_c("b-form-input",{
+attrs:{
+placeholder:"بحث بالاسم أو الرقم الوظيفي أو الهاتف"
+},
+model:{
+value:_vm.employeeSearch,
+callback:function callback($$v){
+_vm.employeeSearch=$$v;
+},
+expression:"employeeSearch"
+}
+})],1)],1),_vm._v(" "),_c("div",{
+staticClass:"table-responsive"
+},[_c("table",{
+staticClass:"table table-hover"
+},[_c("thead",[_c("tr",[_c("th",[_vm._v("الموظفة")]),_vm._v(" "),_c("th",[_vm._v("الرقم الوظيفي")]),_vm._v(" "),_c("th",[_vm._v("الهاتف")]),_vm._v(" "),_c("th",[_vm._v("الدورة المفتوحة")]),_vm._v(" "),_c("th",[_vm._v("عدد الدورات")]),_vm._v(" "),_c("th",[_vm._v("إجمالي المشتريات")]),_vm._v(" "),_c("th",[_vm._v("المقتطع")]),_vm._v(" "),_c("th",[_vm._v("المتبقي")]),_vm._v(" "),_c("th",[_vm._v("الحالة")]),_vm._v(" "),_c("th")])]),_vm._v(" "),_c("tbody",[!_vm.filteredEmployeeRows.length?_c("tr",[_c("td",{
+staticClass:"text-center text-muted",
+attrs:{
+colspan:"10"
+}
+},[_vm._v("لا يوجد موظفات")])]):_vm._e(),_vm._v(" "),_vm._l(_vm.filteredEmployeeRows,function(row){
+return _c("tr",{
+key:row.id
+},[_c("td",[_vm._v(_vm._s(row.name))]),_vm._v(" "),_c("td",[_vm._v(_vm._s(row.code||"-"))]),_vm._v(" "),_c("td",[_vm._v(_vm._s(row.phone||"-"))]),_vm._v(" "),_c("td",[row.open_cycle?_c("span",[_vm._v(_vm._s(row.open_cycle.Ref)+" ("+_vm._s(_vm.formatNumber(row.open_cycle.GrandTotal))+")")]):_c("span",{
+staticClass:"text-muted"
+},[_vm._v("-")])]),_vm._v(" "),_c("td",[_vm._v(_vm._s(row.cycles_count))]),_vm._v(" "),_c("td",[_vm._v(_vm._s(_vm.formatNumber(row.total_purchases)))]),_vm._v(" "),_c("td",[_vm._v(_vm._s(_vm.formatNumber(row.total_deducted)))]),_vm._v(" "),_c("td",[_vm._v(_vm._s(_vm.formatNumber(row.total_remaining)))]),_vm._v(" "),_c("td",[_c("span",{
+"class":row.is_active?"badge badge-success":"badge badge-secondary"
+},[_vm._v("\n                                    "+_vm._s(row.is_active?"فعّالة":"غير فعّالة")+"\n                                ")])]),_vm._v(" "),_c("td",{
+staticClass:"actions"
+},[_c("b-button",{
+attrs:{
+size:"sm",
+variant:"outline-info"
+},
+on:{
+click:function click($event){
+return _vm.showEmployeeAccount(row);
+}
+}
+},[_vm._v("كشف الحساب")]),_vm._v(" "),_c("b-button",{
+attrs:{
+size:"sm",
+variant:"outline-primary"
+},
+on:{
+click:function click($event){
+return _vm.editEmployee(row);
+}
+}
+},[_vm._v("تعديل")]),_vm._v(" "),_c("b-button",{
+attrs:{
+size:"sm",
+variant:"outline-danger"
+},
+on:{
+click:function click($event){
+return _vm.deleteEmployee(row);
+}
+}
+},[_vm._v("حذف")])],1)]);
+})],2)])])],1)],1)],1)],1);
 };
 var staticRenderFns=[];
 render._withStripped=true;
@@ -5709,7 +6731,7 @@ exports=module.exports=__webpack_require__(/*! ../../../../../../node_modules/cs
 
 
 // module
-exports.push([module.i,"\n.employee-purchases-page .account-head[data-v-2a4791fe] {\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n}\n.employee-purchases-page .total-box[data-v-2a4791fe] {\n    border: 1px solid #e5e7eb;\n    border-radius: 6px;\n    padding: 10px 12px;\n    background: #fff;\n}\n.employee-purchases-page .total-box span[data-v-2a4791fe] {\n    display: block;\n    color: #70657b;\n    margin-bottom: 4px;\n}\n.employee-purchases-page .total-box strong[data-v-2a4791fe] {\n    display: block;\n    font-size: 20px;\n}\n.employee-purchases-page .report-box[data-v-2a4791fe] {\n    border: 1px solid #e5e7eb;\n    border-radius: 6px;\n    padding: 8px 10px;\n    background: #f8fafc;\n    margin-bottom: 8px;\n}\n.employee-purchases-page .report-box span[data-v-2a4791fe] {\n    display: block;\n    color: #70657b;\n}\n.employee-purchases-page .report-box strong[data-v-2a4791fe] {\n    display: block;\n    font-size: 17px;\n}\n.employee-purchases-page .actions[data-v-2a4791fe],\n.employee-purchases-page .action-bar[data-v-2a4791fe] {\n    white-space: nowrap;\n}\n.employee-purchases-page .actions .btn[data-v-2a4791fe],\n.employee-purchases-page .action-bar .btn[data-v-2a4791fe] {\n    margin-left: 4px;\n}\n.employee-purchases-page .form-control[data-v-2a4791fe]:disabled,\n.employee-purchases-page .form-control[readonly][data-v-2a4791fe] {\n    background-color: #fff;\n    color: #111827;\n    opacity: 1;\n}\n",""]);
+exports.push([module.i,"\n.employee-purchases-page .account-head[data-v-2a4791fe] {\r\n    display: flex;\r\n    justify-content: space-between;\r\n    align-items: center;\n}\n.employee-purchases-page .total-box[data-v-2a4791fe] {\r\n    border: 1px solid #e5e7eb;\r\n    border-radius: 6px;\r\n    padding: 10px 12px;\r\n    background: #fff;\n}\n.employee-purchases-page .total-box span[data-v-2a4791fe] {\r\n    display: block;\r\n    color: #70657b;\r\n    margin-bottom: 4px;\n}\n.employee-purchases-page .total-box strong[data-v-2a4791fe] {\r\n    display: block;\r\n    font-size: 20px;\n}\n.employee-purchases-page .report-box[data-v-2a4791fe] {\r\n    border: 1px solid #e5e7eb;\r\n    border-radius: 6px;\r\n    padding: 8px 10px;\r\n    background: #f8fafc;\r\n    margin-bottom: 8px;\n}\n.employee-purchases-page .report-box span[data-v-2a4791fe] {\r\n    display: block;\r\n    color: #70657b;\n}\n.employee-purchases-page .report-box strong[data-v-2a4791fe] {\r\n    display: block;\r\n    font-size: 17px;\n}\n.employee-purchases-page .actions[data-v-2a4791fe],\r\n.employee-purchases-page .action-bar[data-v-2a4791fe] {\r\n    white-space: nowrap;\n}\n.employee-purchases-page .actions .btn[data-v-2a4791fe],\r\n.employee-purchases-page .action-bar .btn[data-v-2a4791fe] {\r\n    margin-left: 4px;\n}\n.employee-purchases-page .form-control[data-v-2a4791fe]:disabled,\r\n.employee-purchases-page .form-control[readonly][data-v-2a4791fe] {\r\n    background-color: #fff;\r\n    color: #111827;\r\n    opacity: 1;\n}\r\n",""]);
 
 // exports
 

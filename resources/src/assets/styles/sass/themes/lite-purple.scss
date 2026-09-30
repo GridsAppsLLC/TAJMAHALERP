@@ -88,6 +88,9 @@ $theme-colors: (
   gray-900: $gray-900,
   dark: $dark
 ) !default;
+// $gray-200 is dark in this theme, which made read-only fields and input add-ons (%, $) unreadable.
+$input-disabled-bg: $gray-100 !default;
+$input-group-addon-bg: $gray-100 !default;
 @import "~bootstrap-vue/dist/bootstrap-vue.css";
 @import "~vue-good-table/dist/vue-good-table.css";
 @import "~nprogress/nprogress.css";

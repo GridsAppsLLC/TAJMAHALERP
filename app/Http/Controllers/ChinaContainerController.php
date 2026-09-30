@@ -17,14 +17,20 @@ class ChinaContainerController extends BaseController
             ->withCount('entries')
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = trim($request->search);
-                return $query->where('Ref', 'LIKE', "%{$search}%")
-                    ->orWhere('number', 'LIKE', "%{$search}%")
-                    ->orWhere('name', 'LIKE', "%{$search}%");
+                return $query->where(function ($query) use ($search) {
+                    $query->where('Ref', 'LIKE', "%{$search}%")
+                        ->orWhere('number', 'LIKE', "%{$search}%")
+                        ->orWhere('name', 'LIKE', "%{$search}%");
+                });
             })
+            // The container filter matches its number or its name.
             ->when($request->filled('number'), function ($query) use ($request) {
                 $number = trim($request->number);
-                return $query->where('number', 'LIKE', "%{$number}%")
-                    ->orWhere('Ref', 'LIKE', "%{$number}%");
+                return $query->where(function ($query) use ($number) {
+                    $query->where('number', 'LIKE', "%{$number}%")
+                        ->orWhere('Ref', 'LIKE', "%{$number}%")
+                        ->orWhere('name', 'LIKE', "%{$number}%");
+                });
             })
             ->when($request->filled('date'), function ($query) use ($request) {
                 return $query->whereDate('date', $request->date);
