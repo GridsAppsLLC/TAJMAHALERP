@@ -142,13 +142,13 @@ const routes = [
                         name: "store_expense",
                         path: "store",
                         component: () =>
-                            import(/* webpackChunkName: "store_expense" */"./views/app/pages/expense/Create_expense")
+                            import(/* webpackChunkName: "store_expense" */"./views/app/pages/expense/create_expense")
                     },
                     {
                         name: "edit_expense",
                         path: "edit/:id",
                         component: () =>
-                            import(/* webpackChunkName: "edit_expense" */"./views/app/pages/expense/Edit_expense")
+                            import(/* webpackChunkName: "edit_expense" */"./views/app/pages/expense/edit_expense")
                     },
                     {
                         name: "expense_category",
@@ -175,13 +175,13 @@ const routes = [
                         name: "store_take",
                         path: "store",
                         component: () =>
-                            import(/* webpackChunkName: "store_take" */"./views/app/pages/take/Create_take")
+                            import(/* webpackChunkName: "store_take" */"./views/app/pages/take/create_take")
                     },
                     {
                         name: "edit_take",
                         path: "edit/:id",
                         component: () =>
-                            import(/* webpackChunkName: "edit_take" */"./views/app/pages/take/Edit_take")
+                            import(/* webpackChunkName: "edit_take" */"./views/app/pages/take/edit_take")
                     },
                     {
                         name: "take_categories",
