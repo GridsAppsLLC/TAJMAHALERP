@@ -14,6 +14,10 @@ class CreateProductCostHistoriesTable extends Migration
      */
     public function up()
     {
+        if (Schema::hasTable('product_cost_histories')) {
+            return;
+        }
+
         Schema::create('product_cost_histories', function (Blueprint $table) {
             $table->engine = 'InnoDB';
             $table->integer('id', true);
@@ -31,7 +35,7 @@ class CreateProductCostHistoriesTable extends Migration
      */
     public function down()
     {
-        Schema::drop('product_cost_histories');
+        Schema::dropIfExists('product_cost_histories');
     }
 
 }
