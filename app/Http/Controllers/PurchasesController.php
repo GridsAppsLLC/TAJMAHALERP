@@ -194,7 +194,7 @@ class PurchasesController extends BaseController
                     $productsVariants = ProductVariant::where('product_id', $detail->product_id)
                         ->where('id', $detail->product_variant_id)->first();
 
-                    $detail_data['code'] = $productsVariants->name . '-' . $detail['product']['code'];
+                    $detail_data['code'] = variantCode($productsVariants, $detail['product']['code']);
 
                 } else {
                     $detail_data['code'] = $detail['product']['name'] . '-' . $detail['product']['code'];
@@ -815,7 +815,7 @@ class PurchasesController extends BaseController
                 $productsVariants = ProductVariant::where('product_id', $detail->product_id)
                     ->where('id', $detail->product_variant_id)->first();
 
-                $data['code'] = $productsVariants->name . '-' . $detail['product']['code'];
+                $data['code'] = variantCode($productsVariants, $detail['product']['code']);
 
             } else {
                 $data['code'] = $detail['product']['code'];
@@ -966,7 +966,7 @@ class PurchasesController extends BaseController
                 $productsVariants = ProductVariant::where('product_id', $detail->product_id)
                     ->where('id', $detail->product_variant_id)->first();
 
-                $data['code'] = $productsVariants->name . '-' . $detail['product']['code'];
+                $data['code'] = variantCode($productsVariants, $detail['product']['code']);
             } else {
                 $data['code'] = $detail['product']['code'];
             }
@@ -1054,7 +1054,7 @@ class PurchasesController extends BaseController
                 $productsVariants = ProductVariant::where('product_id', $detail->product_id)
                     ->where('id', $detail->product_variant_id)->first();
 
-                $data['code'] = $productsVariants->name . '-' . $detail['product']['code'];
+                $data['code'] = variantCode($productsVariants, $detail['product']['code']);
             } else {
                 $data['code'] = $detail['product']['code'];
             }
@@ -1207,7 +1207,7 @@ class PurchasesController extends BaseController
                     ->where('id', $detail->product_variant_id)->first();
 
                 $item_product ? $data['del'] = 0 : $data['del'] = 1;
-                $data['code'] = $productsVariants->name . '-' . $detail['product']['code'];
+                $data['code'] = variantCode($productsVariants, $detail['product']['code']);
                 $data['product_variant_id'] = $detail->product_variant_id;
 
                 if ($unit && $unit->operator == '/') {

@@ -329,10 +329,14 @@ class PosController extends BaseController
 
         $product_warehouse_data = product_warehouse::where('warehouse_id', $request->warehouse_id)
             ->with(['product', 'product.unitSale','product.upsales'])
-            ->whereHas('product', function ($q) use ($request) {
+            ->where(function ($q) use ($request) {
                 $search = trim($request->input('query', ''));
-                $q->where('name', 'like', '%' . $search . '%')
-                    ->orWhere('code', 'like', '%' . $search . '%');
+                $q->whereHas('product', function ($q) use ($search) {
+                    $q->where('name', 'like', '%' . $search . '%')
+                        ->orWhere('code', 'like', '%' . $search . '%');
+                })->orWhereHas('productVariant', function ($q) use ($search) {
+                    $q->where('code', 'like', '%' . $search . '%');
+                });
             })
             ->where('deleted_at', '=', null)
             ->where(function ($query) use ($request) {
@@ -395,7 +399,7 @@ class PosController extends BaseController
                 $item['product_variant_id'] = $product_warehouse->product_variant_id;
                 $item['Variant'] = $productsVariants->name;
                 $item['Variant_Color'] = $productsVariants->color;
-                $item['code'] = $productsVariants->name . '-' . $product_warehouse['product']->code;
+                $item['code'] = variantCode($productsVariants, $product_warehouse['product']->code);
 
             } else if ($product_warehouse->product_variant_id === null) {
                 $item['product_variant_id'] = null;

@@ -393,7 +393,7 @@ class QuotationsController extends BaseController
                 $productsVariants = ProductVariant::where('product_id', $detail->product_id)
                     ->where('id', $detail->product_variant_id)->first();
 
-                $data['code'] = $productsVariants->name . '-' . $detail['product']['code'];
+                $data['code'] = variantCode($productsVariants, $detail['product']['code']);
 
             } else {
                 $data['code'] = $detail['product']['code'];
@@ -495,7 +495,7 @@ class QuotationsController extends BaseController
                 $productsVariants = ProductVariant::where('product_id', $detail->product_id)
                     ->where('id', $detail->product_variant_id)->first();
 
-                $data['code'] = $productsVariants->name . '-' . $detail['product']['code'];
+                $data['code'] = variantCode($productsVariants, $detail['product']['code']);
             } else {
                 $data['code'] = $detail['product']['code'];
             }
@@ -632,7 +632,7 @@ class QuotationsController extends BaseController
 
                 $item_product ? $data['del'] = 0 : $data['del'] = 1;
                 $data['product_variant_id'] = $detail->product_variant_id;
-                $data['code'] = $productsVariants->name . '-' . $detail['product']['code'];
+                $data['code'] = variantCode($productsVariants, $detail['product']['code']);
 
                 if ($unit && $unit->operator == '/') {
                     $data['stock'] = $item_product ? $item_product->qte * $unit->operator_value : 0;

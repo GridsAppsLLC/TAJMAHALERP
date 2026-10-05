@@ -623,7 +623,7 @@ class AdjustmentController extends BaseController
                 $data['quantity'] = $detail->quantity;
                 $data['product_id'] = $detail->product_id;
                 $data['product_variant_id'] = $detail->product_variant_id;
-                $data['code'] = $productsVariants->name . '-' . $detail['product']['code'];
+                $data['code'] = variantCode($productsVariants, $detail['product']['code']);
                 $data['name'] = $detail['product']['name'];
                 $data['current'] = $item_product ? $item_product->qte : 0;
                 $data['type'] = $detail->type;
@@ -693,7 +693,7 @@ class AdjustmentController extends BaseController
                     ->first();
 
                 $data['quantity'] = $detail->quantity;
-                $data['code'] = $productsVariants->name . '-' . $detail['product']['code'];
+                $data['code'] = variantCode($productsVariants, $detail['product']['code']);
                 $data['name'] = $detail['product']['name'];
                 $data['unit'] = $detail['product']['unit']->ShortName;
                 $data['type'] = $detail->type;

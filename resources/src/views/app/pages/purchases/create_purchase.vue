@@ -110,6 +110,7 @@
                                                     <span>{{detail.code}}</span>
                                                     <br>
                                                     <span class="badge badge-success">{{detail.name}}</span>
+                                                    <span v-if="detail.Variant" class="badge badge-info">{{detail.Variant}}</span>
                                                     <i @click="Modal_Updat_Detail(detail)" class="i-Edit"></i>
                                                 </td>
                                                 <td
@@ -434,6 +435,41 @@
                     </b-row>
                 </b-form>
             </b-modal>
+
+            <!-- Variants picker: choose quantity for each sub barcode -->
+            <b-modal size="lg" id="variants_picker" :title="variantPicker.name + ' - ' + variantPicker.code"
+                     ok-title="إضافة" cancel-title="إلغاء" @ok="Submit_Variants_Picker" @shown="Focus_Variant_Qty">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="bg-gray-300">
+                        <tr>
+                            <th>السب باركود</th>
+                            <th>اللون</th>
+                            <th>{{$t('CurrentStock')}}</th>
+                            <th style="width: 140px">{{$t('Qty')}}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr v-for="(item, index) in variantPicker.items" :key="item.product_variant_id">
+                            <td>{{item.code}}</td>
+                            <td>
+                                <span v-if="item.Variant_Color" class="d-inline-block rounded-circle border align-middle mr-1"
+                                      :style="{background: item.Variant_Color, width: '14px', height: '14px'}"></span>
+                                {{item.Variant}}
+                                <span v-if="item.in_list" class="badge badge-outline-success ml-1">مضاف</span>
+                            </td>
+                            <td>{{item.qte_purchase}} {{item.unitPurchase}}</td>
+                            <td>
+                                <input class="form-control form-control-sm" type="number" min="0"
+                                       :ref="'variant_qty_' + index"
+                                       v-model.number="item.pick_qty"
+                                       @keyup.enter="Submit_Variants_Picker">
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </b-modal>
         </validation-observer>
     </div>
 </template>
@@ -455,6 +491,7 @@
                 suppliers: [],
                 products: [],
                 ResultsVariants: [],
+                variantPicker: {product_id: "", name: "", code: "", items: []},
                 details: [],
                 totalQuantity: 0,
                 units: [],
@@ -675,28 +712,50 @@
 
             // Search Products
             search(input) {
-                console.log('Search:' + input);
-
                 if (input.length < 1) {
                     return [];
                 }
                 if (this.purchase.warehouse_id != "") {
-                    const product_filter = this.products.filter(product => product.code === input || product.barcode.includes(input));
-                    if (product_filter.length === 1) {
-                        this.SearchProduct(product_filter[0])
-                    } else {
-                            console.log('input is not barcode', input);
-
-                            //not valid number
-                            return this.products.filter(product => {
-                                return (
-                                    product.name.toLowerCase().includes(input.toLowerCase()) ||
-                                    product.code.toLowerCase().includes(input.toLowerCase()) ||
-                                    product.barcode.toLowerCase().includes(input.toLowerCase())
-                                );
-                            });
-                        
+                    // Scanned a sub barcode: add that variant directly
+                    const exact = this.products.filter(product => product.code === input);
+                    if (exact.length === 1) {
+                        this.SearchProduct(exact[0]);
+                        return [];
                     }
+                    // Scanned the main code: open the variants picker / add the product
+                    const main = this.products.filter(product => product.barcode === input);
+                    if (main.length > 0) {
+                        this.SearchProduct(main.length > 1 ? this.Group_Result(main[0]) : main[0]);
+                        return [];
+                    }
+                    const product_filter = this.products.filter(product => product.barcode.includes(input));
+                    if (product_filter.length === 1) {
+                        this.SearchProduct(product_filter[0]);
+                        return [];
+                    }
+
+                    const term = input.toLowerCase();
+                    const results = [];
+                    const groups = {};
+                    this.products.forEach(product => {
+                        if (
+                            !product.name.toLowerCase().includes(term) &&
+                            !product.code.toLowerCase().includes(term) &&
+                            !product.barcode.toLowerCase().includes(term)
+                        ) {
+                            return;
+                        }
+                        // One entry per product with variants, under its main code
+                        if (product.product_variant_id) {
+                            if (!groups[product.id]) {
+                                groups[product.id] = this.Group_Result(product);
+                                results.push(groups[product.id]);
+                            }
+                        } else {
+                            results.push(product);
+                        }
+                    });
+                    return results;
                 } else {
                     this.makeToast(
                         "warning",
@@ -706,7 +765,10 @@
                 }
             },
 
-            // get Result Value Search Products
+            // Search entry that stands for all variants of a product
+            Group_Result(product) {
+                return {...product, code: product.barcode, Variant: null, is_group: true};
+            },
 
             getResultValue(result) {
 
@@ -723,21 +785,56 @@
             // Submit Search Products
 
             SearchProduct(result) {
-                this.product = {};
-                if (
+                this.$refs.autocomplete.value = "";
+                if (result.is_group) {
+                    this.Open_Variants_Picker(result);
+                } else if (
                     this.details.length > 0 &&
                     this.details.some(detail => detail.code === result.code)
                 ) {
                     this.makeToast("warning", this.$t("AlreadyAdd"), this.$t("Warning"));
                 } else {
-                    this.product.code = result.code;
-                    this.product.quantity = 1;
-                    this.product.stock = result.qte_purchase;
-                    this.product.fix_stock = result.qte;
-                    this.product.product_variant_id = result.product_variant_id;
-                    this.Get_Product_Details(result.id);
+                    this.Get_Product_Details(result.id, [{row: result, quantity: 1}]);
                 }
-                this.$refs.autocomplete.value = "";
+            },
+
+            //------ Variants picker: list every sub barcode of the chosen main code
+            Open_Variants_Picker(result) {
+                this.variantPicker = {
+                    product_id: result.id,
+                    name: result.name,
+                    code: result.barcode,
+                    items: this.products
+                        .filter(product => product.id === result.id && product.product_variant_id)
+                        .map(product => ({
+                            ...product,
+                            pick_qty: "",
+                            in_list: this.details.some(detail => detail.code === product.code)
+                        }))
+                };
+                this.$bvModal.show("variants_picker");
+            },
+
+            Focus_Variant_Qty() {
+                const input = this.$refs.variant_qty_0;
+                if (input && input[0]) {
+                    input[0].focus();
+                }
+            },
+
+            Submit_Variants_Picker(event) {
+                if (event && event.preventDefault) {
+                    event.preventDefault();
+                }
+                const lines = this.variantPicker.items
+                    .filter(item => parseFloat(item.pick_qty) > 0)
+                    .map(item => ({row: item, quantity: parseFloat(item.pick_qty)}));
+                if (lines.length === 0) {
+                    this.makeToast("warning", this.$t("AddQuantity"), this.$t("Warning"));
+                    return;
+                }
+                this.Get_Product_Details(this.variantPicker.product_id, lines);
+                this.$bvModal.hide("variants_picker");
             },
 
             //---------------------- Event Select Warehouse ------------------------------\\
@@ -961,23 +1058,41 @@
 
             //---------------------------------Get Product Details ------------------------\\
 
-            Get_Product_Details(product_id) {
+            // lines: [{row: product from Products/Warehouse, quantity}] of the same product
+            Get_Product_Details(product_id, lines) {
                 axios.get("Products/" + product_id).then(response => {
-                    this.product.discount = 0;
-                    this.product.DiscountNet = 0;
-                    this.product.discount_Method = "2";
-                    this.product.product_id = response.data.id;
-                    this.product.name = response.data.name;
-                    this.product.Net_cost = response.data.Net_cost;
-                    this.product.Unit_cost = response.data.Unit_cost;
-                    this.product.taxe = response.data.tax_cost;
-                    this.product.tax_method = response.data.tax_method;
-                    this.product.tax_percent = response.data.tax_percent;
-                    this.product.unitPurchase = response.data.unitPurchase;
-                    this.product.fix_cost = response.data.fix_cost;
-                    this.product.purchase_unit_id = response.data.purchase_unit_id;
-                    this.add_product();
+                    lines.forEach(line => {
+                        // Variant already in the list: just add to its quantity
+                        const existing = this.details.find(detail => detail.code === line.row.code);
+                        if (existing) {
+                            existing.quantity = parseFloat(existing.quantity || 0) + line.quantity;
+                            return;
+                        }
+                        this.product = {
+                            code: line.row.code,
+                            quantity: line.quantity,
+                            stock: line.row.qte_purchase,
+                            fix_stock: line.row.qte,
+                            product_variant_id: line.row.product_variant_id,
+                            Variant: line.row.Variant,
+                            discount: 0,
+                            DiscountNet: 0,
+                            discount_Method: "2",
+                            product_id: response.data.id,
+                            name: response.data.name,
+                            Net_cost: response.data.Net_cost,
+                            Unit_cost: response.data.Unit_cost,
+                            taxe: response.data.tax_cost,
+                            tax_method: response.data.tax_method,
+                            tax_percent: response.data.tax_percent,
+                            unitPurchase: response.data.unitPurchase,
+                            fix_cost: response.data.fix_cost,
+                            purchase_unit_id: response.data.purchase_unit_id
+                        };
+                        this.add_product();
+                    });
                     this.Calcul_Total();
+                    this.$forceUpdate();
                 });
             },
 

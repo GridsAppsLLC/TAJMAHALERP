@@ -3313,7 +3313,7 @@ nprogress__WEBPACK_IMPORTED_MODULE_2___default.a.start();
 nprogress__WEBPACK_IMPORTED_MODULE_2___default.a.set(0.1);
 var self=this;
 self.SubmitProcessing=true;
-if(self.product.is_variant&&self.variants.length<=0){
+if(self.product.is_variant&&self.variants.length<=0&&!self.select_color.length){
 self.product.is_variant=false;
 }
 // append objet product

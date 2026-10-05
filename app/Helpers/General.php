@@ -393,3 +393,35 @@ function addHistoryTotalCostProductBD()
 
     return $ProductCostHistory ? true : false;
 }
+
+// Sub barcode of a product variant: product code + 2 digit suffix, unique across products and variants
+function generateVariantCode($productId, array $reserved = [])
+{
+    $productCode = Product::where('id', $productId)->value('code');
+    if (!$productCode) {
+        return null;
+    }
+
+    for ($i = 1; $i < 10000; $i++) {
+        $code = $productCode . str_pad($i, 2, '0', STR_PAD_LEFT);
+        if (in_array($code, $reserved, true)) {
+            continue;
+        }
+        if (ProductVariant::where('code', $code)->exists() || Product::where('code', $code)->exists()) {
+            continue;
+        }
+        return $code;
+    }
+
+    return null;
+}
+
+// Code shown for a variant line: its own sub barcode, or the old "variant-product code" form
+function variantCode($variant, $productCode)
+{
+    if ($variant && !empty($variant->code)) {
+        return $variant->code;
+    }
+
+    return ($variant ? $variant->name . '-' : '') . $productCode;
+}

@@ -5981,7 +5981,11 @@ if(input.length<1){
 return this.products_pos;//view all products when click search bar
 }
 if(this.sale.warehouse_id!=""){
-var product_filter=this.products_pos.filter(function(product){
+// exact sub barcode (color variant) first, then product barcode
+var exact_code=this.products_pos.filter(function(product){
+return product.code===input;
+});
+var product_filter=exact_code.length===1?exact_code:this.products_pos.filter(function(product){
 return product.code===input||product.barcode.includes(input);
 });
 if(product_filter.length===1){

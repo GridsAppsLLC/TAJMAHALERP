@@ -591,7 +591,7 @@ class EmployeePurchaseController extends BaseController
                     'product_variant_id' => $detail->product_variant_id,
                     'sale_unit_id' => $detail->sale_unit_id,
                     'code' => optional($detail->productVariant)->name
-                        ? optional($detail->productVariant)->name . '-' . optional($detail->product)->code
+                        ? variantCode($detail->productVariant, optional($detail->product)->code)
                         : optional($detail->product)->code,
                     'name' => optional($detail->product)->name,
                     'color' => $detail->color,

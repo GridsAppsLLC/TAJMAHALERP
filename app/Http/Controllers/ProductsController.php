@@ -157,7 +157,7 @@ class ProductsController extends BaseController
                 return collect($variants_values_exist)->contains($item['name']);
             });
 
-            $selected_colors = explode(',', $request->select_colors);
+            $selected_colors = array_values(array_filter(explode(',', (string) $request->select_colors)));
 
 
             \DB::transaction(function () use ($request, $filteredVariantsCustom, $selected_colors) {
@@ -224,16 +224,23 @@ class ProductsController extends BaseController
 
                 // Store Variants Product
                 if ($request['is_variant'] == 'true') {
-                    foreach ($selected_colors as $color) {
-                        foreach (\request('variants') as $variant) {
-                            $Product_variants_data[] = [
-                                'product_id' => $Product->id,
-                                'name' => getColorByCode($color) . '-' . $variant,
-                                'color' => $color,
-                            ];
-                        }
+                    $Product_variants_data = [];
+                    $variant_codes = [];
+                    foreach ($this->combineColorsAndSizes($selected_colors, (array) $request['variants']) as $variant) {
+                        $variant_code = generateVariantCode($Product->id, $variant_codes);
+                        $variant_codes[] = $variant_code;
+                        $Product_variants_data[] = [
+                            'product_id' => $Product->id,
+                            'name' => $variant['name'],
+                            'code' => $variant_code,
+                            'color' => $variant['color'],
+                        ];
                     }
-                    ProductVariant::insert($Product_variants_data);
+                    if ($Product_variants_data) {
+                        ProductVariant::insert($Product_variants_data);
+                    } else {
+                        $Product->update(['is_variant' => 0]);
+                    }
                 }
 
                 //--Store Product Warehouse
@@ -305,6 +312,28 @@ class ProductsController extends BaseController
 
             ]);
 
+            // Sub barcodes of the variants must be unique
+            $variantCodes = [];
+            foreach ((array) $request['variants'] as $variant) {
+                if (empty($variant['code']) || $variant['code'] === 'null') {
+                    continue;
+                }
+                $variantCode = trim($variant['code']);
+                $usedByVariant = ProductVariant::where('code', $variantCode)
+                    ->whereNull('deleted_at')
+                    ->when(isset($variant['id']), function ($q) use ($variant) {
+                        $q->where('id', '!=', $variant['id']);
+                    })
+                    ->exists();
+                $usedByProduct = Product::where('code', $variantCode)->whereNull('deleted_at')->exists();
+                if (in_array($variantCode, $variantCodes, true) || $usedByVariant || $usedByProduct) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'variant_code' => ['Sub barcode ' . $variantCode . ' already used'],
+                    ]);
+                }
+                $variantCodes[] = $variantCode;
+            }
+
             \DB::transaction(function () use ($request, $id) {
 
                 $Product = Product::where('id', $id)
@@ -357,13 +386,34 @@ class ProductsController extends BaseController
                 }
                 //for end up sale
 
-                if ($request['is_variant'] == 'true') {
+                // Keep existing variants (with id) and expand new ones with the selected colors
+                $selected_colors = array_values(array_filter(explode(',', (string) $request->select_colors)));
+                $existingVariants = [];
+                $newSizes = [];
+                foreach ((array) $request['variants'] as $variant) {
+                    if (isset($variant['id'])) {
+                        $existingVariants[] = $variant;
+                    } elseif (!empty($variant['text'])) {
+                        $newSizes[] = $variant['text'];
+                    }
+                }
+                $newVariants = [];
+                foreach ($this->combineColorsAndSizes($selected_colors, $newSizes) as $variant) {
+                    $newVariants[] = ['text' => $variant['name'], 'color' => $variant['color']];
+                }
+                $requestVariants = array_merge($existingVariants, $newVariants);
+
+                if ($request['is_variant'] == 'true' && empty($requestVariants)) {
+                    $Product->is_variant = 0;
+                }
+
+                if ($Product->is_variant) {
 
                     if ($oldVariants->isNotEmpty()) {
                         $new_variants_id = [];
                         $var = 'id';
 
-                        foreach ($request['variants'] as $new_id) {
+                        foreach ($requestVariants as $new_id) {
                             if (array_key_exists($var, $new_id)) {
                                 $new_variants_id[] = $new_id['id'];
                             } else {
@@ -385,7 +435,7 @@ class ProductsController extends BaseController
                             }
                         }
 
-                        foreach ($request['variants'] as $key => $variant) {
+                        foreach ($requestVariants as $key => $variant) {
                             if (array_key_exists($var, $variant)) {
 
                                 $ProductVariantDT = new ProductVariant;
@@ -397,6 +447,9 @@ class ProductsController extends BaseController
                                 $ProductVariantUP['product_id'] = $variant['product_id'];
                                 $ProductVariantUP['name'] = $variant['text'];
                                 $ProductVariantUP['qty'] = $variant['qty'];
+                                $ProductVariantUP['code'] = !empty($variant['code']) && $variant['code'] !== 'null'
+                                    ? $variant['code']
+                                    : (ProductVariant::where('id', $variant['id'])->value('code') ?: generateVariantCode($id));
 
                             } else {
                                 $ProductVariantDT = new ProductVariant;
@@ -404,6 +457,8 @@ class ProductsController extends BaseController
                                 //-- Field Required
                                 $ProductVariantDT->product_id = $id;
                                 $ProductVariantDT->name = $variant['text'];
+                                $ProductVariantDT->color = $variant['color'] ?? null;
+                                $ProductVariantDT->code = generateVariantCode($id);
                                 $ProductVariantDT->qty = 0.00;
                                 $ProductVariantUP['product_id'] = $id;
                                 $ProductVariantUP['name'] = $variant['text'];
@@ -438,13 +493,15 @@ class ProductsController extends BaseController
                                 'deleted_at' => Carbon::now(),
                             ]);
 
-                        foreach ($request['variants'] as $variant) {
+                        foreach ($requestVariants as $variant) {
                             $product_warehouse_DT = [];
                             $ProductVarDT = new ProductVariant;
 
                             //-- Field Required
                             $ProductVarDT->product_id = $id;
                             $ProductVarDT->name = $variant['text'];
+                            $ProductVarDT->color = $variant['color'] ?? null;
+                            $ProductVarDT->code = generateVariantCode($id);
                             $ProductVarDT->save();
 
                             //-- Store Product warehouse
@@ -658,7 +715,7 @@ class ProductsController extends BaseController
                 ->where('deleted_at', null)
                 ->get();
             foreach ($productsVariants as $variant) {
-                $item['ProductVariant'][] = $variant->name;
+                $item['ProductVariant'][] = $variant->code ? $variant->name . ' (' . $variant->code . ')' : $variant->name;
 
                 foreach ($warehouses as $warehouse) {
                     $product_warehouse = DB::table('product_warehouse')
@@ -733,11 +790,13 @@ class ProductsController extends BaseController
 
             if ($product_warehouse->product_variant_id) {
                 $item['product_variant_id'] = $product_warehouse->product_variant_id;
-                $item['code'] = $product_warehouse['productVariant']->name . '-' . $product_warehouse['product']->code;
+                $item['code'] = variantCode($product_warehouse['productVariant'], $product_warehouse['product']->code);
                 $item['Variant'] = $product_warehouse['productVariant']->name;
+                $item['Variant_Color'] = $product_warehouse['productVariant']->color;
             } else {
                 $item['product_variant_id'] = null;
                 $item['Variant'] = null;
+                $item['Variant_Color'] = null;
                 $item['code'] = $product_warehouse['product']->code;
             }
 
@@ -885,7 +944,7 @@ class ProductsController extends BaseController
             foreach ($product_warehouse_data as $product_warehouse) {
                 if ($product_warehouse->qte <= $product_warehouse['product']->stock_alert) {
                     if ($product_warehouse->product_variant_id !== null) {
-                        $item['code'] = $product_warehouse['productVariant']->name . '-' . $product_warehouse['product']->code;
+                        $item['code'] = variantCode($product_warehouse['productVariant'], $product_warehouse['product']->code);
                     } else {
                         $item['code'] = $product_warehouse['product']->code;
                     }
@@ -1079,6 +1138,7 @@ class ProductsController extends BaseController
             foreach ($productsVariants as $variant) {
                 $variant_item['id'] = $variant->id;
                 $variant_item['text'] = $variant->name;
+                $variant_item['code'] = $variant->code;
                 $variant_item['qty'] = $variant->qty;
                 $variant_item['product_id'] = $variant->product_id;
                 $item['ProductVariant'][] = $variant_item;
@@ -1125,6 +1185,7 @@ class ProductsController extends BaseController
             'units' => $units,
             'units_sub' => $product_units,
             'upsales' => $upsales_data,
+            'colors' => getAllColors(),
         ]);
 
     }
@@ -1292,4 +1353,31 @@ class ProductsController extends BaseController
     }
 
 
+    // Build variant names from selected colors and sizes (either list may be empty)
+    private function combineColorsAndSizes(array $colors, array $sizes)
+    {
+        $sizes = array_values(array_filter($sizes, function ($size) {
+            return $size !== null && $size !== '';
+        }));
+        $variants = [];
+
+        if (empty($colors)) {
+            foreach ($sizes as $size) {
+                $variants[] = ['name' => $size, 'color' => null];
+            }
+            return $variants;
+        }
+
+        foreach ($colors as $color) {
+            $colorName = getColorByCode($color) ?? $color;
+            if (empty($sizes)) {
+                $variants[] = ['name' => $colorName, 'color' => $color];
+            }
+            foreach ($sizes as $size) {
+                $variants[] = ['name' => $colorName . '-' . $size, 'color' => $color];
+            }
+        }
+
+        return $variants;
+    }
 }

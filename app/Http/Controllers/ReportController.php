@@ -939,7 +939,7 @@ class ReportController extends BaseController
             foreach ($product_warehouse_data as $product_warehouse) {
                 if ($product_warehouse->qte <= $product_warehouse['product']->stock_alert) {
                     if ($product_warehouse->product_variant_id !== null) {
-                        $item['code'] = $product_warehouse['productVariant']->name . '-' . $product_warehouse['product']->code;
+                        $item['code'] = variantCode($product_warehouse['productVariant'], $product_warehouse['product']->code);
                     } else {
                         $item['code'] = $product_warehouse['product']->code;
                     }
@@ -1633,7 +1633,7 @@ class ReportController extends BaseController
                     $productsVariants = ProductVariant::where('product_id', $detail->product_id)
                         ->where('id', $detail->product_variant_id)->first();
 
-                    $detail_data['code'] = $productsVariants->name . '-' . $detail['product']['code'];
+                    $detail_data['code'] = variantCode($productsVariants, $detail['product']['code']);
 
                 } else {
                     $detail_data['code'] = $detail['product']['name'] . '-' . $detail['product']['code'];
@@ -2433,7 +2433,7 @@ class ReportController extends BaseController
                     $productsVariants = ProductVariant::where('product_id', $detail->product_id)
                         ->where('id', $detail->product_variant_id)->first();
 
-                    $detail_data['code'] = $productsVariants->name . '-' . $detail['product']['code'];
+                    $detail_data['code'] = variantCode($productsVariants, $detail['product']['code']);
 
                 } else {
                     $detail_data['code'] = $detail['product']['name'] . '-' . $detail['product']['code'];

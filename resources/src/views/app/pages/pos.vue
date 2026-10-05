@@ -2873,7 +2873,9 @@
                     return this.products_pos;//view all products when click search bar
                 }
                 if (this.sale.warehouse_id != "") {
-                    const product_filter = this.products_pos.filter(
+                    // exact sub barcode (color variant) first, then product barcode
+                    const exact_code = this.products_pos.filter(product => product.code === input);
+                    const product_filter = exact_code.length === 1 ? exact_code : this.products_pos.filter(
                         product => product.code === input || product.barcode.includes(input)
                     );
                     if (product_filter.length === 1) {

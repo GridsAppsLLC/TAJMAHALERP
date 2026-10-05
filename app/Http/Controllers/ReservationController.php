@@ -468,7 +468,7 @@ class ReservationController extends BaseController
                     'product_id' => $detail->product_id,
                     'product_variant_id' => $detail->product_variant_id,
                     'code' => optional($detail->productVariant)->name
-                        ? optional($detail->productVariant)->name . '-' . optional($detail->product)->code
+                        ? variantCode($detail->productVariant, optional($detail->product)->code)
                         : optional($detail->product)->code,
                     'name' => optional($detail->product)->name,
                     'quantity' => $detail->quantity,

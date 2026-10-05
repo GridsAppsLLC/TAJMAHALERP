@@ -2081,6 +2081,37 @@ _export({ target: 'Array', proto: true, forced: BROKEN_ON_SPARSE || BROKEN_ON_SP
 // https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
 addToUnscopables('includes');
 
+var arrayMethodIsStrict = function (METHOD_NAME, argument) {
+  var method = [][METHOD_NAME];
+  return !!method && fails(function () {
+    // eslint-disable-next-line no-useless-call -- required for testing
+    method.call(null, argument || function () { return 1; }, 1);
+  });
+};
+
+/* eslint-disable es/no-array-prototype-indexof -- required for testing */
+
+
+var $indexOf = arrayIncludes.indexOf;
+
+
+var nativeIndexOf = functionUncurryThisClause([].indexOf);
+
+var NEGATIVE_ZERO = !!nativeIndexOf && 1 / nativeIndexOf([1], 1, -0) < 0;
+var FORCED$2 = NEGATIVE_ZERO || !arrayMethodIsStrict('indexOf');
+
+// `Array.prototype.indexOf` method
+// https://tc39.es/ecma262/#sec-array.prototype.indexof
+_export({ target: 'Array', proto: true, forced: FORCED$2 }, {
+  indexOf: function indexOf(searchElement /* , fromIndex = 0 */) {
+    var fromIndex = arguments.length > 1 ? arguments[1] : undefined;
+    return NEGATIVE_ZERO
+      // convert -0 to +0
+      ? nativeIndexOf(this, searchElement, fromIndex) || 0
+      : $indexOf(this, searchElement, fromIndex);
+  }
+});
+
 var iterators = Object.create ? Object.create(null) : {};
 
 var correctPrototypeGetter = !fails(function () {
@@ -2414,14 +2445,6 @@ var arrayReduce = {
   right: createMethod$2(true)
 };
 
-var arrayMethodIsStrict = function (METHOD_NAME, argument) {
-  var method = [][METHOD_NAME];
-  return !!method && fails(function () {
-    // eslint-disable-next-line no-useless-call -- required for testing
-    method.call(null, argument || function () { return 1; }, 1);
-  });
-};
-
 /* global Bun, Deno -- detection */
 
 
@@ -2453,11 +2476,11 @@ var $reduce = arrayReduce.left;
 // Chrome 80-82 has a critical bug
 // https://bugs.chromium.org/p/chromium/issues/detail?id=1049982
 var CHROME_BUG = !environmentIsNode && environmentV8Version > 79 && environmentV8Version < 83;
-var FORCED$2 = CHROME_BUG || !arrayMethodIsStrict('reduce');
+var FORCED$3 = CHROME_BUG || !arrayMethodIsStrict('reduce');
 
 // `Array.prototype.reduce` method
 // https://tc39.es/ecma262/#sec-array.prototype.reduce
-_export({ target: 'Array', proto: true, forced: FORCED$2 }, {
+_export({ target: 'Array', proto: true, forced: FORCED$3 }, {
   reduce: function reduce(callbackfn /* , initialValue */) {
     var length = arguments.length;
     return $reduce(this, callbackfn, length, length > 1 ? arguments[1] : undefined);
@@ -2714,7 +2737,7 @@ var toNumber = function (argument) {
   } return +it;
 };
 
-var FORCED$3 = isForced_1(NUMBER, !NativeNumber(' 0o1') || !NativeNumber('0b1') || NativeNumber('+0x1'));
+var FORCED$4 = isForced_1(NUMBER, !NativeNumber(' 0o1') || !NativeNumber('0b1') || NativeNumber('+0x1'));
 
 var calledWithNew = function (dummy) {
   // includes check on 1..constructor(foo) case
@@ -2729,9 +2752,9 @@ var NumberWrapper = function Number(value) {
 };
 
 NumberWrapper.prototype = NumberPrototype;
-if (FORCED$3 && !isPure) NumberPrototype.constructor = NumberWrapper;
+if (FORCED$4 && !isPure) NumberPrototype.constructor = NumberWrapper;
 
-_export({ global: true, constructor: true, wrap: true, forced: FORCED$3 }, {
+_export({ global: true, constructor: true, wrap: true, forced: FORCED$4 }, {
   Number: NumberWrapper
 });
 
@@ -2750,16 +2773,16 @@ var copyConstructorProperties$1 = function (target, source) {
     }
   }
 };
-if (FORCED$3 || isPure) copyConstructorProperties$1(path[NUMBER], NativeNumber);
+if (FORCED$4 || isPure) copyConstructorProperties$1(path[NUMBER], NativeNumber);
 
 var nativeGetOwnPropertyDescriptor$1 = objectGetOwnPropertyDescriptor.f;
 
 
-var FORCED$4 = !descriptors || fails(function () { nativeGetOwnPropertyDescriptor$1(1); });
+var FORCED$5 = !descriptors || fails(function () { nativeGetOwnPropertyDescriptor$1(1); });
 
 // `Object.getOwnPropertyDescriptor` method
 // https://tc39.es/ecma262/#sec-object.getownpropertydescriptor
-_export({ target: 'Object', stat: true, forced: FORCED$4, sham: !descriptors }, {
+_export({ target: 'Object', stat: true, forced: FORCED$5, sham: !descriptors }, {
   getOwnPropertyDescriptor: function getOwnPropertyDescriptor(it, key) {
     return nativeGetOwnPropertyDescriptor$1(toIndexedObject(it), key);
   }
@@ -3476,6 +3499,12 @@ warehouses:[],
 suppliers:[],
 products:[],
 ResultsVariants:[],
+variantPicker:{
+product_id:"",
+name:"",
+code:"",
+items:[]
+},
 details:[],
 totalQuantity:0,
 units:[],
@@ -3664,29 +3693,64 @@ this.$bvModal.hide("form_Update_Detail");
 },
 // Search Products
 search:function search(input){
-console.log('Search:'+input);
+var _this4=this;
 if(input.length<1){
 return [];
 }
 if(this.purchase.warehouse_id!=""){
+// Scanned a sub barcode: add that variant directly
+var exact=this.products.filter(function(product){
+return product.code===input;
+});
+if(exact.length===1){
+this.SearchProduct(exact[0]);
+return [];
+}
+// Scanned the main code: open the variants picker / add the product
+var main=this.products.filter(function(product){
+return product.barcode===input;
+});
+if(main.length>0){
+this.SearchProduct(main.length>1?this.Group_Result(main[0]):main[0]);
+return [];
+}
 var product_filter=this.products.filter(function(product){
-return product.code===input||product.barcode.includes(input);
+return product.barcode.includes(input);
 });
 if(product_filter.length===1){
 this.SearchProduct(product_filter[0]);
-}else {
-console.log('input is not barcode',input);
-
-//not valid number
-return this.products.filter(function(product){
-return product.name.toLowerCase().includes(input.toLowerCase())||product.code.toLowerCase().includes(input.toLowerCase())||product.barcode.toLowerCase().includes(input.toLowerCase());
-});
+return [];
 }
+var term=input.toLowerCase();
+var results=[];
+var groups={};
+this.products.forEach(function(product){
+if(!product.name.toLowerCase().includes(term)&&!product.code.toLowerCase().includes(term)&&!product.barcode.toLowerCase().includes(term)){
+return;
+}
+// One entry per product with variants, under its main code
+if(product.product_variant_id){
+if(!groups[product.id]){
+groups[product.id]=_this4.Group_Result(product);
+results.push(groups[product.id]);
+}
+}else {
+results.push(product);
+}
+});
+return results;
 }else {
 this.makeToast("warning",this.$t("SelectWarehouse"),this.$t("Warning"));
 }
 },
-// get Result Value Search Products
+// Search entry that stands for all variants of a product
+Group_Result:function Group_Result(product){
+return _objectSpread(_objectSpread({},product),{},{
+code:product.barcode,
+Variant:null,
+is_group:true
+});
+},
 getResultValue:function getResultValue(result){
 return result.code+" "+"("+result.name+")";
 },
@@ -3698,20 +3762,64 @@ console.log(this.ResultsVariants);
 },
 // Submit Search Products
 SearchProduct:function SearchProduct(result){
-this.product={};
-if(this.details.length>0&&this.details.some(function(detail){
+this.$refs.autocomplete.value="";
+if(result.is_group){
+this.Open_Variants_Picker(result);
+}else if(this.details.length>0&&this.details.some(function(detail){
 return detail.code===result.code;
 })){
 this.makeToast("warning",this.$t("AlreadyAdd"),this.$t("Warning"));
 }else {
-this.product.code=result.code;
-this.product.quantity=1;
-this.product.stock=result.qte_purchase;
-this.product.fix_stock=result.qte;
-this.product.product_variant_id=result.product_variant_id;
-this.Get_Product_Details(result.id);
+this.Get_Product_Details(result.id,[{
+row:result,
+quantity:1
+}]);
 }
-this.$refs.autocomplete.value="";
+},
+//------ Variants picker: list every sub barcode of the chosen main code
+Open_Variants_Picker:function Open_Variants_Picker(result){
+var _this5=this;
+this.variantPicker={
+product_id:result.id,
+name:result.name,
+code:result.barcode,
+items:this.products.filter(function(product){
+return product.id===result.id&&product.product_variant_id;
+}).map(function(product){
+return _objectSpread(_objectSpread({},product),{},{
+pick_qty:"",
+in_list:_this5.details.some(function(detail){
+return detail.code===product.code;
+})
+});
+})
+};
+this.$bvModal.show("variants_picker");
+},
+Focus_Variant_Qty:function Focus_Variant_Qty(){
+var input=this.$refs.variant_qty_0;
+if(input&&input[0]){
+input[0].focus();
+}
+},
+Submit_Variants_Picker:function Submit_Variants_Picker(event){
+if(event&&event.preventDefault){
+event.preventDefault();
+}
+var lines=this.variantPicker.items.filter(function(item){
+return parseFloat(item.pick_qty)>0;
+}).map(function(item){
+return {
+row:item,
+quantity:parseFloat(item.pick_qty)
+};
+});
+if(lines.length===0){
+this.makeToast("warning",this.$t("AddQuantity"),this.$t("Warning"));
+return;
+}
+this.Get_Product_Details(this.variantPicker.product_id,lines);
+this.$bvModal.hide("variants_picker");
 },
 //---------------------- Event Select Warehouse ------------------------------\\
 Selected_Warehouse:function Selected_Warehouse(value){
@@ -3719,10 +3827,10 @@ this.Get_Products_By_Warehouse(value);
 },
 //------------------------------------ Get Products By Warehouse -------------------------\\
 Get_Products_By_Warehouse:function Get_Products_By_Warehouse(id){
-var _this4=this;
+var _this6=this;
 axios.get("Products/Warehouse/"+id+"?stock="+0).then(function(_ref3){
 var data=_ref3.data;
-return _this4.products=data;
+return _this6.products=data;
 });
 },
 //----------------------------------------- Add product -------------------------\\
@@ -3846,7 +3954,7 @@ return true;
 },
 //--------------------------------- Create Purchase -------------------------\\
 Create_Purchase:function Create_Purchase(){
-var _this5=this;
+var _this7=this;
 if(this.verifiedForm()){
 this.SubmitProcessing=true;
 // Start the progress bar.
@@ -3867,16 +3975,16 @@ details:this.details
 }).then(function(response){
 // Complete the animation of theprogress bar.
 nprogress__WEBPACK_IMPORTED_MODULE_1___default.a.done();
-_this5.makeToast("success",_this5.$t("Create.TitlePurchase"),_this5.$t("Success"));
-_this5.SubmitProcessing=false;
-_this5.$router.push({
+_this7.makeToast("success",_this7.$t("Create.TitlePurchase"),_this7.$t("Success"));
+_this7.SubmitProcessing=false;
+_this7.$router.push({
 name:"index_purchases"
 });
 })["catch"](function(error){
 // Complete the animation of theprogress bar.
 nprogress__WEBPACK_IMPORTED_MODULE_1___default.a.done();
-_this5.makeToast("danger",_this5.$t("InvalidData"),_this5.$t("Failed"));
-_this5.SubmitProcessing=false;
+_this7.makeToast("danger",_this7.$t("InvalidData"),_this7.$t("Failed"));
+_this7.SubmitProcessing=false;
 });
 }
 },
@@ -3887,39 +3995,59 @@ var len=this.details.length;
 this.product.detail_id=this.details[len-1].detail_id+1;
 },
 //---------------------------------Get Product Details ------------------------\\
-Get_Product_Details:function Get_Product_Details(product_id){
-var _this6=this;
+// lines: [{row: product from Products/Warehouse, quantity}] of the same product
+Get_Product_Details:function Get_Product_Details(product_id,lines){
+var _this8=this;
 axios.get("Products/"+product_id).then(function(response){
-_this6.product.discount=0;
-_this6.product.DiscountNet=0;
-_this6.product.discount_Method="2";
-_this6.product.product_id=response.data.id;
-_this6.product.name=response.data.name;
-_this6.product.Net_cost=response.data.Net_cost;
-_this6.product.Unit_cost=response.data.Unit_cost;
-_this6.product.taxe=response.data.tax_cost;
-_this6.product.tax_method=response.data.tax_method;
-_this6.product.tax_percent=response.data.tax_percent;
-_this6.product.unitPurchase=response.data.unitPurchase;
-_this6.product.fix_cost=response.data.fix_cost;
-_this6.product.purchase_unit_id=response.data.purchase_unit_id;
-_this6.add_product();
-_this6.Calcul_Total();
+lines.forEach(function(line){
+// Variant already in the list: just add to its quantity
+var existing=_this8.details.find(function(detail){
+return detail.code===line.row.code;
+});
+if(existing){
+existing.quantity=parseFloat(existing.quantity||0)+line.quantity;
+return;
+}
+_this8.product={
+code:line.row.code,
+quantity:line.quantity,
+stock:line.row.qte_purchase,
+fix_stock:line.row.qte,
+product_variant_id:line.row.product_variant_id,
+Variant:line.row.Variant,
+discount:0,
+DiscountNet:0,
+discount_Method:"2",
+product_id:response.data.id,
+name:response.data.name,
+Net_cost:response.data.Net_cost,
+Unit_cost:response.data.Unit_cost,
+taxe:response.data.tax_cost,
+tax_method:response.data.tax_method,
+tax_percent:response.data.tax_percent,
+unitPurchase:response.data.unitPurchase,
+fix_cost:response.data.fix_cost,
+purchase_unit_id:response.data.purchase_unit_id
+};
+_this8.add_product();
+});
+_this8.Calcul_Total();
+_this8.$forceUpdate();
 });
 },
 //---------------------------------------Get Elements Purchase ------------------------------\\
 GetElements:function GetElements(){
-var _this7=this;
+var _this9=this;
 axios.get("purchases/create").then(function(response){
-_this7.suppliers=response.data.suppliers;
-_this7.warehouses=response.data.warehouses;
-_this7.purchase=response.data.purchase;
-_this7.setDefaultSupplier();
-_this7.isLoading=false;
-_this7.Get_Products_By_Warehouse(_this7.purchase.warehouse_id);
+_this9.suppliers=response.data.suppliers;
+_this9.warehouses=response.data.warehouses;
+_this9.purchase=response.data.purchase;
+_this9.setDefaultSupplier();
+_this9.isLoading=false;
+_this9.Get_Products_By_Warehouse(_this9.purchase.warehouse_id);
 })["catch"](function(response){
 setTimeout(function(){
-_this7.isLoading=false;
+_this9.isLoading=false;
 },500);
 });
 },
@@ -4187,7 +4315,9 @@ colspan:"9"
 },[_vm._v(_vm._s(_vm.$t("NodataAvailable")))])]):_vm._e(),_vm._v(" "),_vm._l(_vm.details,function(detail){
 return _c("tr",[_c("td",[_vm._v(_vm._s(detail.detail_id))]),_vm._v(" "),_c("td",[_c("span",[_vm._v(_vm._s(detail.code))]),_vm._v(" "),_c("br"),_vm._v(" "),_c("span",{
 staticClass:"badge badge-success"
-},[_vm._v(_vm._s(detail.name))]),_vm._v(" "),_c("i",{
+},[_vm._v(_vm._s(detail.name))]),_vm._v(" "),detail.Variant?_c("span",{
+staticClass:"badge badge-info"
+},[_vm._v(_vm._s(detail.Variant))]):_vm._e(),_vm._v(" "),_c("i",{
 staticClass:"i-Edit",
 on:{
 click:function click($event){
@@ -4667,7 +4797,75 @@ attrs:{
 variant:"primary",
 type:"submit"
 }
-},[_vm._v(_vm._s(_vm.$t("submit")))])],1)],1)],1)],1)],1)],1)],1);
+},[_vm._v(_vm._s(_vm.$t("submit")))])],1)],1)],1)],1)],1),_vm._v(" "),_c("b-modal",{
+attrs:{
+size:"lg",
+id:"variants_picker",
+title:_vm.variantPicker.name+" - "+_vm.variantPicker.code,
+"ok-title":"إضافة",
+"cancel-title":"إلغاء"
+},
+on:{
+ok:_vm.Submit_Variants_Picker,
+shown:_vm.Focus_Variant_Qty
+}
+},[_c("div",{
+staticClass:"table-responsive"
+},[_c("table",{
+staticClass:"table table-sm table-hover mb-0"
+},[_c("thead",{
+staticClass:"bg-gray-300"
+},[_c("tr",[_c("th",[_vm._v("السب باركود")]),_vm._v(" "),_c("th",[_vm._v("اللون")]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.$t("CurrentStock")))]),_vm._v(" "),_c("th",{
+staticStyle:{
+width:"140px"
+}
+},[_vm._v(_vm._s(_vm.$t("Qty")))])])]),_vm._v(" "),_c("tbody",_vm._l(_vm.variantPicker.items,function(item,index){
+return _c("tr",{
+key:item.product_variant_id
+},[_c("td",[_vm._v(_vm._s(item.code))]),_vm._v(" "),_c("td",[item.Variant_Color?_c("span",{
+staticClass:"d-inline-block rounded-circle border align-middle mr-1",
+style:{
+background:item.Variant_Color,
+width:"14px",
+height:"14px"
+}
+}):_vm._e(),_vm._v("\n                            "+_vm._s(item.Variant)+"\n                            "),item.in_list?_c("span",{
+staticClass:"badge badge-outline-success ml-1"
+},[_vm._v("مضاف")]):_vm._e()]),_vm._v(" "),_c("td",[_vm._v(_vm._s(item.qte_purchase)+" "+_vm._s(item.unitPurchase))]),_vm._v(" "),_c("td",[_c("input",{
+directives:[{
+name:"model",
+rawName:"v-model.number",
+value:item.pick_qty,
+expression:"item.pick_qty",
+modifiers:{
+number:true
+}
+}],
+ref:"variant_qty_"+index,
+refInFor:true,
+staticClass:"form-control form-control-sm",
+attrs:{
+type:"number",
+min:"0"
+},
+domProps:{
+value:item.pick_qty
+},
+on:{
+keyup:function keyup($event){
+if(!$event.type.indexOf("key")&&_vm._k($event.keyCode,"enter",13,$event.key,"Enter"))return null;
+return _vm.Submit_Variants_Picker.apply(null,arguments);
+},
+input:function input($event){
+if($event.target.composing)return;
+_vm.$set(item,"pick_qty",_vm._n($event.target.value));
+},
+blur:function blur($event){
+return _vm.$forceUpdate();
+}
+}
+})])]);
+}),0)])])])],1)],1);
 };
 var staticRenderFns=[function(){
 var _vm=this,

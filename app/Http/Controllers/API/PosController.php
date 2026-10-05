@@ -298,7 +298,7 @@ class PosController extends BaseController
                 $item['product_variant_id'] = $product_warehouse->product_variant_id;
                 $item['Variant'] = $productsVariants->name;
                 $product_warehouse_product = $product_warehouse['product'];
-                $item['code'] = $productsVariants->name . '-' . $product_warehouse_product ? $product_warehouse_product->code : '';
+                $item['code'] = variantCode($productsVariants, $product_warehouse_product ? $product_warehouse_product->code : '');
 
 
             } else if ($product_warehouse->product_variant_id === null) {

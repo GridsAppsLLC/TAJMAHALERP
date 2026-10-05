@@ -404,6 +404,15 @@
                                             </label>
                                         </div>
                                     </b-col>
+                                    <!-- Color  -->
+                                    <b-col md="12" class="mb-2" v-show="product.is_variant">
+                                        <b-form-group :label="$t('Color')">
+                                            <v-select :multiple="true"
+                                                      :placeholder="$t('Choose_Color')" :reduce="label => label.value"
+                                                      v-model="select_color"
+                                                      :options="colors.map(colors => ({ label: colors.name, value: colors.id }))"/>
+                                        </b-form-group>
+                                    </b-col>
                                     <b-col md="12 mb-5" v-show="product.is_variant">
                                         <vue-tags-input
                                             placeholder="+ add"
@@ -413,6 +422,22 @@
                                             @adding-duplicate="showNotifDuplicate()"
                                             @tags-changed="newTags => variants = newTags"
                                         />
+                                    </b-col>
+                                    <!-- Sub barcode of each variant -->
+                                    <b-col md="12" class="mb-4" v-show="product.is_variant && variants.length">
+                                        <label class="mb-2">باركود فرعي لكل متغير</label>
+                                        <table class="table table-sm table-bordered mb-0">
+                                            <tbody>
+                                            <tr v-for="(variant, index) in variants" :key="variant.id || 'new-' + index">
+                                                <td class="align-middle" style="width: 40%">{{ variant.text }}</td>
+                                                <td>
+                                                    <input v-if="variant.id" type="text" class="form-control form-control-sm"
+                                                           v-model="variant.code" placeholder="تلقائي">
+                                                    <small v-else class="text-muted">يتولد تلقائياً عند الحفظ</small>
+                                                </td>
+                                            </tr>
+                                            </tbody>
+                                        </table>
                                     </b-col>
                                 </b-row>
                             </div>
@@ -516,6 +541,8 @@
                 units: [],
                 units_sub: [],
                 brands: [],
+                colors: [],
+                select_color: [],
                 roles: {},
                 variants: [],
                 product: {
@@ -629,6 +656,7 @@
                         this.units = response.data.units;
                         this.units_sub = response.data.units_sub;
                         this.upsales = response.data.upsales;
+                        this.colors = response.data.colors;
 
                         // this.Subcategories = response.data.Subcategories;
 
@@ -691,7 +719,8 @@
                 NProgress.set(0.1);
                 var self = this;
                 self.SubmitProcessing = true;
-                if (self.product.is_variant && self.variants.length <= 0) {
+                self.data = new FormData();
+                if (self.product.is_variant && self.variants.length <= 0 && !self.select_color.length) {
                     self.product.is_variant = false;
                 }
 
@@ -707,6 +736,10 @@
                             self.data.append("variants[" + i + "][" + key + "]", value);
                         });
                     }
+                }
+
+                if (self.select_color.length) {
+                    self.data.append("select_colors", self.select_color);
                 }
 
                 if (self.upsales.length) {
@@ -741,11 +774,13 @@
                         );
                     })
                     .catch(error => {
-                        if (error.errors.code.length > 0) {
-                            self.code_exist = error.errors.code[0];
+                        const errors = (error && error.errors) || {};
+                        if (errors.code && errors.code.length > 0) {
+                            self.code_exist = errors.code[0];
                         }
                         NProgress.done();
-                        this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
+                        const message = errors.variant_code ? errors.variant_code[0] : this.$t("InvalidData");
+                        this.makeToast("danger", message, this.$t("Failed"));
                         self.SubmitProcessing = false;
                     });
             }

@@ -9,7 +9,7 @@ class ProductVariant extends Model
     protected $table = 'product_variants';
 
     protected $fillable = [
-        'product_id', 'name','color', 'qty',
+        'product_id', 'name', 'code', 'color', 'qty',
     ];
 
     protected $casts = [

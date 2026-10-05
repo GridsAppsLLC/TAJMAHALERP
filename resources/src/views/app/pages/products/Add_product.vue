@@ -685,7 +685,7 @@
                 var self = this;
                 self.SubmitProcessing = true;
 
-                if (self.product.is_variant && self.variants.length <= 0) {
+                if (self.product.is_variant && self.variants.length <= 0 && !self.select_color.length) {
                     self.product.is_variant = false;
                 }
                 // append objet product
