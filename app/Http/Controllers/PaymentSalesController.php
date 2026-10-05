@@ -41,8 +41,8 @@ class PaymentSalesController extends BaseController
         $role = Auth::user()->roles()->first();
         $view_records = Role::findOrFail($role->id)->inRole('record_view');
         // Filter fields With Params to retriever
-        $param = array(0 => 'like', 1 => '=', 2 => 'like' , 3 => '=');
-        $columns = array(0 => 'Ref', 1 => 'sale_id', 2 => 'Reglement' , 3 => 'date');
+        $param = array(0 => 'like', 1 => 'like' , 2 => '=');
+        $columns = array(0 => 'Ref', 1 => 'Reglement' , 2 => 'date');
         $data = array();
 
         // Check If User Has Permission View  All Records
@@ -59,6 +59,11 @@ class PaymentSalesController extends BaseController
                     return $query->whereHas('sale.client', function ($q) use ($request) {
                         $q->where('id', '=', $request->client_id);
                     });
+                });
+            })
+            ->when($request->filled('sale_ref'), function ($query) use ($request) {
+                return $query->whereHas('sale', function ($q) use ($request) {
+                    $q->where('Ref', 'LIKE', "%{$request->sale_ref}%");
                 });
             });
         $Filtred = $helpers->filter($Payments, $columns, $param, $request)
@@ -91,21 +96,21 @@ class PaymentSalesController extends BaseController
 
             $item['date'] = $Payment->date;
             $item['Ref'] = $Payment->Ref;
-            $item['Ref_Sale'] = $Payment['sale']->Ref;
-            $item['client_name'] = $Payment['sale']['client']->name;
+            $item['Ref_Sale'] = optional($Payment->sale)->Ref;
+            $item['client_name'] = optional(optional($Payment->sale)->client)->name;
             $item['Reglement'] = $Payment->Reglement;
             $item['montant'] = number_format($Payment->montant, 2, '.', '');
 
             $data[] = $item;
         }
 
+        // Sales are filtered by Ref text instead of a dropdown: loading every sale
+        // (400k+) for the dropdown exhausted PHP memory and crashed this page.
         $clients = Client::where('deleted_at', '=', null)->get(['id', 'name']);
-        $sales = Sale::get(['Ref', 'id']);
 
         return response()->json([
             'totalRows' => $totalRows,
             'payments' => $data,
-            'sales' => $sales,
             'clients' => $clients,
         ]);
 

@@ -74,12 +74,7 @@
           <!-- Sale  -->
           <b-col md="12">
             <b-form-group :label="$t('Sale')">
-              <v-select
-                :reduce="label => label.value"
-                :placeholder="$t('PleaseSelect')"
-                v-model="Filter_sale"
-                :options="sales.map(sales => ({label: sales.Ref, value: sales.id}))"
-              />
+              <b-form-input :placeholder="$t('Reference')" v-model="Filter_sale"></b-form-input>
             </b-form-group>
           </b-col>
 
@@ -334,7 +329,7 @@ export default {
             this.Filter_date +
             "&client_id=" +
             this.Filter_client +
-            "&sale_id=" +
+            "&sale_ref=" +
             this.Filter_sale +
             "&Reglement=" +
             this.Filter_Reg +
@@ -351,7 +346,6 @@ export default {
         .then(response => {
           this.payments = response.data.payments;
           this.clients = response.data.clients;
-          this.sales = response.data.sales;
           this.totalRows = response.data.totalRows;
           // Complete the animation of theprogress bar.
           NProgress.done();

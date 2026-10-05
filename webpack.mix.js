@@ -32,6 +32,9 @@ mix.js('resources/src/main.js', 'public').js('resources/src/login.js', 'public')
         plugins: [
             new MomentLocalesPlugin(),
              new TargetsPlugin({
+                // No source maps are shipped; building them fails on Windows with
+                // "Multiple conflicting contents for sourcemap source".
+                sourceMaps: false,
                 browsers: [
                     "> 1%",
                     "last 2 versions",
