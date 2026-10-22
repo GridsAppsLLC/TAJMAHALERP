@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\EmployeeWageEntry;
 use App\Models\TurkeyShipment;
 use App\Models\TurkeyShipmentCompany;
+use App\Services\EmployeeWageService;
 use DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -75,6 +77,7 @@ class TurkeyShipmentController extends BaseController
 
             $this->syncCompanies($shipment, $data['companies'] ?? []);
             $this->syncTransfers($shipment, $data['transfers'] ?? []);
+            $this->syncWorkerWage($shipment);
 
             return $shipment;
         }, 10);
@@ -103,6 +106,7 @@ class TurkeyShipmentController extends BaseController
             $this->syncCompanies($shipment, $data['companies'] ?? []);
             $shipment->transfers()->delete();
             $this->syncTransfers($shipment, $data['transfers'] ?? []);
+            $this->syncWorkerWage($shipment);
         }, 10);
 
         return response()->json(['success' => true, 'id' => $shipment->id]);
@@ -114,6 +118,7 @@ class TurkeyShipmentController extends BaseController
         $shipment = TurkeyShipment::findOrFail($id);
 
         DB::transaction(function () use ($shipment) {
+            $this->reverseWorkerWage($shipment, 'حذف شحنة تركيا ' . $shipment->Ref);
             $shipment->companies()->delete();
             $shipment->transfers()->delete();
             $shipment->delete();
@@ -193,6 +198,29 @@ class TurkeyShipmentController extends BaseController
                 'notes' => $transfer['notes'] ?? null,
             ]);
         }
+    }
+
+    // The worker's fee for this shipment, in dollars, goes to the worker's wage account.
+    private function syncWorkerWage(TurkeyShipment $shipment)
+    {
+        $shipment->unsetRelation('companies');
+        $summary = $this->summary($shipment);
+
+        $entryId = app(EmployeeWageService::class)->syncShipmentFee(
+            $shipment->employee_wage_entry_id,
+            $shipment->shipping_worker_name,
+            $summary['workerFeesUsd'],
+            EmployeeWageEntry::CURRENCY_USD,
+            $shipment->date,
+            'أجرة شحن تركيا ' . $shipment->Ref . ' بالدولار $: ' . $summary['totalHighPieces'] . ' قطعة × 0.15 + ' . $summary['totalLowPieces'] . ' قطعة × 0.075',
+            'تعديل شحنة تركيا ' . $shipment->Ref
+        );
+        $shipment->update(['employee_wage_entry_id' => $entryId]);
+    }
+
+    private function reverseWorkerWage(TurkeyShipment $shipment, $reason)
+    {
+        app(EmployeeWageService::class)->reverseShipmentFee($shipment->employee_wage_entry_id, $reason);
     }
 
     // Σ(amount × rate) / Σ(amount): the shekels actually paid per dollar across all transfers.

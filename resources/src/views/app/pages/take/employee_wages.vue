@@ -85,7 +85,10 @@
                                     <strong>{{account.employee_name}}</strong>
                                     <div class="text-muted">{{account.Ref}} - {{accountTypeLabel(account.account_type)}}</div>
                                 </td>
-                                <td class="text-left">{{formatNumber(account.current_balance)}}</td>
+                                <td class="text-left">
+                                    <div v-for="balance in balanceList(account.balances)" :key="balance.currency">{{money(balance.amount, balance.currency)}}</div>
+                                    <div v-if="!balanceList(account.balances).length">{{money(0, 'ILS')}}</div>
+                                </td>
                             </tr>
                             </tbody>
                         </table>
@@ -107,10 +110,16 @@
                             </div>
                         </div>
                         <b-row>
-                            <b-col md="3" sm="6"><div class="total-box"><span>إجمالي النسب</span><strong>{{formatNumber(totals.total_commissions)}}</strong></div></b-col>
-                            <b-col md="3" sm="6"><div class="total-box"><span>إجمالي المكافآت</span><strong>{{formatNumber(totals.total_bonuses)}}</strong></div></b-col>
-                            <b-col md="3" sm="6"><div class="total-box"><span>إجمالي الإضافات</span><strong>{{formatNumber(totals.total_additions)}}</strong></div></b-col>
-                            <b-col md="3" sm="6"><div class="total-box final"><span>المستحق النهائي</span><strong>{{formatNumber(totals.net_total)}}</strong></div></b-col>
+                            <b-col md="3" sm="6"><div class="total-box"><span>إجمالي النسب (شيكل)</span><strong>{{money(totals.total_commissions, 'ILS')}}</strong></div></b-col>
+                            <b-col md="3" sm="6"><div class="total-box"><span>إجمالي المكافآت (شيكل)</span><strong>{{money(totals.total_bonuses, 'ILS')}}</strong></div></b-col>
+                            <b-col md="3" sm="6"><div class="total-box"><span>إجمالي الإضافات (شيكل)</span><strong>{{money(totals.total_additions, 'ILS')}}</strong></div></b-col>
+                            <b-col md="3" sm="6">
+                                <div class="total-box final">
+                                    <span>المستحق النهائي</span>
+                                    <strong v-for="balance in balanceList(totals.by_currency)" :key="balance.currency">{{money(balance.amount, balance.currency)}}</strong>
+                                    <strong v-if="!balanceList(totals.by_currency).length">{{money(0, 'ILS')}}</strong>
+                                </div>
+                            </b-col>
                         </b-row>
                     </b-card>
 
@@ -142,10 +151,11 @@
                             <b-col v-if="entryForm.calculation_method === 'percentage'" lg="3" md="6" sm="12"><b-form-group label="المبلغ الأساسي"><b-form-input type="number" min="0" v-model.number="entryForm.base_amount"></b-form-input></b-form-group></b-col>
                             <b-col v-if="entryForm.calculation_method === 'percentage'" lg="2" md="6" sm="12"><b-form-group label="النسبة %"><b-form-input type="number" min="0" v-model.number="entryForm.rate"></b-form-input></b-form-group></b-col>
                             <b-col v-if="entryForm.calculation_method === 'fixed'" lg="2" md="6" sm="12"><b-form-group label="المبلغ"><b-form-input type="number" min="0.01" v-model.number="entryForm.amount"></b-form-input></b-form-group></b-col>
+                            <b-col lg="2" md="6" sm="12"><b-form-group label="العملة"><b-form-select v-model="entryForm.currency" :options="currencyOptions"></b-form-select></b-form-group></b-col>
                             <b-col lg="4" md="8" sm="12"><b-form-group label="السبب / الملاحظات"><b-form-input v-model="entryForm.notes"></b-form-input></b-form-group></b-col>
                             <b-col lg="2" md="4" sm="12"><b-button block variant="success" :disabled="savingEntry" @click="saveEntry">إضافة</b-button></b-col>
                         </b-row>
-                        <div v-if="entryForm.calculation_method === 'percentage'" class="text-muted">المبلغ المستحق: {{formatNumber(calculatedAmount)}}</div>
+                        <div v-if="entryForm.calculation_method === 'percentage'" class="text-muted">المبلغ المستحق: {{money(calculatedAmount, entryForm.currency)}}</div>
                     </b-card>
 
                     <b-card class="mb-3 statement-card">
@@ -176,8 +186,8 @@
                                     <td>{{entryTypeLabel(entry.type)}}</td>
                                     <td>{{formatNumber(entry.base_amount)}}</td>
                                     <td>{{entry.rate || '-'}}</td>
-                                    <td>{{formatNumber(entry.signed_amount)}}</td>
-                                    <td>{{formatNumber(entry.balance_after)}}</td>
+                                    <td>{{money(entry.signed_amount, entry.currency)}}</td>
+                                    <td>{{money(entry.balance_after, entry.currency)}}</td>
                                     <td>{{entry.notes || entry.reversal_reason || '-'}}</td>
                                     <td class="no-print">{{entry.created_by_name || '-'}}</td>
                                     <td class="no-print">
@@ -205,13 +215,14 @@
                                     <th>النسب</th>
                                     <th>المكافآت</th>
                                     <th>الإضافات</th>
-                                    <th>المبلغ المسوى</th>
+                                    <th>المبلغ المسوى (شيكل)</th>
+                                    <th>الرصيد حسب العملة</th>
                                     <th>تاريخ التصفير</th>
                                     <th>إجراء</th>
                                 </tr>
                                 </thead>
                                 <tbody>
-                                <tr v-if="!archive.length"><td colspan="9" class="text-center text-muted">لا يوجد أرشيف</td></tr>
+                                <tr v-if="!archive.length"><td colspan="10" class="text-center text-muted">لا يوجد أرشيف</td></tr>
                                 <tr v-for="item in archive" :key="item.id">
                                     <td>{{item.Ref}}</td>
                                     <td>{{item.started_at}}</td>
@@ -219,7 +230,10 @@
                                     <td>{{formatNumber(item.total_commissions)}}</td>
                                     <td>{{formatNumber(item.total_bonuses)}}</td>
                                     <td>{{formatNumber(item.total_additions)}}</td>
-                                    <td>{{formatNumber(item.settled_amount)}}</td>
+                                    <td>{{money(item.settled_amount, 'ILS')}}</td>
+                                    <td>
+                                        <div v-for="balance in balanceList(item.currency_totals)" :key="balance.currency">{{money(balance.amount, balance.currency)}}</div>
+                                    </td>
                                     <td>{{item.closed_at}}</td>
                                     <td><b-button size="sm" variant="outline-primary" @click="openCycle(item.id)">فتح</b-button></td>
                                 </tr>
@@ -255,9 +269,14 @@ export default {
             cycle: null,
             entries: [],
             archive: [],
-            totals: { total_commissions: 0, total_bonuses: 0, total_additions: 0, net_total: 0 },
+            totals: { total_commissions: 0, total_bonuses: 0, total_additions: 0, net_total: 0, by_currency: {} },
             accountForm: { employee_id: "", employee_name: "", account_type: "percentage", default_rate: "", default_wage: "", notes: "" },
-            entryForm: { date: new Date().toISOString().slice(0, 10), type: "commission", calculation_method: "percentage", base_amount: "", rate: "", amount: "", notes: "" },
+            entryForm: { date: new Date().toISOString().slice(0, 10), type: "commission", calculation_method: "percentage", base_amount: "", rate: "", amount: "", currency: "ILS", notes: "" },
+            currencyOptions: [
+                { value: "ILS", text: "شيكل ₪" },
+                { value: "USD", text: "دولار $" },
+                { value: "JOD", text: "دينار" }
+            ],
             filter: { period: "current_cycle", date_from: "", date_to: "", cycle_id: "" },
             accountTypeOptions: [
                 { value: "percentage", text: "نسبة" },
@@ -433,7 +452,7 @@ export default {
             if (!confirm("هل أنت متأكد من تصفير حساب العامل وفتح دورة جديدة برصيد صفر؟")) {
                 return;
             }
-            const settled = prompt("المبلغ النهائي الذي تم تسويته", this.totals.net_total);
+            const settled = prompt("المبلغ النهائي الذي تم تسويته بالشيكل", this.totals.net_total);
             if (settled === null) {
                 return;
             }
@@ -591,6 +610,17 @@ export default {
         },
         formatNumber(value) {
             return Number(value || 0).toFixed(2);
+        },
+        money(value, currency) {
+            const symbol = { ILS: "₪", USD: "$", JOD: "دينار" }[currency || "ILS"] || currency;
+            return this.formatNumber(value) + " " + symbol;
+        },
+        // {ILS: 120, USD: 33.3} -> rows in a fixed order, skipping currencies with nothing in them
+        balanceList(balances) {
+            const map = balances || {};
+            return ["ILS", "USD", "JOD"].concat(Object.keys(map).filter(code => !["ILS", "USD", "JOD"].includes(code)))
+                .filter(code => map[code] !== undefined && Number(map[code]) !== 0)
+                .map(code => ({ currency: code, amount: map[code] }));
         },
         toast(message, variant) {
             if (this.$bvToast) {

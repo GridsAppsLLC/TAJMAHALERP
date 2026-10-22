@@ -477,7 +477,8 @@
                             <span style="text-transform: none;">www.tajmahal.ps</span>
                         </p>
                         <hr style="margin-top:0;margin-bottom: 0">
-                        <p style="font-size: 16px;"> {{$t('date')}} : {{invoice_pos.sale.date}}<br>
+                        <p style="font-size: 16px;"> {{$t('Reference')}} : {{invoice_pos.sale.Ref}}<br>
+                            {{$t('date')}} : {{invoice_pos.sale.date}}<br>
                             {{$t('Customer')}} : {{invoice_pos.sale.client_name}}<br>
                             {{$t('Cashier')}} : {{currentUser.username}}<br>
                         </p>
@@ -677,14 +678,19 @@
     import NProgress from "nprogress";
     import jsPDF from "jspdf";
     import "jspdf-autotable";
+    import VueBarcode from "vue-barcode";
 
     export default {
         metaInfo: {
             title: "Sale Return"
         },
+        components: {
+            barcode: VueBarcode
+        },
 
         data() {
             return {
+                barcodeFormat: "CODE128",
                 paymentProcessing: false,
                 isLoading: true,
                 serverParams: {

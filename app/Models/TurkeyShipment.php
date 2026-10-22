@@ -13,7 +13,7 @@ class TurkeyShipment extends Model
         'Ref', 'date', 'shipping_worker_name', 'packages', 'exchange_rate', 'bank_fees_usd',
         'local_transport_ils', 'external_transport_ils',
         'previous_shipping_balance_usd', 'remaining_shipping_transfer_usd',
-        'notes', 'created_by',
+        'notes', 'created_by', 'employee_wage_entry_id',
     ];
 
     protected $casts = [
@@ -26,6 +26,7 @@ class TurkeyShipment extends Model
         'previous_shipping_balance_usd' => 'double',
         'remaining_shipping_transfer_usd' => 'double',
         'created_by' => 'integer',
+        'employee_wage_entry_id' => 'integer',
     ];
 
     public function companies()

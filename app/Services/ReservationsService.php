@@ -101,6 +101,57 @@ class ReservationsService
         }
     }
 
+    /**
+     * Lock the stock rows of all sale lines and make sure the summed quantity per
+     * product/variant does not exceed what is available after reservations.
+     * Must be called inside a DB transaction.
+     */
+    public function assertAvailableForLines($warehouseId, array $details)
+    {
+        $requestedByKey = [];
+        $linesByKey = [];
+        foreach ($details as $detail) {
+            $variantId = $detail['product_variant_id'] ?? null;
+            $key = $detail['product_id'] . ':' . ($variantId ?: '');
+            $requested = $this->toBaseQuantity($detail['quantity'], $detail['sale_unit_id'] ?? null);
+
+            if (!is_numeric($detail['quantity']) || $requested <= 0) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'الكمية يجب أن تكون أكبر من صفر للمنتج : ' . ($detail['name'] ?? '') . ' ( ' . ($detail['code'] ?? '') . ' )',
+                ]);
+            }
+
+            $requestedByKey[$key] = ($requestedByKey[$key] ?? 0) + $requested;
+            $linesByKey[$key] = $detail;
+        }
+
+        foreach ($requestedByKey as $key => $requested) {
+            $detail = $linesByKey[$key];
+            $variantId = $detail['product_variant_id'] ?? null;
+
+            $stock = product_warehouse::lockForUpdate()
+                ->where('warehouse_id', $warehouseId)
+                ->where('product_id', $detail['product_id'])
+                ->where('deleted_at', '=', null)
+                ->when($variantId, function ($query) use ($variantId) {
+                    return $query->where('product_variant_id', $variantId);
+                }, function ($query) {
+                    return $query->whereNull('product_variant_id');
+                })
+                ->first();
+
+            $physical = $stock ? (float) $stock->qte : 0;
+            $available = max(0, $physical - $this->reservedBaseQuantity($warehouseId, $detail['product_id'], $variantId));
+
+            // small epsilon for unit conversions (e.g. 1/3 box)
+            if ($requested - $available > 0.000001) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'الكمية تتجاوز الكمية المتوفرة في المخزون للمنتج : ' . ($detail['name'] ?? '') . ' ( ' . ($detail['code'] ?? '') . ' ) - المتاح : ' . round($available, 2),
+                ]);
+            }
+        }
+    }
+
     public function expireOldReservations()
     {
         Reservation::where('status', Reservation::STATUS_ACTIVE)

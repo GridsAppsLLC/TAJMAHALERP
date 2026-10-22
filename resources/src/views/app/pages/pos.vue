@@ -149,6 +149,9 @@
                                                 <b-dropdown-item href="/app/sale_return/store">
                                                     {{ $t('CreateSaleReturn') }}
                                                 </b-dropdown-item>
+                                                <b-dropdown-item @click="Open_Product_Check">
+                                                    التحقق من المنتج
+                                                </b-dropdown-item>
 
                                                 <b-dropdown-divider></b-dropdown-divider>
 
@@ -1013,6 +1016,54 @@
                     </button>
                 </b-modal>
 
+                <!-- Modal Product Check: scan or type to see the remaining stock -->
+                <b-modal size="lg" id="product_check" title="التحقق من المنتج" hide-footer
+                         no-close-on-backdrop @shown="Focus_Product_Check">
+                    <div class="position-relative">
+                        <input ref="product_check_input" v-model="productCheck.query" type="text"
+                               class="form-control" placeholder="امسح الباركود أو اكتب اسم المنتج"
+                               autocomplete="off" @keydown.enter.prevent="Submit_Product_Check"
+                               @keydown.down.prevent="Move_Product_Check(1)" @keydown.up.prevent="Move_Product_Check(-1)">
+                        <ul v-if="productCheckResults.length && productCheck.query && !productCheck.selected"
+                            class="list-group position-absolute w-100 shadow"
+                            style="z-index: 10; max-height: 320px; overflow-y: auto;">
+                            <li v-for="(item, index) in productCheckResults" :key="item.code"
+                                class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                                :class="{active: index === productCheck.index}" style="cursor: pointer;"
+                                @mousedown.prevent="Select_Product_Check(item)">
+                                <span>
+                                    {{ item.name }}
+                                    <span v-if="item.Variant" class="badge badge-info">{{ item.Variant }}</span>
+                                    <small class="d-block">{{ item.code }}</small>
+                                </span>
+                                <span class="badge" :class="item.qte_sale > 0 ? 'badge-success' : 'badge-danger'">
+                                    {{ formatNumber(item.qte_sale, 2) }} {{ item.unitSale }}
+                                </span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div v-if="productCheck.loading" class="text-center mt-3">
+                        <div class="spinner spinner-primary"></div>
+                    </div>
+                    <div v-else-if="productCheck.query && !productCheck.selected && !productCheckResults.length"
+                         class="text-center text-muted mt-3">لا يوجد منتج مطابق
+                    </div>
+                    <div v-if="productCheck.selected" class="card mt-3">
+                        <div class="card-body text-center">
+                            <h4 class="mb-1">{{ productCheck.selected.name }}</h4>
+                            <span v-if="productCheck.selected.Variant" class="badge badge-info mb-2">
+                                {{ productCheck.selected.Variant }}
+                            </span>
+                            <p class="mb-1">{{ productCheck.selected.code }}</p>
+                            <p class="mb-2">{{ $t('Price') }} : {{ formatNumber(productCheck.selected.Net_price, 2) }}</p>
+                            <h2 class="mb-0" :class="productCheck.selected.qte_sale > 0 ? 'text-success' : 'text-danger'">
+                                الكمية المتبقية : {{ formatNumber(productCheck.selected.qte_sale, 2) }}
+                                {{ productCheck.selected.unitSale }}
+                            </h2>
+                        </div>
+                    </div>
+                </b-modal>
+
                 <!-- Modal Add Payment-->
                 <validation-observer ref="Add_payment">
                     <b-modal :no-close-on-backdrop="true" scrollable hide-footer size="lg" id="Add_Payment"
@@ -1371,6 +1422,7 @@
         },
         data() {
             return {
+                productCheck: {query: "", products: [], selected: null, index: 0, loading: false},
                 onLine: true,
                 langs: [
                     "en",
@@ -1532,6 +1584,33 @@
         computed: {
             ...mapGetters(["currentUser"]),
 
+            // Closest matches first: exact code, then names/codes starting with the text, then containing it
+            productCheckResults() {
+                const term = this.productCheck.query.trim().toLowerCase();
+                if (!term) {
+                    return [];
+                }
+                return this.productCheck.products
+                    .map(product => {
+                        const name = (product.name + " " + (product.Variant || "")).toLowerCase();
+                        const code = product.code.toLowerCase();
+                        const main = (product.barcode || "").toLowerCase();
+                        let rank = -1;
+                        if (code === term || main === term) {
+                            rank = 0;
+                        } else if (name.startsWith(term) || code.startsWith(term)) {
+                            rank = 1;
+                        } else if (name.includes(term) || code.includes(term) || main.includes(term)) {
+                            rank = 2;
+                        }
+                        return {product, rank};
+                    })
+                    .filter(entry => entry.rank >= 0)
+                    .sort((a, b) => a.rank - b.rank || a.product.name.localeCompare(b.product.name))
+                    .slice(0, 15)
+                    .map(entry => entry.product);
+            },
+
             brand_totalRows() {
                 return this.brands.length;
             },
@@ -1578,7 +1657,7 @@
                 if (!rate) {
                     return 0;
                 }
-                return Math.floor((parseInt(this.sale.reward_points_to_redeem) || 0) / rate);
+                return Number(((parseInt(this.sale.reward_points_to_redeem) || 0) / rate).toFixed(2));
             },
             netPayable() {
                 return Math.max(0, parseFloat(this.GrandTotal || 0) - this.rewardRedeemValue);
@@ -1589,6 +1668,13 @@
         },
 
         watch: {
+            // Typing again goes back to the suggestions list
+            "productCheck.query"(query) {
+                this.productCheck.index = 0;
+                if (this.productCheck.selected && query !== this.productCheck.selected.code) {
+                    this.productCheck.selected = null;
+                }
+            },
             "sale.client_id"(clientId) {
                 this.checkCustomerExchangeAlert(clientId);
             },
@@ -2019,6 +2105,27 @@
                 });
             },
 
+            // One stock warning at a time, naming the product; a repeat for the same product is skipped while it still shows
+            lowStockToast(product) {
+                const msg = product && product.name
+                    ? this.$t("LowStock") + " : " + product.name
+                    : this.$t("LowStock");
+                const now = Date.now();
+                if (this.lastLowStock && this.lastLowStock.msg === msg && now - this.lastLowStock.at < 5000) {
+                    return;
+                }
+                this.lastLowStock = {msg: msg, at: now};
+                this.$root.$bvToast.hide("pos-low-stock");
+                this.$nextTick(() => {
+                    this.$root.$bvToast.toast(msg, {
+                        id: "pos-low-stock",
+                        title: this.$t("Warning"),
+                        variant: "warning",
+                        solid: true
+                    });
+                });
+            },
+
             syncPaymentWithNetPayable() {
                 this.payment.amount = this.formattedNetPayable;
                 this.payment.received_amount = this.formattedNetPayable;
@@ -2028,6 +2135,59 @@
             Selected_Warehouse(value) {
                 this.Get_Products_By_Warehouse(value);
                 this.getProducts(1);
+            },
+
+            //------------------------------------ Product Check -------------------------\\
+            Open_Product_Check() {
+                if (!this.sale.warehouse_id) {
+                    this.makeToast("warning", this.$t("SelectWarehouse"), this.$t("Warning"));
+                    return;
+                }
+                this.productCheck = {query: "", products: [], selected: null, index: 0, loading: true};
+                this.$bvModal.show("product_check");
+                // stock=0 also lists products that ran out, so they can be checked too
+                axios
+                    .get("Products/Warehouse/" + this.sale.warehouse_id + "?stock=" + 0)
+                    .then(response => {
+                        this.productCheck.products = response.data;
+                        this.productCheck.loading = false;
+                    })
+                    .catch(() => {
+                        this.productCheck.loading = false;
+                    });
+            },
+
+            Focus_Product_Check() {
+                if (this.$refs.product_check_input) {
+                    this.$refs.product_check_input.focus();
+                }
+            },
+
+            Move_Product_Check(step) {
+                const count = this.productCheckResults.length;
+                if (count) {
+                    this.productCheck.index = (this.productCheck.index + step + count) % count;
+                }
+            },
+
+            Select_Product_Check(item) {
+                this.productCheck.selected = item;
+                this.productCheck.query = item.code;
+                this.$nextTick(() => this.$refs.product_check_input.select());
+            },
+
+            // Enter: a scanned code shows its stock at once, otherwise the highlighted suggestion
+            Submit_Product_Check() {
+                const term = this.productCheck.query.trim().toLowerCase();
+                const exact = this.productCheck.products.find(product => product.code.toLowerCase() === term);
+                // A main code of a product with variants keeps the list open, showing each variant's stock
+                if (!exact && this.productCheck.products.filter(product => (product.barcode || "").toLowerCase() === term).length > 1) {
+                    return;
+                }
+                const item = exact || this.productCheckResults[this.productCheck.index];
+                if (item) {
+                    this.Select_Product_Check(item);
+                }
             },
 
             //------------------------------------ Get Products By Warehouse -------------------------\\
@@ -2056,7 +2216,7 @@
 
             hasAvailableStock(product) {
                 if (this.availableSaleQty(product) <= 0) {
-                    this.makeToast("warning", this.$t("LowStock"), this.$t("Warning"));
+                    this.lowStockToast(product);
                     NProgress.done();
                     return false;
                 }
@@ -2071,7 +2231,7 @@
                     return false;
                 }
                 if (requested > available) {
-                    this.makeToast("warning", this.$t("LowStock"), this.$t("Warning"));
+                    this.lowStockToast(detail);
                     return false;
                 }
                 return true;
@@ -2184,7 +2344,7 @@
 
                         if (this.details[i].current < this.details[i].quantity) {
                             this.details[i].quantity = this.details[i].current;
-                        } else {
+                        } else if (!(this.details[i].quantity >= 1)) {
                             this.details[i].quantity = 1;
                         }
 
@@ -2266,7 +2426,7 @@
                             count += 1;
                         } else if (this.details[i].quantity > this.details[i].current) {
                             this.details[i].quantity = this.details[i].current;
-                            this.makeToast("warning", this.$t("LowStock"), this.$t("Warning"));
+                            this.lowStockToast(this.details[i]);
                             return false;
                         }
                     }
@@ -2602,7 +2762,7 @@
                         if (isNaN(detail.quantity) || detail.quantity < 1) {
                             this.details[i].quantity = available > 0 ? 1 : 0;
                         } else if (detail.quantity > available) {
-                            this.makeToast("warning", this.$t("LowStock"), this.$t("Warning"));
+                            this.lowStockToast(detail);
                             this.details[i].quantity = available;
                         } else {
                             this.details[i].quantity = detail.quantity;
@@ -2667,7 +2827,7 @@
                 for (var i = 0; i < this.details.length; i++) {
                     if (this.details[i].detail_id == id) {
                         if (detail.quantity - 1 > detail.current || detail.quantity - 1 < 1) {
-                            this.makeToast("warning", this.$t("LowStock"), this.$t("Warning"));
+                            this.lowStockToast(detail);
                         } else {
                             this.details[i].quantity--;
                         }
@@ -2856,7 +3016,7 @@
                 this.product.code = result.code;
                 // this.product.stock = result.qte_sale;
                 this.product.current = result.qte_sale;
-                this.product.fix_stock = result.qte;
+                this.product.fix_stock = result.qte_available !== undefined && result.qte_available !== null ? result.qte_available : result.qte;
                 if (result.qte_sale < 1) {
                     this.product.quantity = result.qte_sale;
                 } else {
@@ -2913,7 +3073,7 @@
                 NProgress.set(0.1);
                 this.product = {};
                 this.product.current = product.qte_sale;
-                this.product.fix_stock = product.qte;
+                this.product.fix_stock = product.qte_available !== undefined && product.qte_available !== null ? product.qte_available : product.qte;
                 if (product.qte_sale < 1) {
                     this.product.quantity = product.qte_sale;
                 } else {

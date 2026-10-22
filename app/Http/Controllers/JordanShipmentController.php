@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\EmployeeWageEntry;
 use App\Models\JordanShipment;
+use App\Services\EmployeeWageService;
 use DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -73,6 +75,7 @@ class JordanShipmentController extends BaseController
 
             $this->syncSuppliers($shipment, $data['suppliers'] ?? []);
             $this->syncTransfers($shipment, $data['transfers'] ?? []);
+            $this->syncWorkerWage($shipment);
 
             return $shipment;
         }, 10);
@@ -101,6 +104,7 @@ class JordanShipmentController extends BaseController
             $shipment->transfers()->delete();
             $this->syncSuppliers($shipment, $data['suppliers'] ?? []);
             $this->syncTransfers($shipment, $data['transfers'] ?? []);
+            $this->syncWorkerWage($shipment);
         }, 10);
 
         return response()->json(['success' => true, 'id' => $shipment->id]);
@@ -112,6 +116,10 @@ class JordanShipmentController extends BaseController
         $shipment = JordanShipment::findOrFail($id);
 
         DB::transaction(function () use ($shipment) {
+            app(EmployeeWageService::class)->reverseShipmentFee(
+                $shipment->employee_wage_entry_id,
+                'حذف شحنة الأردن ' . $shipment->Ref
+            );
             $shipment->suppliers()->delete();
             $shipment->transfers()->delete();
             $shipment->delete();
@@ -178,6 +186,25 @@ class JordanShipmentController extends BaseController
         foreach ($this->transferRows($transfers) as $transfer) {
             $shipment->transfers()->create($transfer);
         }
+    }
+
+    // The shopper's commission for this shipment, in dinars, goes to the shipping worker's wage account.
+    private function syncWorkerWage(JordanShipment $shipment)
+    {
+        $shipment->unsetRelation('suppliers');
+        $shipment->unsetRelation('transfers');
+        $summary = $this->summary($shipment);
+
+        $entryId = app(EmployeeWageService::class)->syncShipmentFee(
+            $shipment->employee_wage_entry_id,
+            $shipment->shipping_worker_name,
+            $summary['shopperFeesJod'],
+            EmployeeWageEntry::CURRENCY_JOD,
+            $shipment->date,
+            'نسبة المتسوق شحنة الأردن ' . $shipment->Ref . ' بالدينار: ' . number_format($summary['totalPurchasesJod'], 2) . ' × ' . round((float) $shipment->shopper_rate * 100, 2) . '%',
+            'تعديل شحنة الأردن ' . $shipment->Ref
+        );
+        $shipment->update(['employee_wage_entry_id' => $entryId]);
     }
 
     private function formatShipment(JordanShipment $shipment, $withSuppliers)

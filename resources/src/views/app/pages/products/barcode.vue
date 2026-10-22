@@ -46,23 +46,35 @@
                             <th scope="col">{{$t('ProductName')}}</th>
                             <th scope="col">{{$t('CodeProduct')}}</th>
                             <th scope="col">{{$t('Quantity')}}</th>
+                            <th scope="col"></th>
                         </tr>
                         </thead>
                         <tbody>
-                        <tr v-if="product.code === ''">
-                            <td colspan="3">{{$t('NodataAvailable')}}</td>
+                        <tr v-if="labels.length === 0">
+                            <td colspan="4">{{$t('NodataAvailable')}}</td>
                         </tr>
-                        <tr v-else>
-                            <td>{{product.name}}</td>
-                            <td>{{product.code}}</td>
+                        <tr v-for="(label, index) in labels" :key="label.code">
+                            <td>
+                                {{label.name}}
+                                <span v-if="label.Variant" class="badge badge-info">
+                                    <span v-if="label.Variant_Color" class="d-inline-block rounded-circle border align-middle"
+                                          :style="{background: label.Variant_Color, width: '10px', height: '10px'}"></span>
+                                    {{label.Variant}}
+                                </span>
+                            </td>
+                            <td>{{label.code}}</td>
                             <td>
                                 <input
-                                    v-model.number="barcode.qte"
+                                    v-model.number="label.qte"
                                     class="form-control w-50 h-25"
-                                    id="qte"
                                     type="number"
-                                    name="qte"
+                                    min="1"
                                 >
+                            </td>
+                            <td>
+                                <a @click="Remove_Label(index)" class="cursor-pointer" title="Delete">
+                                    <i class="i-Close-Window text-25 text-danger"></i>
+                                </a>
                             </td>
                         </tr>
                         </tbody>
@@ -116,39 +128,63 @@
 
             <b-col md="12">
                 <div class="barcode-row" v-if="ShowCard" id="print_barcode_label">
-                    <div :class="class_type_page" v-for="(k, i) in total_a4" :key="i">
-                        <div class="barcode-item" :class="class_sheet" v-for="(sheet, index) in sheets" :key="index">
-                            <span class="barcode-name">{{product.name}}</span>
-                            <barcode
-                                class="barcode"
-                                :format="product.Type_barcode"
-                                :value="product.barcode"
-                                textmargin="0"
-                                fontoptions="bold"
-                                fontSize="15"
-                                height="25"
-                                width="1"
-                            ></barcode>
-                        </div>
-                    </div>
-                    <div :class="class_type_page" v-if="rest > 0">
-                        <div class="barcode-item" :class="class_sheet" v-for="(sheet, index) in rest" :key="index">
-                            <span class="barcode-name">{{product.name}}</span>
-                            <barcode
-                                class="barcode"
-                                fontSize="15"
-                                :format="product.Type_barcode"
-                                :value="product.barcode"
-                                textmargin="0"
-                                fontoptions="bold"
-                                height="25"
-                                width="1"
-                            ></barcode>
+                    <div :class="class_type_page" v-for="(page, i) in pages" :key="i">
+                        <div class="barcode-item" :class="class_sheet" v-for="(label, index) in page" :key="index"
+                             :style="label ? null : {visibility: 'hidden'}">
+                            <template v-if="label">
+                                <span class="barcode-name">{{label.name}}<template v-if="label.Variant"> - {{label.Variant}}</template></span>
+                                <barcode
+                                    class="barcode"
+                                    :format="label.Type_barcode"
+                                    :value="label.code"
+                                    textmargin="0"
+                                    fontoptions="bold"
+                                    fontSize="15"
+                                    height="25"
+                                    width="1"
+                                ></barcode>
+                            </template>
                         </div>
                     </div>
                 </div>
             </b-col>
         </b-row>
+
+        <!-- Variants picker: choose how many labels to print for each sub barcode -->
+        <b-modal size="lg" id="variants_picker" :title="variantPicker.name + ' - ' + variantPicker.code"
+                 ok-title="إضافة" cancel-title="إلغاء" no-close-on-backdrop no-close-on-esc
+                 @ok="Submit_Variants_Picker" @shown="Focus_Variant_Qty" @hidden="Variants_Picker_Hidden">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="bg-gray-300">
+                    <tr>
+                        <th>السب باركود</th>
+                        <th>اللون</th>
+                        <th>{{$t('CurrentStock')}}</th>
+                        <th style="width: 140px">عدد الباركود</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr v-for="(item, index) in variantPicker.items" :key="item.product_variant_id">
+                        <td>{{item.code}}</td>
+                        <td>
+                            <span v-if="item.Variant_Color" class="d-inline-block rounded-circle border align-middle mr-1"
+                                  :style="{background: item.Variant_Color, width: '14px', height: '14px'}"></span>
+                            {{item.Variant}}
+                            <span v-if="item.in_list" class="badge badge-outline-success ml-1">مضاف</span>
+                        </td>
+                        <td>{{item.qte_sale}} {{item.unitSale}}</td>
+                        <td>
+                            <input class="form-control form-control-sm" type="number" min="0"
+                                   :ref="'variant_qty_' + index"
+                                   v-model.number="item.pick_qty"
+                                   @keyup.enter="Submit_Variants_Picker">
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </b-modal>
     </div>
 
 </template>
@@ -169,32 +205,43 @@
                     warehouse_id: "",
                     qte: 10
                 },
-                count: "",
                 paper_size: "",
                 sheets: '',
-                total_a4: '',
                 class_sheet: '',
                 class_type_page: '',
-                rest: '',
                 warehouses: [],
                 submitStatus: null,
                 products: [],
-                product: {
-                    name: "",
-                    code: "",
-                    Type_barcode: "",
-                    barcode: "",
-                }
+                labels: [],
+                variantPicker: {product_id: "", name: "", code: "", items: []},
+                variantPickerClosedAt: 0
             };
         },
 
+        computed: {
+            // Every label to print, split into sheets of the chosen paper size
+            pages() {
+                const items = [];
+                this.labels.forEach(label => {
+                    const qte = parseInt(label.qte) || 0;
+                    // One blank label between products / colors
+                    if (qte > 0 && items.length) {
+                        items.push(null);
+                    }
+                    for (let i = 0; i < qte; i++) {
+                        items.push(label);
+                    }
+                });
+                const size = this.sheets || 40;
+                const pages = [];
+                for (let i = 0; i < items.length; i += size) {
+                    pages.push(items.slice(i, i + size));
+                }
+                return pages;
+            }
+        },
+
         methods: {
-
-
-            Per_Page() {
-                this.total_a4 = parseInt(this.barcode.qte / this.sheets);
-                this.rest = this.barcode.qte % this.sheets;
-            },
 
             //---------------------- Event Selected_Paper_size------------------------------\\
             Selected_Paper_size(value) {
@@ -231,8 +278,6 @@
                     this.class_sheet = 'style10';
                     this.class_type_page = 'barcode_non_a4';
                 }
-
-                this.Per_Page();
             },
 
 
@@ -260,14 +305,29 @@
                     return [];
                 }
                 if (this.barcode.warehouse_id != "") {
-
-                    return this.products.filter(product => {
-                        return (
-                            product.name.toLowerCase().includes(input.toLowerCase()) ||
-                            product.code.toLowerCase().includes(input.toLowerCase()) ||
-                            product.barcode.toLowerCase().includes(input.toLowerCase())
-                        );
+                    const term = input.toLowerCase();
+                    const results = [];
+                    const groups = {};
+                    this.products.forEach(product => {
+                        if (
+                            !product.name.toLowerCase().includes(term) &&
+                            !product.code.toLowerCase().includes(term) &&
+                            !product.barcode.toLowerCase().includes(term)
+                        ) {
+                            return;
+                        }
+                        // A scanned sub barcode stays a single variant
+                        if (product.product_variant_id && product.code.toLowerCase() !== term) {
+                            // One entry per product with variants, under its main code
+                            if (!groups[product.id]) {
+                                groups[product.id] = {...product, code: product.barcode, Variant: null, is_group: true};
+                                results.push(groups[product.id]);
+                            }
+                        } else {
+                            results.push(product);
+                        }
                     });
+                    return results;
                 } else {
                     this.makeToast(
                         "warning",
@@ -284,19 +344,90 @@
 
             //------ Submit Search Product
             handleSubmit(result) {
-                this.product = {};
-                if (this.product.code === result.code) {
+                this.$refs.autocomplete.value = "";
+                if (!result) {
+                    return;
+                }
+                if (result.is_group) {
+                    this.Open_Variants_Picker(result);
+                } else if (this.labels.some(label => label.code === result.code)) {
                     this.makeToast("warning", this.$t("AlreadyAdd"), this.$t("Warning"));
                 } else {
-                    this.product.code = result.code;
-                    this.product.barcode = result.barcode;
-                    this.product.name = result.name;
-                    this.product.Type_barcode = result.Type_barcode;
-                    // this.showBarcode();
-                    // this.Per_Page();
+                    this.Add_Label(result, this.barcode.qte || 10);
                 }
+            },
 
-                this.$refs.autocomplete.value = "";
+            Add_Label(product, qte) {
+                const existing = this.labels.find(label => label.code === product.code);
+                if (existing) {
+                    existing.qte = (parseInt(existing.qte) || 0) + qte;
+                    return;
+                }
+                this.labels.push({
+                    name: product.name,
+                    code: product.code,
+                    Variant: product.Variant,
+                    Variant_Color: product.Variant_Color,
+                    Type_barcode: product.Type_barcode,
+                    qte: qte
+                });
+            },
+
+            Remove_Label(index) {
+                this.labels.splice(index, 1);
+            },
+
+            //------ Variants picker: list every sub barcode of the chosen main code
+            Open_Variants_Picker(result) {
+                // Ignore a reopen fired by the same keystroke or focus that just closed it
+                if (Date.now() - this.variantPickerClosedAt < 800) {
+                    return;
+                }
+                this.variantPicker = {
+                    product_id: result.id,
+                    name: result.name,
+                    code: result.barcode,
+                    items: this.products
+                        .filter(product => product.id === result.id && product.product_variant_id)
+                        .map(product => ({
+                            ...product,
+                            pick_qty: "",
+                            in_list: this.labels.some(label => label.code === product.code)
+                        }))
+                };
+                this.$bvModal.show("variants_picker");
+            },
+
+            Variants_Picker_Hidden() {
+                this.variantPickerClosedAt = Date.now();
+                if (this.$refs.autocomplete) {
+                    this.$refs.autocomplete.setValue();
+                }
+            },
+
+            Focus_Variant_Qty() {
+                const input = this.$refs.variant_qty_0;
+                if (input && input[0]) {
+                    input[0].focus();
+                }
+            },
+
+            Submit_Variants_Picker(event) {
+                if (event && event.preventDefault) {
+                    event.preventDefault();
+                }
+                // Only the first click adds; the picker must be reopened to add again
+                if (this.variantPicker.submitted) {
+                    return;
+                }
+                const picked = this.variantPicker.items.filter(item => parseInt(item.pick_qty) > 0);
+                if (picked.length === 0) {
+                    this.makeToast("warning", this.$t("AddQuantity"), this.$t("Warning"));
+                    return;
+                }
+                this.variantPicker.submitted = true;
+                picked.forEach(item => this.Add_Label(item, parseInt(item.pick_qty)));
+                this.$bvModal.hide("variants_picker");
             },
 
             //------ Toast
@@ -372,8 +503,10 @@
 
             //-------------------------------------- Show Barcode -------------------------\\
             showBarcode() {
-                this.Per_Page();
-                this.count = this.barcode.qte;
+                if (this.labels.length === 0) {
+                    this.makeToast("warning", this.$t("AddProductToList"), this.$t("Warning"));
+                    return;
+                }
                 this.ShowCard = true;
             },
 
@@ -405,10 +538,7 @@
             reset() {
                 this.ShowCard = false;
                 this.products = [];
-                this.product.name = "";
-                this.product.code = "";
-                this.barcode.qte = 10;
-                this.count = 10;
+                this.labels = [];
                 this.barcode.warehouse_id = "";
             }
         }, //end Methods

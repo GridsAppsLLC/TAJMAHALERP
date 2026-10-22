@@ -85,6 +85,14 @@ class ClientController extends BaseController
             'email.unique' => 'This Email already taken.',
         ]);
 
+        if ($this->phoneExists($request['phone']) || $this->phoneExists($request['phone2'])) {
+            return response()->json([
+                'errors' => [
+                    'phone' => ['This phone already belongs to another customer.'],
+                ],
+            ], 422);
+        }
+
         Client::create([
             'name' => $request['name'],
             'code' => $this->getNumberOrder(),
@@ -128,6 +136,14 @@ class ClientController extends BaseController
             'email.unique' => 'This Email already taken.',
         ]);
 
+        if ($this->phoneExists($request['phone'], $id) || $this->phoneExists($request['phone2'], $id)) {
+            return response()->json([
+                'errors' => [
+                    'phone' => ['This phone already belongs to another customer.'],
+                ],
+            ], 422);
+        }
+
         Client::whereId($id)->update([
             'name' => $request['name'],
             'adresse' => $request['adresse'],
@@ -140,6 +156,31 @@ class ClientController extends BaseController
         ]);
         return response()->json(['success' => true]);
 
+    }
+
+    private function phoneExists($phone, $ignoreId = null)
+    {
+        $normalized = preg_replace('/\D+/', '', (string) $phone);
+        if ($normalized === '') {
+            return false;
+        }
+
+        $query = Client::where('deleted_at', '=', null)
+            ->where(function ($query) use ($normalized) {
+                $query->whereRaw($this->normalizedPhoneSql('phone') . ' = ?', [$normalized])
+                    ->orWhereRaw($this->normalizedPhoneSql('phone2') . ' = ?', [$normalized]);
+            });
+
+        if ($ignoreId) {
+            $query->where('id', '!=', $ignoreId);
+        }
+
+        return $query->exists();
+    }
+
+    private function normalizedPhoneSql($column)
+    {
+        return "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE({$column}, ''), ' ', ''), '-', ''), '/', ''), '+', ''), '(', ''), ')', '')";
     }
 
     //------------- delete client -------------\\
@@ -369,7 +410,7 @@ class ClientController extends BaseController
         $settings = app(RewardsService::class)->settings();
         $outstandingPoints = Client::where('deleted_at', '=', null)->sum('reward_points');
         $liabilityValue = $settings->points_per_discount_currency
-            ? floor($outstandingPoints / $settings->points_per_discount_currency)
+            ? round($outstandingPoints / $settings->points_per_discount_currency, 2)
             : 0;
         $topClients = Client::where('deleted_at', '=', null)
             ->orderBy('reward_points', 'desc')

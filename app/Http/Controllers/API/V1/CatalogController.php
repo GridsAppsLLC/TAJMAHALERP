@@ -177,7 +177,7 @@ class CatalogController extends Controller
             ->whereHas('product', function ($q) {
                 $q->whereNull('products.deleted_at')->where(function ($q) {
                     $q->where('products.is_active', 1)->orWhereNull('products.is_active');
-                });
+                })->where(DB::raw('(SELECT COALESCE(SUM(qte), 0) FROM product_warehouse WHERE product_warehouse.product_id = products.id AND product_warehouse.deleted_at IS NULL)'), '>', 0);
             })
             ->ordered();
 
@@ -261,7 +261,8 @@ class CatalogController extends Controller
             ->whereNull('products.deleted_at')
             ->where(function ($q) {
                 $q->where('products.is_active', 1)->orWhereNull('products.is_active');
-            });
+            })
+            ->where($this->stockSubquery(), '>', 0);
     }
 
     // Variants (size/color) with their stock, grouped by product id.

@@ -20,6 +20,12 @@
                         <datalist id="turkey-shipping-workers">
                             <option v-for="worker in workerAccounts" :key="worker.id" :value="worker.employee_name"></option>
                         </datalist>
+                        <small v-if="shipment.shipping_worker_name && !selectedWorkerAccount" class="text-danger">
+                            لا يوجد حساب أجور بهذا الاسم، لن تُضاف الأجرة
+                        </small>
+                        <small v-else-if="selectedWorkerAccount && summary.workerFeesUsd > 0" class="text-success">
+                            سيُضاف {{formatNumber(summary.workerFeesUsd)}} $ لأجور {{selectedWorkerAccount.employee_name}} عند الحفظ
+                        </small>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
@@ -394,6 +400,10 @@ export default {
             totals.expensesRate = totals.totalPurchasesUsd > 0 ? totals.totalExpensesUsd / totals.totalPurchasesUsd : 0;
             totals.exchangeRateAfterExpenses = this.exchangeRate + (totals.expensesRate * this.exchangeRate);
             return totals;
+        },
+        selectedWorkerAccount() {
+            const name = (this.shipment.shipping_worker_name || "").trim();
+            return this.workerAccounts.find(worker => worker.employee_name === name && worker.status === "active") || null;
         },
         summaryCards() {
             return [

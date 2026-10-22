@@ -14,7 +14,7 @@ class EmployeeWageCycle extends Model
     protected $fillable = [
         'Ref', 'employee_wage_account_id', 'status', 'started_at', 'closed_at',
         'closed_by', 'total_commissions', 'total_bonuses', 'total_additions',
-        'settled_amount', 'net_total', 'closing_notes',
+        'settled_amount', 'net_total', 'currency_totals', 'closing_notes',
     ];
 
     protected $casts = [
@@ -25,6 +25,7 @@ class EmployeeWageCycle extends Model
         'total_additions' => 'double',
         'settled_amount' => 'double',
         'net_total' => 'double',
+        'currency_totals' => 'array',
     ];
 
     public function account()

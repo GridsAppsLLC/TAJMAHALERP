@@ -438,7 +438,8 @@
 
             <!-- Variants picker: choose quantity for each sub barcode -->
             <b-modal size="lg" id="variants_picker" :title="variantPicker.name + ' - ' + variantPicker.code"
-                     ok-title="إضافة" cancel-title="إلغاء" @ok="Submit_Variants_Picker" @shown="Focus_Variant_Qty">
+                     ok-title="إضافة" cancel-title="إلغاء" no-close-on-backdrop no-close-on-esc
+                     @ok="Submit_Variants_Picker" @shown="Focus_Variant_Qty" @hidden="Variants_Picker_Hidden">
                 <div class="table-responsive">
                     <table class="table table-sm table-hover mb-0">
                         <thead class="bg-gray-300">
@@ -492,6 +493,7 @@
                 products: [],
                 ResultsVariants: [],
                 variantPicker: {product_id: "", name: "", code: "", items: []},
+                variantPickerClosedAt: 0,
                 details: [],
                 totalQuantity: 0,
                 units: [],
@@ -800,6 +802,10 @@
 
             //------ Variants picker: list every sub barcode of the chosen main code
             Open_Variants_Picker(result) {
+                // Ignore a reopen fired by the same keystroke or focus that just closed it
+                if (Date.now() - this.variantPickerClosedAt < 800) {
+                    return;
+                }
                 this.variantPicker = {
                     product_id: result.id,
                     name: result.name,
@@ -815,6 +821,13 @@
                 this.$bvModal.show("variants_picker");
             },
 
+            Variants_Picker_Hidden() {
+                this.variantPickerClosedAt = Date.now();
+                if (this.$refs.autocomplete) {
+                    this.$refs.autocomplete.setValue();
+                }
+            },
+
             Focus_Variant_Qty() {
                 const input = this.$refs.variant_qty_0;
                 if (input && input[0]) {
@@ -826,6 +839,10 @@
                 if (event && event.preventDefault) {
                     event.preventDefault();
                 }
+                // Only the first click adds; the picker must be reopened to add again
+                if (this.variantPicker.submitted) {
+                    return;
+                }
                 const lines = this.variantPicker.items
                     .filter(item => parseFloat(item.pick_qty) > 0)
                     .map(item => ({row: item, quantity: parseFloat(item.pick_qty)}));
@@ -833,6 +850,7 @@
                     this.makeToast("warning", this.$t("AddQuantity"), this.$t("Warning"));
                     return;
                 }
+                this.variantPicker.submitted = true;
                 this.Get_Product_Details(this.variantPicker.product_id, lines);
                 this.$bvModal.hide("variants_picker");
             },

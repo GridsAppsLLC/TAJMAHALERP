@@ -20,6 +20,12 @@
                         <datalist id="jordan-shipping-workers">
                             <option v-for="worker in workerAccounts" :key="worker.id" :value="worker.employee_name"></option>
                         </datalist>
+                        <small v-if="shipment.shipping_worker_name && !selectedWorkerAccount" class="text-danger">
+                            لا يوجد حساب أجور بهذا الاسم، لن تُضاف نسبة المتسوق
+                        </small>
+                        <small v-else-if="selectedWorkerAccount && summary.shopperFeesJod > 0" class="text-success">
+                            سيُضاف {{formatNumber(summary.shopperFeesJod)}} دينار لأجور {{selectedWorkerAccount.employee_name}} عند الحفظ
+                        </small>
                     </b-form-group>
                 </b-col>
                 <b-col lg="3" md="6" sm="12">
@@ -323,6 +329,10 @@ export default {
             return this.transferSummary.weightedExchangeRate > 0
                 ? this.transferSummary.weightedExchangeRate
                 : Number(this.shipment.exchange_rate || 0);
+        },
+        selectedWorkerAccount() {
+            const name = (this.shipment.shipping_worker_name || "").trim();
+            return this.workerAccounts.find(worker => worker.employee_name === name && worker.status === "active") || null;
         },
         summary() {
             const totals = this.suppliers.reduce((carry, row) => {

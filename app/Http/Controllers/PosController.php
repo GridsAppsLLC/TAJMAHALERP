@@ -114,9 +114,14 @@ class PosController extends BaseController
             $order->refresh();
 
             $data = $request['details'];
+            if (empty($data)) {
+                throw ValidationException::withMessages(['details' => ['أضف منتجات إلى الفاتورة']]);
+            }
+            // Locks stock rows and checks the summed quantity per product/variant (after reservations).
+            $reservations->assertAvailableForLines($order->warehouse_id, $data);
+
             $productQuantityReportIds = [];
             foreach ($data as $key => $value) {
-                $reservations->assertAvailable($order->warehouse_id, $value);
 
                 $unit = Unit::where('id', $value['sale_unit_id'])
                     ->first();
@@ -141,9 +146,7 @@ class PosController extends BaseController
                     $product_warehouse = product_warehouse::lockForUpdate()->where('warehouse_id', $order->warehouse_id)
                         ->where('product_id', $value['product_id'])->where('product_variant_id', $value['product_variant_id'])
                         ->first();
-                    // check qty
-                    if(!$product_warehouse || !($product_warehouse->qte > 0)) {
-                        \DB::rollback();
+                    if (!$product_warehouse) {
                         throw ValidationException::withMessages(['الكمية تتجاوز الكمية المتوفرة في المخزون للمنتج : '.$value['name'].' ( '.$value['code'].' ) ']);
                     }
                     if ($unit && $product_warehouse) {
@@ -158,10 +161,9 @@ class PosController extends BaseController
                 } else {
                     $product_warehouse = product_warehouse::lockForUpdate()->where('warehouse_id', $order->warehouse_id)
                         ->where('product_id', $value['product_id'])
+                        ->whereNull('product_variant_id')
                         ->first();
-                    // check qty
-                    if (!$product_warehouse || !($product_warehouse->qte > 0)) {
-                        \DB::rollback();
+                    if (!$product_warehouse) {
                         throw ValidationException::withMessages(['الكمية تتجاوز الكمية المتوفرة في المخزون للمنتج : '.$value['name'].' ( '.$value['code'].' ) ']);
                     }
                     if ($unit && $product_warehouse) {
@@ -442,6 +444,7 @@ class PosController extends BaseController
             $item['unitSale'] = $product_warehouse['product']['unitSale']->ShortName;
             $item['upsales'] = $product_warehouse['product']['upsales'];
             $item['qte'] = $product_warehouse->qte;
+            $item['qte_available'] = $available_base;
 
             if ($product_warehouse['product']->TaxNet !== 0.0) {
 

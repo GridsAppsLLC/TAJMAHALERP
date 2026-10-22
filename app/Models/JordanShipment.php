@@ -12,7 +12,7 @@ class JordanShipment extends Model
     protected $fillable = [
         'Ref', 'date', 'shipping_worker_name', 'status', 'exchange_rate', 'first_class_shipping_rate',
         'second_class_shipping_rate', 'transfer_fees_jod', 'shopper_rate',
-        'notes', 'created_by',
+        'notes', 'created_by', 'employee_wage_entry_id',
     ];
 
     protected $casts = [
@@ -23,6 +23,7 @@ class JordanShipment extends Model
         'transfer_fees_jod' => 'double',
         'shopper_rate' => 'double',
         'created_by' => 'integer',
+        'employee_wage_entry_id' => 'integer',
     ];
 
     public function suppliers()

@@ -6,6 +6,7 @@ use App\Models\EmployeeWageAccount;
 use App\Models\EmployeeWageCycle;
 use App\Models\EmployeeWageEntry;
 use App\Models\User;
+use App\Services\EmployeeWageService;
 use Carbon\Carbon;
 use DB;
 use Illuminate\Http\Request;
@@ -141,6 +142,7 @@ class EmployeeWageController extends BaseController
             'base_amount' => 'nullable|numeric|min:0',
             'rate' => 'nullable|numeric|min:0',
             'amount' => 'nullable|numeric|min:0.01',
+            'currency' => 'nullable|in:' . implode(',', EmployeeWageEntry::CURRENCIES),
         ]);
 
         $entry = DB::transaction(function () use ($request, $id) {
@@ -165,6 +167,7 @@ class EmployeeWageController extends BaseController
                 'rate' => $request->rate,
                 'amount' => $amount,
                 'signed_amount' => $amount,
+                'currency' => $request->currency ?: EmployeeWageEntry::CURRENCY_ILS,
                 'notes' => $request->notes,
                 'created_by' => Auth::id(),
             ]);
@@ -200,6 +203,7 @@ class EmployeeWageController extends BaseController
                 'base_amount' => 0,
                 'amount' => abs($original->signed_amount),
                 'signed_amount' => -1 * $original->signed_amount,
+                'currency' => $original->currency,
                 'notes' => 'عكس حركة ' . $original->Ref,
                 'created_by' => Auth::id(),
                 'reversal_of_id' => $original->id,
@@ -260,55 +264,17 @@ class EmployeeWageController extends BaseController
 
     private function currentCycle(EmployeeWageAccount $account, $lock = false)
     {
-        $query = $account->cycles()->where('status', EmployeeWageCycle::STATUS_OPEN);
-        if ($lock) {
-            $query->lockForUpdate();
-        }
-        $cycle = $query->first();
-        if ($cycle) {
-            return $cycle;
-        }
-        return EmployeeWageCycle::create([
-            'Ref' => $this->getCycleNumber(),
-            'employee_wage_account_id' => $account->id,
-            'status' => EmployeeWageCycle::STATUS_OPEN,
-            'started_at' => Carbon::now(),
-        ]);
+        return app(EmployeeWageService::class)->currentCycle($account, $lock);
     }
 
     private function recalculateCycle(EmployeeWageCycle $cycle)
     {
-        $balance = 0;
-        $entries = $cycle->entries()->orderBy('date')->orderBy('id')->get();
-        foreach ($entries as $entry) {
-            $balance += $entry->signed_amount;
-            $entry->update(['balance_after' => $balance]);
-        }
-
-        $cycle->update([
-            'total_commissions' => $entries->where('type', EmployeeWageEntry::TYPE_COMMISSION)->sum('signed_amount'),
-            'total_bonuses' => $entries->where('type', EmployeeWageEntry::TYPE_BONUS)->sum('signed_amount'),
-            'total_additions' => $entries->whereNotIn('type', [
-                EmployeeWageEntry::TYPE_COMMISSION,
-                EmployeeWageEntry::TYPE_BONUS,
-                EmployeeWageEntry::TYPE_REVERSAL,
-            ])->sum('signed_amount'),
-            'net_total' => $balance,
-        ]);
+        app(EmployeeWageService::class)->recalculateCycle($cycle);
     }
 
     private function totals($entries)
     {
-        return [
-            'total_commissions' => $entries->where('type', EmployeeWageEntry::TYPE_COMMISSION)->sum('signed_amount'),
-            'total_bonuses' => $entries->where('type', EmployeeWageEntry::TYPE_BONUS)->sum('signed_amount'),
-            'total_additions' => $entries->whereNotIn('type', [
-                EmployeeWageEntry::TYPE_COMMISSION,
-                EmployeeWageEntry::TYPE_BONUS,
-                EmployeeWageEntry::TYPE_REVERSAL,
-            ])->sum('signed_amount'),
-            'net_total' => $entries->sum('signed_amount'),
-        ];
+        return app(EmployeeWageService::class)->totals($entries);
     }
 
     private function archiveRows(EmployeeWageAccount $account)
@@ -336,6 +302,7 @@ class EmployeeWageController extends BaseController
             'notes' => $account->notes,
             'created_by_name' => optional($account->creator)->username,
             'current_balance' => number_format($cycle->net_total, 2, '.', ''),
+            'balances' => $cycle->currency_totals ?: [],
             'cycle_id' => $cycle->id,
         ];
     }
@@ -354,6 +321,7 @@ class EmployeeWageController extends BaseController
             'total_additions' => number_format($cycle->total_additions, 2, '.', ''),
             'settled_amount' => number_format($cycle->settled_amount, 2, '.', ''),
             'net_total' => number_format($cycle->net_total, 2, '.', ''),
+            'currency_totals' => $cycle->currency_totals ?: [],
             'closing_notes' => $cycle->closing_notes,
         ];
     }
@@ -370,6 +338,7 @@ class EmployeeWageController extends BaseController
             'rate' => $entry->rate === null ? null : number_format($entry->rate, 2, '.', ''),
             'amount' => number_format($entry->amount, 2, '.', ''),
             'signed_amount' => number_format($entry->signed_amount, 2, '.', ''),
+            'currency' => $entry->currency ?: EmployeeWageEntry::CURRENCY_ILS,
             'balance_after' => number_format($entry->balance_after, 2, '.', ''),
             'notes' => $entry->notes,
             'created_by_name' => optional($entry->creator)->username,
@@ -394,13 +363,11 @@ class EmployeeWageController extends BaseController
 
     private function getCycleNumber()
     {
-        $last = EmployeeWageCycle::latest('id')->first();
-        return 'EWC_' . str_pad($last ? $last->id + 1 : 1, 4, '0', STR_PAD_LEFT);
+        return app(EmployeeWageService::class)->getCycleNumber();
     }
 
     private function getEntryNumber()
     {
-        $last = EmployeeWageEntry::latest('id')->first();
-        return 'EWE_' . str_pad($last ? $last->id + 1 : 1, 4, '0', STR_PAD_LEFT);
+        return app(EmployeeWageService::class)->getEntryNumber();
     }
 }

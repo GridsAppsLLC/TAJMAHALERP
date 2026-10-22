@@ -3456,8 +3456,6 @@ class ReportController extends BaseController
             return response()->json(['data' => []]);
         }
 
-        // 'filter' only bounds cash additions to the from/to range (same as the filtered income statement)
-        $request->merge(['filter' => 'true']);
         $item = $this->buildIncomeList($request);
 
         $values = [
@@ -3563,11 +3561,8 @@ class ReportController extends BaseController
                 if (!$view_records) {
                     return $query->where('user_id', '=', Auth::user()->id);
                 }
-            });
-
-        if ($request->has('filter')) {
-            $cash_additions->whereBetween('date', array($from, $to));
-        }
+            })
+            ->whereBetween('date', array($from, $to));
 
         $item['cash_additions'] = $cash_additions->select(
             DB::raw("SUM(CASE WHEN type = 'deduction' THEN -amount ELSE amount END) AS sum"),

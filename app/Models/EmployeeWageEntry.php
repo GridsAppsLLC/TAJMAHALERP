@@ -15,6 +15,11 @@ class EmployeeWageEntry extends Model
     const TYPE_OTHER = 'other';
     const TYPE_REVERSAL = 'reversal';
 
+    const CURRENCY_ILS = 'ILS';
+    const CURRENCY_USD = 'USD';
+    const CURRENCY_JOD = 'JOD';
+    const CURRENCIES = [self::CURRENCY_ILS, self::CURRENCY_USD, self::CURRENCY_JOD];
+
     const METHOD_FIXED = 'fixed';
     const METHOD_PERCENTAGE = 'percentage';
 
@@ -23,7 +28,7 @@ class EmployeeWageEntry extends Model
     protected $fillable = [
         'Ref', 'employee_wage_account_id', 'employee_wage_cycle_id', 'date',
         'type', 'calculation_method', 'base_amount', 'rate', 'amount',
-        'signed_amount', 'balance_after', 'notes', 'created_by',
+        'signed_amount', 'currency', 'balance_after', 'notes', 'created_by',
         'reversal_of_id', 'reversal_reason',
     ];
 
