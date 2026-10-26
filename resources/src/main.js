@@ -65,6 +65,16 @@ axios.interceptors.response.use((response) => {
   return Promise.reject(error.message);
 });
 
+// API calls never refresh the session or the laravel_token cookie, so without this
+// a user working on one page for longer than SESSION_LIFETIME gets a 401 on save.
+const keepAlive = () => axios.get('/keep-alive', { baseURL: '' }).catch(() => {});
+setInterval(keepAlive, 10 * 60 * 1000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    keepAlive();
+  }
+});
+
 import vSelect from 'vue-select'
 Vue.component('v-select', vSelect)
 import 'vue-select/dist/vue-select.css';

@@ -582,6 +582,7 @@ export default {
             this.shipment = {
                 ref: "",
                 date: new Date().toISOString().slice(0, 10),
+                shipping_worker_name: "",
                 packages: 0,
                 exchange_rate: 0,
                 local_transport_ils: 0,

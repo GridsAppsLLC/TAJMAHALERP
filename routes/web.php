@@ -119,6 +119,12 @@ Route::group(['middleware' => ['auth', 'Is_Active']], function () {
             return redirect('/login');
         }
     });
+    // The SPA pings this so the session and the Passport laravel_token cookie
+    // (only refreshed on web GET requests) don't expire while the page stays open.
+    Route::get('/keep-alive', function () {
+        return response()->noContent();
+    });
+
 //    Route::get('/download_backup/{filename}', function ($filename) {
 //        $path = storage_path().'/app/public/backup/'.basename($filename);
 //        return response()->download($path);
