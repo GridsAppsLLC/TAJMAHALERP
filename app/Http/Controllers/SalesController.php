@@ -1074,20 +1074,12 @@ class SalesController extends BaseController
 
     //------------- Reference Number Order SALE -----------\\
 
+    // Always SL_: copying the last sale's prefix turned every sale after an online (ONL_) one into ONL_.
     public function getNumberOrder()
     {
+        $lastId = (int) DB::table('sales')->max('id');
 
-        $last = DB::table('sales')->latest('id')->first();
-
-        if ($last) {
-            $item = $last->Ref;
-            $nwMsg = explode("_", $item);
-            $inMsg = $nwMsg[1] + 1;
-            $code = $nwMsg[0] .'_'.mt_rand(1111,9999). '_' . $inMsg;
-        } else {
-            $code = 'SL_1111';
-        }
-        return $code;
+        return 'SL_' . mt_rand(1111, 9999) . '_' . ($lastId + 1);
     }
 
     //------------- SALE PDF -----------\\
