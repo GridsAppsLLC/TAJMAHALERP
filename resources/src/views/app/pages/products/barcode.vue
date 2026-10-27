@@ -29,7 +29,7 @@
                 <b-form-group :label="$t('ProductName')">
                     <autocomplete
                         :search="search"
-                        :placeholder="$t('Search_Product_by_Code_Name')"
+                        :placeholder="$t('Search_Product_by_Code_Name_Purchase_Ref')"
                         aria-label="Search for a Product"
                         :get-result-value="getResultValue"
                         @submit="handleSubmit"
@@ -132,7 +132,6 @@
                         <div class="barcode-item" :class="class_sheet" v-for="(label, index) in page" :key="index"
                              :style="label ? null : {visibility: 'hidden'}">
                             <template v-if="label">
-                                <span class="barcode-name">{{label.name}}<template v-if="label.Variant"> - {{label.Variant}}</template></span>
                                 <barcode
                                     class="barcode"
                                     :format="label.Type_barcode"
@@ -143,6 +142,7 @@
                                     height="25"
                                     width="1"
                                 ></barcode>
+                                <span class="barcode-name">{{ Label_Details(label) }}</span>
                             </template>
                         </div>
                     </div>
@@ -304,6 +304,19 @@
                 if (input.length < 1) {
                     return [];
                 }
+                // Purchase reference (PR_5459, pr5459): offer every item of that purchase, named by its products
+                const purchaseRef = input.trim().match(/^pr_?(\d+)$/i);
+                if (purchaseRef) {
+                    return axios
+                        .get("Products/barcode/purchase", {params: {Ref: "PR_" + purchaseRef[1]}})
+                        .then(({data}) => [{
+                            is_purchase: true,
+                            code: data.Ref,
+                            name: [...new Set(data.items.map(item => item.name))].join("، ") || this.$t("PurchaseRef"),
+                            items: data.items
+                        }])
+                        .catch(() => []);
+                }
                 if (this.barcode.warehouse_id != "") {
                     const term = input.toLowerCase();
                     const results = [];
@@ -348,7 +361,9 @@
                 if (!result) {
                     return;
                 }
-                if (result.is_group) {
+                if (result.is_purchase) {
+                    this.Add_Purchase_Labels(result.items);
+                } else if (result.is_group) {
                     this.Open_Variants_Picker(result);
                 } else if (this.labels.some(label => label.code === result.code)) {
                     this.makeToast("warning", this.$t("AlreadyAdd"), this.$t("Warning"));
@@ -368,13 +383,37 @@
                     code: product.code,
                     Variant: product.Variant,
                     Variant_Color: product.Variant_Color,
+                    Variant_Color_Name: product.Variant_Color_Name,
+                    Variant_Size: product.Variant_Size,
                     Type_barcode: product.Type_barcode,
                     qte: qte
                 });
             },
 
+            //------ Add a label for every item of a purchase, with the purchased quantity
+            Add_Purchase_Labels(items) {
+                if (items.length === 0) {
+                    this.makeToast("warning", this.$t("NodataAvailable"), this.$t("Warning"));
+                    return;
+                }
+                items.forEach(item => this.Add_Label(item, item.qte));
+            },
+
             Remove_Label(index) {
                 this.labels.splice(index, 1);
+            },
+
+            //------ Second label line: product name, color and size
+            Label_Details(label) {
+                const parts = [label.name];
+                if (label.Variant) {
+                    if (label.Variant_Color_Name || label.Variant_Size) {
+                        parts.push(label.Variant_Color_Name, label.Variant_Size);
+                    } else {
+                        parts.push(label.Variant);
+                    }
+                }
+                return parts.filter(part => part).join(' - ');
             },
 
             //------ Variants picker: list every sub barcode of the chosen main code

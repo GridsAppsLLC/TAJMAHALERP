@@ -152,6 +152,7 @@ Route::middleware(['auth:api', 'Is_Active'])->group(function () {
     Route::get('Products/Detail/{id}', 'ProductsController@Get_Products_Details');
     Route::get('Products/Stock/Alerts', 'ProductsController@Products_Alert');
     Route::get('Products/Get_element/barcode', 'ProductsController@Get_element_barcode');
+    Route::get('Products/barcode/purchase', 'ProductsController@Get_barcode_purchase');
     Route::post('Products/delete/by_selection', 'ProductsController@delete_by_selection');
 
     //------------------------------- Category --------------------------\\

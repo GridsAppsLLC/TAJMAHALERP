@@ -410,7 +410,17 @@
                                             <v-select :multiple="true"
                                                       :placeholder="$t('Choose_Color')" :reduce="label => label.value"
                                                       v-model="select_color"
-                                                      :options="colors.map(colors => ({ label: colors.name, value: colors.id }))"/>
+                                                      :filter-by="filterColor"
+                                                      :options="colors.map(colors => ({ label: colors.name, value: colors.id, name_en: colors.name_en }))">
+                                                <template #option="option">
+                                                    <span class="color-swatch" :style="{ backgroundColor: option.value }"></span>
+                                                    {{ option.label }}
+                                                </template>
+                                                <template #selected-option="option">
+                                                    <span class="color-swatch" :style="{ backgroundColor: option.value }"></span>
+                                                    {{ option.label }}
+                                                </template>
+                                            </v-select>
                                         </b-form-group>
                                     </b-col>
                                     <b-col md="12 mb-5" v-show="product.is_variant">
@@ -576,6 +586,12 @@
         },
 
         methods: {
+            // Match colors by their Arabic or English name
+            filterColor(option, label, search) {
+                search = search.toLowerCase();
+                return label.toLowerCase().includes(search) || (option.name_en || '').toLowerCase().includes(search);
+            },
+
             //----------------------------------------- Add add_product_upsale -------------------------\\
             addUpsale: function () {
                 this.upsales.push({quantity: 1, discount: 1});
@@ -795,3 +811,15 @@
         }
     };
 </script>
+
+<style>
+    .color-swatch {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        margin-inline-end: 6px;
+        vertical-align: middle;
+        border: 1px solid #ccc;
+        border-radius: 3px;
+    }
+</style>

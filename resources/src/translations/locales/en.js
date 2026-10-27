@@ -482,6 +482,8 @@ export default {
   "SearchByName": "Search by Name",
   "SearchByPhone": "Search by Phone",
   "Search_Product_by_Code_Name": "Search Product by code or name",
+  "Search_Product_by_Code_Name_Purchase_Ref": "Search Product by code, name or purchase ref (PR)",
+  "PurchaseRef": "Purchase reference",
   "Search_this_table": "Search this table",
   "See_what_new": "__MISSING_TRANSLATION__",
   "SelectCustomer": "please Select Customer",

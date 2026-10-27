@@ -910,15 +910,16 @@ class PurchasesReturnController extends BaseController
     //------------ Reference Number Purchase Return --------------\\
     public function getNumberOrder()
     {
+        // Always RTS_: sale and purchase returns used to share the RT_ prefix.
         $last = DB::table('purchase_returns')->latest('id')->first();
 
         if ($last) {
             $item = $last->Ref;
             $nwMsg = explode("_", $item);
             $inMsg = $nwMsg[1] + 1;
-            $code = $nwMsg[0] . '_' . $inMsg;
+            $code = 'RTS_' . $inMsg;
         } else {
-            $code = 'RT_1111';
+            $code = 'RTS_1111';
         }
         return $code;
 

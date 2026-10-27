@@ -484,6 +484,8 @@ export default {
   "SearchByName": "البحت بالإسم",
   "SearchByPhone": "البحت بالهاتف",
   "Search_Product_by_Code_Name": "ابحث عن المنتج بالكود أو الاسم",
+  "Search_Product_by_Code_Name_Purchase_Ref": "ابحث عن المنتج بالكود أو الاسم أو مرجع المشتريات (PR)",
+  "PurchaseRef": "مرجع المشتريات",
   "Search_this_table": "ابحث في هذا الجدول",
   "See_what_new": "شاهد ما الجديد",
   "SelectCustomer": "اختر الزبون",

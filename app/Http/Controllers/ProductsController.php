@@ -793,10 +793,15 @@ class ProductsController extends BaseController
                 $item['code'] = variantCode($product_warehouse['productVariant'], $product_warehouse['product']->code);
                 $item['Variant'] = $product_warehouse['productVariant']->name;
                 $item['Variant_Color'] = $product_warehouse['productVariant']->color;
+                $parts = splitVariantColorSize($product_warehouse['productVariant']->name, $product_warehouse['productVariant']->color);
+                $item['Variant_Color_Name'] = $parts['color'];
+                $item['Variant_Size'] = $parts['size'];
             } else {
                 $item['product_variant_id'] = null;
                 $item['Variant'] = null;
                 $item['Variant_Color'] = null;
+                $item['Variant_Color_Name'] = null;
+                $item['Variant_Size'] = null;
                 $item['code'] = $product_warehouse['product']->code;
             }
 
@@ -1015,6 +1020,75 @@ class ProductsController extends BaseController
             'paper_size' => $paper_size,
         ]);
 
+    }
+
+    //------------ Barcode labels for every item of a purchase (by Ref, e.g. PR_5459) -----------------\\
+
+    public function Get_barcode_purchase(Request $request)
+    {
+        $this->authorizeForUser($request->user('api'), 'barcode', Product::class);
+
+        $purchase = DB::table('purchases')
+            ->where('deleted_at', '=', null)
+            ->where('Ref', $request->Ref)
+            ->first();
+
+        if (!$purchase) {
+            return response()->json(['message' => 'not found'], 404);
+        }
+
+        $details = DB::table('purchase_details')
+            ->join('products', 'products.id', '=', 'purchase_details.product_id')
+            ->leftJoin('product_variants', 'product_variants.id', '=', 'purchase_details.product_variant_id')
+            ->leftJoin('units', 'units.id', '=', 'purchase_details.purchase_unit_id')
+            ->where('purchase_details.purchase_id', $purchase->id)
+            ->orderBy('purchase_details.id')
+            ->get([
+                'purchase_details.quantity',
+                'purchase_details.product_variant_id',
+                'products.name',
+                'products.code',
+                'products.Type_barcode',
+                'product_variants.code as variant_code',
+                'product_variants.name as variant_name',
+                'product_variants.color as variant_color',
+                'units.operator',
+                'units.operator_value',
+            ]);
+
+        $data = [];
+        foreach ($details as $detail) {
+            // One label per piece: convert the purchase unit (e.g. a box) to base units
+            $qte = $detail->quantity;
+            if ($detail->operator_value) {
+                $qte = $detail->operator == '/' ? $qte / $detail->operator_value : $qte * $detail->operator_value;
+            }
+
+            $item['name'] = $detail->name;
+            $item['Type_barcode'] = $detail->Type_barcode;
+            if ($detail->product_variant_id) {
+                $item['code'] = variantCode((object) ['code' => $detail->variant_code, 'name' => $detail->variant_name], $detail->code);
+                $item['Variant'] = $detail->variant_name;
+                $item['Variant_Color'] = $detail->variant_color;
+                $parts = splitVariantColorSize($detail->variant_name, $detail->variant_color);
+                $item['Variant_Color_Name'] = $parts['color'];
+                $item['Variant_Size'] = $parts['size'];
+            } else {
+                $item['code'] = $detail->code;
+                $item['Variant'] = null;
+                $item['Variant_Color'] = null;
+                $item['Variant_Color_Name'] = null;
+                $item['Variant_Size'] = null;
+            }
+            $item['qte'] = (int) ceil($qte);
+
+            $data[] = $item;
+        }
+
+        return response()->json([
+            'Ref' => $purchase->Ref,
+            'items' => $data,
+        ]);
     }
 
     //---------------- Show Form Edit Product ---------------\\

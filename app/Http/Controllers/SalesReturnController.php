@@ -800,15 +800,16 @@ class SalesReturnController extends BaseController
 
     public function getNumberOrder()
     {
+        // Always RTP_: sale and purchase returns used to share the RT_ prefix.
         $last = DB::table('sale_returns')->latest('id')->first();
 
         if ($last) {
             $item = $last->Ref;
             $nwMsg = explode("_", $item);
             $inMsg = $nwMsg[1] + 1;
-            $code = $nwMsg[0] . '_' . $inMsg;
+            $code = 'RTP_' . $inMsg;
         } else {
-            $code = 'RT_1111';
+            $code = 'RTP_1111';
         }
         return $code;
     }

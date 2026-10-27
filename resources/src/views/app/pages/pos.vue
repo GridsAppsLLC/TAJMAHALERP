@@ -1033,11 +1033,16 @@
                                 @mousedown.prevent="Select_Product_Check(item)">
                                 <span>
                                     {{ item.name }}
-                                    <span v-if="item.Variant" class="badge badge-info">{{ item.Variant }}</span>
+                                    <span v-if="item.Variant" class="font-weight-bold">
+                                        <span v-if="item.Variant_Color" class="d-inline-block rounded-circle border align-middle"
+                                              :style="{background: item.Variant_Color, width: '10px', height: '10px'}"></span>
+                                        {{ Variant_Label(item) }}
+                                    </span>
+                                    <span v-if="item.is_group" class="badge badge-info">{{ item.variants.length }} ألوان</span>
                                     <small class="d-block">{{ item.code }}</small>
                                 </span>
-                                <span class="badge" :class="item.qte_sale > 0 ? 'badge-success' : 'badge-danger'">
-                                    {{ formatNumber(item.qte_sale, 2) }} {{ item.unitSale }}
+                                <span class="font-weight-bold">
+                                    {{ formatNumber(item.qte_sale, 2) }}
                                 </span>
                             </li>
                         </ul>
@@ -1051,15 +1056,43 @@
                     <div v-if="productCheck.selected" class="card mt-3">
                         <div class="card-body text-center">
                             <h4 class="mb-1">{{ productCheck.selected.name }}</h4>
-                            <span v-if="productCheck.selected.Variant" class="badge badge-info mb-2">
-                                {{ productCheck.selected.Variant }}
-                            </span>
+                            <h5 v-if="productCheck.selected.Variant" class="font-weight-bold text-dark mb-2">
+                                <span v-if="productCheck.selected.Variant_Color" class="d-inline-block rounded-circle border align-middle"
+                                      :style="{background: productCheck.selected.Variant_Color, width: '14px', height: '14px'}"></span>
+                                {{ Variant_Label(productCheck.selected) }}
+                            </h5>
                             <p class="mb-1">{{ productCheck.selected.code }}</p>
-                            <p class="mb-2">{{ $t('Price') }} : {{ formatNumber(productCheck.selected.Net_price, 2) }}</p>
-                            <h2 class="mb-0" :class="productCheck.selected.qte_sale > 0 ? 'text-success' : 'text-danger'">
+                            <h4 class="mb-2 font-weight-bold text-dark">{{ $t('Price') }} : {{ formatNumber(productCheck.selected.Net_price, 2) }}</h4>
+                            <h2 class="mb-0 font-weight-bold text-dark">
                                 الكمية المتبقية : {{ formatNumber(productCheck.selected.qte_sale, 2) }}
                                 {{ productCheck.selected.unitSale }}
                             </h2>
+                            <!-- A main code lists each color with its own stock; click one to check it alone -->
+                            <div v-if="productCheck.selected.is_group" class="table-responsive mt-3 text-left">
+                                <table class="table table-sm table-hover mb-0">
+                                    <thead class="bg-gray-300">
+                                    <tr>
+                                        <th>السب باركود</th>
+                                        <th>اللون</th>
+                                        <th>الكمية المتبقية</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr v-for="item in productCheck.selected.variants" :key="item.product_variant_id"
+                                        style="cursor: pointer;" @click="Select_Product_Check(item)">
+                                        <td>{{ item.code }}</td>
+                                        <td class="font-weight-bold text-dark">
+                                            <span v-if="item.Variant_Color" class="d-inline-block rounded-circle border align-middle mr-1"
+                                                  :style="{background: item.Variant_Color, width: '14px', height: '14px'}"></span>
+                                            {{ Variant_Label(item) }}
+                                        </td>
+                                        <td class="font-weight-bold text-dark">
+                                            {{ formatNumber(item.qte_sale, 2) }}
+                                        </td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </b-modal>
@@ -1607,8 +1640,26 @@
                     })
                     .filter(entry => entry.rank >= 0)
                     .sort((a, b) => a.rank - b.rank || a.product.name.localeCompare(b.product.name))
-                    .slice(0, 15)
-                    .map(entry => entry.product);
+                    .reduce((results, {product}) => {
+                        // A scanned sub barcode stays a single color; otherwise one row per product under its main code
+                        if (!product.product_variant_id || product.code.toLowerCase() === term) {
+                            results.push(product);
+                        } else if (!results.some(item => item.is_group && item.id === product.id)) {
+                            const variants = this.productCheck.products
+                                .filter(item => item.id === product.id && item.product_variant_id);
+                            results.push({
+                                ...product,
+                                code: product.barcode,
+                                Variant: null,
+                                Variant_Color: null,
+                                qte_sale: variants.reduce((sum, item) => sum + Number(item.qte_sale || 0), 0),
+                                is_group: true,
+                                variants
+                            });
+                        }
+                        return results;
+                    }, [])
+                    .slice(0, 15);
             },
 
             brand_totalRows() {
@@ -2170,6 +2221,12 @@
                 }
             },
 
+            // Arabic color name and size of a variant, e.g. "أزرق - S"
+            Variant_Label(item) {
+                const parts = [item.Variant_Color_Name, item.Variant_Size].filter(part => part);
+                return parts.length ? parts.join(' - ') : item.Variant;
+            },
+
             Select_Product_Check(item) {
                 this.productCheck.selected = item;
                 this.productCheck.query = item.code;
@@ -2180,10 +2237,7 @@
             Submit_Product_Check() {
                 const term = this.productCheck.query.trim().toLowerCase();
                 const exact = this.productCheck.products.find(product => product.code.toLowerCase() === term);
-                // A main code of a product with variants keeps the list open, showing each variant's stock
-                if (!exact && this.productCheck.products.filter(product => (product.barcode || "").toLowerCase() === term).length > 1) {
-                    return;
-                }
+                // A main code of a product with variants picks its group row, which lists every color
                 const item = exact || this.productCheckResults[this.productCheck.index];
                 if (item) {
                     this.Select_Product_Check(item);
