@@ -410,7 +410,9 @@
 
             //------ Second label line: product name, color and size
             Label_Details(label) {
-                const parts = [label.name];
+                // Only the first two words of the product name fit on the label
+                const name = (label.name || '').trim().split(/\s+/).slice(0, 2).join(' ');
+                const parts = [name];
                 if (label.Variant) {
                     if (label.Variant_Color_Name || label.Variant_Size) {
                         parts.push(label.Variant_Color_Name, label.Variant_Size);
@@ -507,17 +509,31 @@
                 var divContents = document.getElementById("print_barcode_label").innerHTML;
                 var a = window.open("", "", "height=500, width=500");
                 a.document.write(
-                    '<link rel="stylesheet" href="/assets_setup/css/print_label.css"><html>'
+                    '<html><head><link rel="stylesheet" href="/assets_setup/css/print_label.css">'
                 );
-                // A roll prints one 5 x 2.5 cm label per page, with no printer margins
+                // A roll prints one 5 x 2.5 cm label per page, centered, with no printer margins
                 if (this.class_type_page === 'barcode_roll') {
-                    a.document.write('<style>@page { size: 50mm 25mm; margin: 0; } body { margin: 0; }</style>');
+                    a.document.write('<style>@page { size: 50mm 25mm; margin: 0; } html, body { margin: 0; padding: 0; }'
+                        + ' .barcode_roll { width: 50mm; height: 25mm; margin: 0; border: none; overflow: hidden; page-break-after: always; }'
+                        + ' .barcode_roll .barcode-item { width: 50mm; height: 25mm; box-sizing: border-box; padding: 1mm;'
+                        + ' display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; }'
+                        + ' .barcode_roll .barcode-item svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }'
+                        + ' .barcode_roll .barcode-name { display: block; font-size: 9px; line-height: 10px; }</style>');
                 }
-                a.document.write("<body >");
+                a.document.write("</head><body>");
                 a.document.write(divContents);
                 a.document.write("</body></html>");
                 a.document.close();
-                a.print();
+                // Print only once the label stylesheet has loaded, otherwise the label prints unstyled in the corner
+                let printed = false;
+                const doPrint = () => {
+                    if (printed) return;
+                    printed = true;
+                    a.focus();
+                    a.print();
+                };
+                a.onload = doPrint;
+                setTimeout(doPrint, 1000);
             },
             // print_Bracode(DivID) {
             //   var disp_setting = "toolbar=yes,location=no,";
