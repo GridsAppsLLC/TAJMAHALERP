@@ -411,7 +411,11 @@
                                                       :placeholder="$t('Choose_Color')" :reduce="label => label.value"
                                                       v-model="select_color"
                                                       :filter-by="filterColor"
-                                                      :options="colors.map(colors => ({ label: colors.name, value: colors.id, name_en: colors.name_en }))">
+                                                      :close-on-select="false"
+                                                      :options="colors.map(colors => ({ label: colors.name, value: colors.id, name_en: colors.name_en, family: colors.family }))">
+                                                <template #search="{ attributes, events }">
+                                                    <input class="vs__search" v-bind="attributes" v-on="events" :placeholder="select_color.length ? $t('Search_Color') : $t('Choose_Color')">
+                                                </template>
                                                 <template #option="option">
                                                     <span class="color-swatch" :style="{ backgroundColor: option.value }"></span>
                                                     {{ option.label }}
@@ -447,6 +451,42 @@
                                                 </td>
                                             </tr>
                                             </tbody>
+                                        </table>
+                                    </b-col>
+                                    <!-- The stock the product had without variants is split between the new variants -->
+                                    <b-col md="12" class="mb-4" v-if="needsStockSplit">
+                                        <label class="mb-1">توزيع الكمية الحالية على المتغيرات</label>
+                                        <p class="text-muted mb-2">
+                                            المنتج عليه كمية بدون متغيرات. وزّعها على المتغيرات الجديدة، ويجب أن يساوي المجموع الكمية الحالية.
+                                        </p>
+                                        <table class="table table-sm table-bordered mb-0">
+                                            <thead>
+                                            <tr>
+                                                <th>المتغير</th>
+                                                <th v-for="stock in stock_without_variants" :key="stock.warehouse_id">
+                                                    {{ stock.warehouse }}
+                                                </th>
+                                            </tr>
+                                            </thead>
+                                            <tbody>
+                                            <tr v-for="name in newVariantNames" :key="name">
+                                                <td class="align-middle">{{ name }}</td>
+                                                <td v-for="stock in stock_without_variants" :key="stock.warehouse_id">
+                                                    <input type="number" min="0" step="any" class="form-control form-control-sm"
+                                                           :value="getVariantStock(name, stock.warehouse_id)"
+                                                           @input="setVariantStock(name, stock.warehouse_id, $event.target.value)">
+                                                </td>
+                                            </tr>
+                                            </tbody>
+                                            <tfoot>
+                                            <tr>
+                                                <th>المجموع / الكمية الحالية</th>
+                                                <th v-for="stock in stock_without_variants" :key="stock.warehouse_id"
+                                                    :class="stockSplitMatches(stock) ? 'text-success' : 'text-danger'">
+                                                    {{ formatQty(stockSplitTotal(stock.warehouse_id)) }} / {{ formatQty(stock.qty) }}
+                                                </th>
+                                            </tr>
+                                            </tfoot>
                                         </table>
                                     </b-col>
                                 </b-row>
@@ -555,6 +595,8 @@
                 select_color: [],
                 roles: {},
                 variants: [],
+                stock_without_variants: [],
+                variant_stock: {},
                 product: {
                     name: "",
                     code: "",
@@ -585,11 +627,53 @@
             VueTagsInput
         },
 
+        computed: {
+            // Names the server gives the new variants: each selected color with each new size (same as combineColorsAndSizes)
+            newVariantNames() {
+                const sizes = this.variants.filter(variant => !variant.id && variant.text).map(variant => variant.text);
+                const colorNames = this.select_color.map(code => {
+                    const color = this.colors.find(color => color.id === code);
+                    return color ? color.name : code;
+                });
+                if (!colorNames.length) {
+                    return sizes;
+                }
+                return colorNames.reduce((names, color) => names.concat(sizes.length ? sizes.map(size => color + '-' + size) : [color]), []);
+            },
+
+            needsStockSplit() {
+                return this.product.is_variant && this.stock_without_variants.length > 0 && this.newVariantNames.length > 0;
+            }
+        },
+
         methods: {
-            // Match colors by their Arabic or English name
+            getVariantStock(name, warehouseId) {
+                return (this.variant_stock[name] || {})[warehouseId];
+            },
+
+            setVariantStock(name, warehouseId, qty) {
+                if (!this.variant_stock[name]) {
+                    this.$set(this.variant_stock, name, {});
+                }
+                this.$set(this.variant_stock[name], warehouseId, qty);
+            },
+
+            stockSplitTotal(warehouseId) {
+                return this.newVariantNames.reduce((total, name) => total + (parseFloat(this.getVariantStock(name, warehouseId)) || 0), 0);
+            },
+
+            stockSplitMatches(stock) {
+                return Math.abs(this.stockSplitTotal(stock.warehouse_id) - stock.qty) < 0.0001;
+            },
+
+            formatQty(qty) {
+                return parseFloat(qty.toFixed(4));
+            },
+
+            // Match colors by their Arabic or English name, or by family (e.g. "أحمر" lists every red shade)
             filterColor(option, label, search) {
-                search = search.toLowerCase();
-                return label.toLowerCase().includes(search) || (option.name_en || '').toLowerCase().includes(search);
+                search = search.toLowerCase().trim();
+                return [label, option.name_en, option.family].some(text => (text || '').toLowerCase().includes(search));
             },
 
             //----------------------------------------- Add add_product_upsale -------------------------\\
@@ -673,6 +757,7 @@
                         this.units_sub = response.data.units_sub;
                         this.upsales = response.data.upsales;
                         this.colors = response.data.colors;
+                        this.stock_without_variants = response.data.stock_without_variants || [];
 
                         // this.Subcategories = response.data.Subcategories;
 
@@ -731,6 +816,16 @@
 
             //------------------------------ Update Product ------------------------------\\
             Update_Product() {
+                const splitMismatch = this.needsStockSplit && this.stock_without_variants.find(stock => !this.stockSplitMatches(stock));
+                if (splitMismatch) {
+                    this.makeToast(
+                        "danger",
+                        "مجموع كميات المتغيرات في " + splitMismatch.warehouse + " يجب أن يساوي " + this.formatQty(splitMismatch.qty),
+                        this.$t("Failed")
+                    );
+                    return;
+                }
+
                 NProgress.start();
                 NProgress.set(0.1);
                 var self = this;
@@ -756,6 +851,13 @@
 
                 if (self.select_color.length) {
                     self.data.append("select_colors", self.select_color);
+                }
+
+                if (self.needsStockSplit) {
+                    self.data.append("variant_stock", JSON.stringify(self.newVariantNames.map(name => ({
+                        name: name,
+                        qty: self.variant_stock[name] || {}
+                    }))));
                 }
 
                 if (self.upsales.length) {
@@ -795,7 +897,8 @@
                             self.code_exist = errors.code[0];
                         }
                         NProgress.done();
-                        const message = errors.variant_code ? errors.variant_code[0] : this.$t("InvalidData");
+                        const fieldError = errors.variant_code || errors.variant_stock;
+                        const message = fieldError ? fieldError[0] : this.$t("InvalidData");
                         this.makeToast("danger", message, this.$t("Failed"));
                         self.SubmitProcessing = false;
                     });

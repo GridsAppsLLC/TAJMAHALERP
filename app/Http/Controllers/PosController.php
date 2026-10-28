@@ -399,12 +399,14 @@ class PosController extends BaseController
 
                 $item['product_variant_id'] = $product_warehouse->product_variant_id;
                 $item['Variant'] = $productsVariants->name;
-                $item['Variant_Color'] = $productsVariants->color;
+                $item['Variant_Color'] = $productsVariants->color ?: '#FFFFFF';
                 $item['code'] = variantCode($productsVariants, $product_warehouse['product']->code);
 
             } else if ($product_warehouse->product_variant_id === null) {
                 $item['product_variant_id'] = null;
                 $item['Variant'] = null;
+                // White by default; $item is reused, so without this it kept the previous variant's color
+                $item['Variant_Color'] = '#FFFFFF';
                 $item['code'] = $product_warehouse['product']->code;
             }
 

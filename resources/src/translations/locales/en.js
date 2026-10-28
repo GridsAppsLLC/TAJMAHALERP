@@ -58,6 +58,7 @@ export default {
   "Choose_Brand": "Choose Brand",
   "Choose_Category": "Choose Category",
   "Choose_Color": "Choose Color",
+  "Search_Color": "Search color...",
   "Choose_Currency": "Choose Currency",
   "Choose_Customer": "Choose Customer",
   "Choose_Gateway": "Choose Payment Gateway",

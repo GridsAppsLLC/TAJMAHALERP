@@ -58,6 +58,7 @@ export default {
   "Choose_Brand": "إختر الماركة",
   "Choose_Category": "اختر الفئة",
   "Choose_Color": "اختر اللون",
+  "Search_Color": "ابحث عن لون...",
   "Choose_Currency": "اختر العملة",
   "Choose_Customer": "اختر الزبون",
   "Choose_Gateway": "اختر بوابة الدفع",

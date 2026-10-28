@@ -100,6 +100,7 @@
                         {label: '14 per sheet (4 * 1.33)', value: 'style14'},
                         {label: '12 per sheet (a4) (2.5 * 2.834)', value: 'style12'},
                         {label: '10 per sheet (4 * 2)', value: 'style10'},
+                        {label: '1 per label - roll (5 * 2.5 cm)', value: 'style_roll'},
 
                       ]"
                     ></v-select>
@@ -277,6 +278,10 @@
                     this.sheets = 10;
                     this.class_sheet = 'style10';
                     this.class_type_page = 'barcode_non_a4';
+                } else if (value == 'style_roll') {
+                    this.sheets = 1;
+                    this.class_sheet = 'style_roll';
+                    this.class_type_page = 'barcode_roll';
                 }
             },
 
@@ -504,6 +509,10 @@
                 a.document.write(
                     '<link rel="stylesheet" href="/assets_setup/css/print_label.css"><html>'
                 );
+                // A roll prints one 5 x 2.5 cm label per page, with no printer margins
+                if (this.class_type_page === 'barcode_roll') {
+                    a.document.write('<style>@page { size: 50mm 25mm; margin: 0; } body { margin: 0; }</style>');
+                }
                 a.document.write("<body >");
                 a.document.write(divContents);
                 a.document.write("</body></html>");

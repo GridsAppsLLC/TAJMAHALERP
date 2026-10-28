@@ -334,7 +334,8 @@ class ProductsController extends BaseController
                 $variantCodes[] = $variantCode;
             }
 
-            \DB::transaction(function () use ($request, $id) {
+            $stockMoved = false;
+            \DB::transaction(function () use ($request, $id, &$stockMoved) {
 
                 $Product = Product::where('id', $id)
                     ->where('deleted_at', '=', null)
@@ -426,6 +427,15 @@ class ProductsController extends BaseController
 
                             // Delete Variant
                             if (!in_array($old_variants_id[$key], $new_variants_id)) {
+                                // Its stock would be dropped without any record, so it has to be zeroed first
+                                $variantQty = getCurrentProductQTY($id, $value->id);
+                                if (abs($variantQty) > 0.0001) {
+                                    throw ValidationException::withMessages([
+                                        'variant_stock' => ['لا يمكن حذف المتغير ' . $value->name . ' وعليه كمية (' . round($variantQty, 4) . '). صفّر كميته أولاً بالتسوية.'],
+                                    ]);
+                                }
+                                $this->assertNoReservedStock($id, [$value->id], 'لا يمكن حذف المتغير ' . $value->name . ' وعليه كمية محجوزة. ألغِ الحجز أو أكمله أولاً.');
+
                                 $ProductVariant = ProductVariant::findOrFail($value->id);
                                 $ProductVariant->deleted_at = Carbon::now();
                                 $ProductVariant->save();
@@ -488,6 +498,9 @@ class ProductsController extends BaseController
                         }
 
                     } else {
+                        // The stock the product had without variants is moved into the new variants, never dropped
+                        $variantStock = $this->distributeStockToVariants($request, $id, $requestVariants);
+
                         $ProducttWarehouse = product_warehouse::where('product_id', $id)
                             ->update([
                                 'deleted_at' => Carbon::now(),
@@ -512,6 +525,7 @@ class ProductsController extends BaseController
                                         'product_id' => $id,
                                         'warehouse_id' => $warehouse,
                                         'product_variant_id' => $ProductVarDT->id,
+                                        'qte' => $variantStock[$variant['text']][$warehouse] ?? 0,
                                     ];
                                 }
 
@@ -519,9 +533,19 @@ class ProductsController extends BaseController
                             }
                         }
 
+                        $stockMoved = !empty($variantStock);
                     }
                 } else {
                     if ($oldVariants->isNotEmpty()) {
+                        // The variants' stock is summed back into the product without variants
+                        $variantsStock = product_warehouse::where('product_id', $id)
+                            ->whereNull('deleted_at')
+                            ->whereIn('product_variant_id', $oldVariants->pluck('id'))
+                            ->groupBy('warehouse_id')
+                            ->selectRaw('warehouse_id, SUM(qte) as qte')
+                            ->pluck('qte', 'warehouse_id');
+                        $this->assertNoReservedStock($id, $oldVariants->pluck('id')->all());
+
                         foreach ($oldVariants as $old_var) {
                             $var_old = ProductVariant::where('product_id', $old_var['product_id'])
                                 ->where('deleted_at', null)
@@ -542,11 +566,14 @@ class ProductsController extends BaseController
                                     'product_id' => $id,
                                     'warehouse_id' => $warehouse,
                                     'product_variant_id' => null,
+                                    'qte' => $variantsStock[$warehouse] ?? 0,
                                 ];
 
                             }
                             product_warehouse::insert($product_warehouse);
                         }
+
+                        $stockMoved = $variantsStock->filter()->isNotEmpty();
                     }
                 }
 
@@ -590,6 +617,11 @@ class ProductsController extends BaseController
                 $Product->save();
 
             }, 10);
+
+            // Stock moved between the product and its variants: record it in the quantity and cost history
+            if ($stockMoved) {
+                addProductQuantityHelper($id);
+            }
 
             return response()->json(['success' => true]);
 
@@ -1260,6 +1292,15 @@ class ProductsController extends BaseController
             'units_sub' => $product_units,
             'upsales' => $upsales_data,
             'colors' => getAllColors(),
+            // Stock to split between variants if the user adds them to a product that has none
+            'stock_without_variants' => $Product->is_variant ? [] : $this->stockWithoutVariants($id)
+                ->map(function ($qty, $warehouseId) {
+                    return [
+                        'warehouse_id' => $warehouseId,
+                        'warehouse' => Warehouse::where('id', $warehouseId)->value('name'),
+                        'qty' => (float) $qty,
+                    ];
+                })->values(),
         ]);
 
     }
@@ -1426,6 +1467,75 @@ class ProductsController extends BaseController
 
     }
 
+
+    // Stock of a product without variants, per warehouse, as [warehouse_id => qty] (zero rows left out)
+    private function stockWithoutVariants($productId)
+    {
+        return product_warehouse::where('product_id', $productId)
+            ->whereNull('deleted_at')
+            ->whereNull('product_variant_id')
+            ->groupBy('warehouse_id')
+            ->selectRaw('warehouse_id, SUM(qte) as qte')
+            ->pluck('qte', 'warehouse_id')
+            ->filter(function ($qty) {
+                return abs($qty) > 0.0001;
+            });
+    }
+
+    // Reserved or held stock can't be moved, since those lines point at the old product/variant
+    private function assertNoReservedStock($productId, array $variantIds = [null], $message = null)
+    {
+        $reservations = app(\App\Services\ReservationsService::class);
+        foreach (Warehouse::whereNull('deleted_at')->pluck('id') as $warehouseId) {
+            foreach ($variantIds as $variantId) {
+                if ($reservations->reservedBaseQuantity($warehouseId, $productId, $variantId) > 0) {
+                    throw ValidationException::withMessages([
+                        'variant_stock' => [$message ?: 'لا يمكن تغيير متغيرات المنتج وعليه كمية محجوزة. ألغِ الحجز أو أكمله أولاً.'],
+                    ]);
+                }
+            }
+        }
+    }
+
+    // When a product without variants gets variants, the user splits its stock between them:
+    // variant_stock is JSON [{name, qty: {warehouse_id: qty}}] and must add up to the old stock in every warehouse.
+    // Returns [variant name => [warehouse_id => qty]].
+    private function distributeStockToVariants(Request $request, $productId, array $requestVariants)
+    {
+        $oldStock = $this->stockWithoutVariants($productId);
+        if ($oldStock->isEmpty()) {
+            return [];
+        }
+        $this->assertNoReservedStock($productId);
+
+        $variantNames = array_column($requestVariants, 'text');
+        $distribution = [];
+        foreach ((array) json_decode((string) $request->input('variant_stock'), true) as $row) {
+            if (!isset($row['name']) || !in_array($row['name'], $variantNames, true)) {
+                continue;
+            }
+            foreach ((array) ($row['qty'] ?? []) as $warehouseId => $qty) {
+                if (!is_numeric($qty) || $qty < 0) {
+                    throw ValidationException::withMessages([
+                        'variant_stock' => ['كمية غير صحيحة للمتغير ' . $row['name']],
+                    ]);
+                }
+                $distribution[$row['name']][$warehouseId] = (float) $qty;
+            }
+        }
+
+        foreach ($oldStock as $warehouseId => $qty) {
+            $total = array_sum(array_column($distribution, $warehouseId));
+            if (abs($total - $qty) > 0.0001) {
+                $warehouse = Warehouse::where('id', $warehouseId)->value('name');
+                throw ValidationException::withMessages([
+                    'variant_stock' => ['مجموع كميات المتغيرات في ' . $warehouse . ' (' . round($total, 4) . ') لا يساوي كمية المنتج الحالية (' . round($qty, 4) . ')'],
+                ]);
+            }
+        }
+
+        return $distribution;
+    }
 
     // Build variant names from selected colors and sizes (either list may be empty)
     private function combineColorsAndSizes(array $colors, array $sizes)

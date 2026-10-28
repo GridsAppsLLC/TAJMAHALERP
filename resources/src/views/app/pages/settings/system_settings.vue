@@ -191,6 +191,7 @@
                         {label: '14 per sheet (4 * 1.33)', value: 'style14'},
                         {label: '12 per sheet (a4) (2.5 * 2.834)', value: 'style12'},
                         {label: '10 per sheet (4 * 2)', value: 'style10'},
+                        {label: '1 per label - roll (5 * 2.5 cm)', value: 'style_roll'},
 
                       ]"
                             ></v-select>

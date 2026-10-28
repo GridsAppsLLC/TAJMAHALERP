@@ -393,7 +393,11 @@
                                                       :placeholder="$t('Choose_Color')" :reduce="label => label.value"
                                                       :id="select_color" v-model="select_color"
                                                       :filter-by="filterColor"
-                                                      :options="colors.map(colors => ({ label: colors.name, value: colors.id, name_en: colors.name_en }))">
+                                                      :close-on-select="false"
+                                                      :options="colors.map(colors => ({ label: colors.name, value: colors.id, name_en: colors.name_en, family: colors.family }))">
+                                                <template #search="{ attributes, events }">
+                                                    <input class="vs__search" v-bind="attributes" v-on="events" :placeholder="select_color.length ? $t('Search_Color') : $t('Choose_Color')">
+                                                </template>
                                                 <template #option="option">
                                                     <span class="color-swatch" :style="{ backgroundColor: option.value }"></span>
                                                     {{ option.label }}
@@ -543,10 +547,10 @@
         },
 
         methods: {
-            // Match colors by their Arabic or English name
+            // Match colors by their Arabic or English name, or by family (e.g. "أحمر" lists every red shade)
             filterColor(option, label, search) {
-                search = search.toLowerCase();
-                return label.toLowerCase().includes(search) || (option.name_en || '').toLowerCase().includes(search);
+                search = search.toLowerCase().trim();
+                return [label, option.name_en, option.family].some(text => (text || '').toLowerCase().includes(search));
             },
 
             //----------------------------------------- Add add_product_upsale -------------------------\\
