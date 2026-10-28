@@ -1748,8 +1748,11 @@
                 console.log(ele);
                 this.onLine = ele;
                 if (ele) {
-                    let stored_data = JSON.parse(localStorage.getItem('orders'));
-                    this.offlineOrders = stored_data;
+                    let stored_data = null;
+                    try {
+                        stored_data = JSON.parse(localStorage.getItem('orders'));
+                    } catch (e) {}
+                    this.offlineOrders = Array.isArray(stored_data) ? stored_data : [];
                 }
 
             },
@@ -2598,12 +2601,28 @@
                         .catch(error => {
                             this.paymentProcessing = false;
                             // Complete the animation of theprogress bar.
-                            console.log(error.errors);
                             NProgress.done();
-                            this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
-                            this.makeToast("danger", error.errors, this.$t("Failed"));
+                            this.makeToast("danger", this.serverErrorMessage(error), this.$t("Failed"));
                         });
                 }
+            },
+
+            // The axios interceptor rejects with the response body ({message, errors}) or a network
+            // error string; errors is an object of arrays that a toast cannot show, so flatten it.
+            serverErrorMessage(error) {
+                if (error && error.errors) {
+                    const messages = [].concat(...Object.values(error.errors)).filter(Boolean);
+                    if (messages.length) {
+                        return messages.join(" - ");
+                    }
+                }
+                if (error && typeof error.message === "string" && error.message) {
+                    return error.message;
+                }
+                if (typeof error === "string" && error) {
+                    return error;
+                }
+                return this.$t("InvalidData");
             },
 
             //----------------------------------Create POS ------------------------------\\
@@ -2657,10 +2676,8 @@
                             .catch(error => {
                                 // Complete the animation of theprogress bar.
                                 NProgress.done();
-                                this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
                                 this.paymentProcessing = false;
-                                console.log(error.errors);
-                                this.makeToast("danger", error.errors, this.$t("Failed"));
+                                this.makeToast("danger", this.serverErrorMessage(error), this.$t("Failed"));
                             });
                     } else {
                         let order = {
@@ -2682,14 +2699,17 @@
                     }
                 }
             },
-            submit_offline_orders() {
-                this.offlineOrders.forEach(order => {
-                    axios
-                        .post("pos/CreatePOS", {
+            // Sends the saved offline orders one by one; an order the server rejects stays saved
+            // (and its reason is shown) instead of being dropped with the rest.
+            async submit_offline_orders() {
+                const failed = [];
+                for (const order of this.offlineOrders) {
+                    try {
+                        const response = await axios.post("pos/CreatePOS", {
                             client_id: order.client_id,
                             online_user_id: order.online_user_id,
                             warehouse_id: order.warehouse_id,
-                            type_sale: order.typePosCurrent,
+                            type_sale: order.type_sale,
                             tax_rate: order.tax_rate,
                             TaxNet: order.TaxNet,
                             discount: order.discount,
@@ -2699,17 +2719,21 @@
                             payment: order.payment,
                             change: order.change,
                             reward_points_to_redeem: order.reward_points_to_redeem || 0
-                        }).then(response => {
+                        });
                         if (response.data.success === true) {
-                            // Complete the animation of theprogress bar.
-                            NProgress.done();
                             this.Invoice_POS(response.data.id);
+                        } else {
+                            failed.push(order);
                         }
-                        this.paymentProcessing = false;
-                    })
-                });
-                this.offlineOrders = [];
-                localStorage.clear()
+                    } catch (error) {
+                        failed.push(order);
+                        this.makeToast("danger", this.serverErrorMessage(error), this.$t("Failed"));
+                    }
+                }
+                NProgress.done();
+                this.paymentProcessing = false;
+                this.offlineOrders = failed;
+                localStorage.setItem('orders', JSON.stringify(failed));
             },
             addOrder(order) {
                 this.offlineOrders.push(order)

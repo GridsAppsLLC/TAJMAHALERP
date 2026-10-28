@@ -379,90 +379,86 @@ class SalesController extends BaseController
                 }
 
 
-                try {
+                // No try/catch here: any payment failure must roll back the whole sale (stock, rewards).
+                $total_paid = $sale->paid_amount + $request->payment['amount'];
+                $due = $sale->GrandTotal - $total_paid;
+                if ($due === 0.0 || $due < 0.0) {
+                    $payment_statut = 'paid';
+                } else if ($due != $sale->GrandTotal) {
+                    $payment_statut = 'partial';
+                } else if ($due == $sale->GrandTotal) {
+                    $payment_statut = 'unpaid';
+                }
 
-                    $total_paid = $sale->paid_amount + $request->payment['amount'];
-                    $due = $sale->GrandTotal - $total_paid;
-                    if ($due === 0.0 || $due < 0.0) {
-                        $payment_statut = 'paid';
-                    } else if ($due != $sale->GrandTotal) {
-                        $payment_statut = 'partial';
-                    } else if ($due == $sale->GrandTotal) {
-                        $payment_statut = 'unpaid';
-                    }
+                if ($request->payment['amount'] > 0) {
+                    if ($request->payment['Reglement'] == 'credit card') {
+                        $Client = Client::whereId($request->client_id)->first();
+                        Stripe\Stripe::setApiKey(config('app.STRIPE_SECRET'));
 
-                    if ($request->payment['amount'] > 0) {
-                        if ($request->payment['Reglement'] == 'credit card') {
-                            $Client = Client::whereId($request->client_id)->first();
-                            Stripe\Stripe::setApiKey(config('app.STRIPE_SECRET'));
-
-                            $PaymentWithCreditCard = PaymentWithCreditCard::where('customer_id', $request->client_id)->first();
-                            if (!$PaymentWithCreditCard) {
-                                // Create a Customer
-                                $customer = \Stripe\Customer::create([
-                                    'source' => $request->token,
-                                    'email' => $Client->email,
-                                ]);
-
-                                // Charge the Customer instead of the card:
-                                $charge = \Stripe\Charge::create([
-                                    'amount' => $request->payment['amount'] * 100,
-                                    'currency' => 'usd',
-                                    'customer' => $customer->id,
-                                ]);
-                                $PaymentCard['customer_stripe_id'] = $customer->id;
-
-                            } else {
-                                $customer_id = $PaymentWithCreditCard->customer_stripe_id;
-                                $charge = \Stripe\Charge::create([
-                                    'amount' => $request->payment['amount'] * 100,
-                                    'currency' => 'usd',
-                                    'customer' => $customer_id,
-                                ]);
-                                $PaymentCard['customer_stripe_id'] = $customer_id;
-                            }
-
-                            $PaymentSale = new PaymentSale();
-                            $PaymentSale->sale_id = $order->id;
-                            $PaymentSale->Ref = app('App\Http\Controllers\PaymentSalesController')->getNumberOrder();
-                            $PaymentSale->date = Carbon::now();
-                            $PaymentSale->Reglement = $request->payment['Reglement'];
-                            $PaymentSale->montant = $request->payment['amount'];
-                            $PaymentSale->change = $request['change'];
-                            $PaymentSale->user_id = Auth::user()->id;
-                            $PaymentSale->save();
-
-                            $sale->update([
-                                'paid_amount' => $total_paid,
-                                'payment_statut' => $payment_statut,
+                        $PaymentWithCreditCard = PaymentWithCreditCard::where('customer_id', $request->client_id)->first();
+                        if (!$PaymentWithCreditCard) {
+                            // Create a Customer
+                            $customer = \Stripe\Customer::create([
+                                'source' => $request->token,
+                                'email' => $Client->email,
                             ]);
 
-                            $PaymentCard['customer_id'] = $request->client_id;
-                            $PaymentCard['payment_id'] = $PaymentSale->id;
-                            $PaymentCard['charge_id'] = $charge->id;
-                            PaymentWithCreditCard::create($PaymentCard);
+                            // Charge the Customer instead of the card:
+                            $charge = \Stripe\Charge::create([
+                                'amount' => $request->payment['amount'] * 100,
+                                'currency' => 'usd',
+                                'customer' => $customer->id,
+                            ]);
+                            $PaymentCard['customer_stripe_id'] = $customer->id;
 
-                            // Paying Method Cash
                         } else {
-
-                            PaymentSale::create([
-                                'sale_id' => $order->id,
-                                'Ref' => app('App\Http\Controllers\PaymentSalesController')->getNumberOrder(),
-                                'date' => Carbon::now(),
-                                'Reglement' => $request->payment['Reglement'],
-                                'montant' => $request->payment['amount'],
-                                'change' => $request['change'],
-                                'user_id' => Auth::user()->id,
+                            $customer_id = $PaymentWithCreditCard->customer_stripe_id;
+                            $charge = \Stripe\Charge::create([
+                                'amount' => $request->payment['amount'] * 100,
+                                'currency' => 'usd',
+                                'customer' => $customer_id,
                             ]);
-
-                            $sale->update([
-                                'paid_amount' => $total_paid,
-                                'payment_statut' => $payment_statut,
-                            ]);
+                            $PaymentCard['customer_stripe_id'] = $customer_id;
                         }
+
+                        $PaymentSale = new PaymentSale();
+                        $PaymentSale->sale_id = $order->id;
+                        $PaymentSale->Ref = app('App\Http\Controllers\PaymentSalesController')->getNumberOrder();
+                        $PaymentSale->date = Carbon::now();
+                        $PaymentSale->Reglement = $request->payment['Reglement'];
+                        $PaymentSale->montant = $request->payment['amount'];
+                        $PaymentSale->change = $request['change'];
+                        $PaymentSale->user_id = Auth::user()->id;
+                        $PaymentSale->save();
+
+                        $sale->update([
+                            'paid_amount' => $total_paid,
+                            'payment_statut' => $payment_statut,
+                        ]);
+
+                        $PaymentCard['customer_id'] = $request->client_id;
+                        $PaymentCard['payment_id'] = $PaymentSale->id;
+                        $PaymentCard['charge_id'] = $charge->id;
+                        PaymentWithCreditCard::create($PaymentCard);
+
+                        // Paying Method Cash
+                    } else {
+
+                        PaymentSale::create([
+                            'sale_id' => $order->id,
+                            'Ref' => app('App\Http\Controllers\PaymentSalesController')->getNumberOrder(),
+                            'date' => Carbon::now(),
+                            'Reglement' => $request->payment['Reglement'],
+                            'montant' => $request->payment['amount'],
+                            'change' => $request['change'],
+                            'user_id' => Auth::user()->id,
+                        ]);
+
+                        $sale->update([
+                            'paid_amount' => $total_paid,
+                            'payment_statut' => $payment_statut,
+                        ]);
                     }
-                } catch (Exception $e) {
-                    return response()->json(['message' => $e->getMessage()], 500);
                 }
 
             }
@@ -630,12 +626,16 @@ class SalesController extends BaseController
                 }
             }
 
-            $due = $request['GrandTotal'] - $current_Sale->paid_amount;
+            // The edit screen recomputes the total from the lines, without the reward points discount
+            // taken at creation, so take it off again here.
+            $grandTotal = max(0, (float) $request['GrandTotal'] - app(RewardsService::class)->redeemedValueForSale($current_Sale));
+
+            $due = $grandTotal - $current_Sale->paid_amount;
             if ($due === 0.0 || $due < 0.0) {
                 $payment_statut = 'paid';
-            } else if ($due != $request['GrandTotal']) {
+            } else if ($due != $grandTotal) {
                 $payment_statut = 'partial';
-            } else if ($due == $request['GrandTotal']) {
+            } else if ($due == $grandTotal) {
                 $payment_statut = 'unpaid';
             }
 
@@ -649,7 +649,7 @@ class SalesController extends BaseController
                 'TaxNet' => $request['TaxNet'],
                 'discount' => $request['discount'],
                 'shipping' => $request['shipping'],
-                'GrandTotal' => $request['GrandTotal'],
+                'GrandTotal' => $grandTotal,
                 'payment_statut' => $payment_statut,
             ]);
 
@@ -725,6 +725,7 @@ class SalesController extends BaseController
 
             }
 
+            app(RewardsService::class)->reverseForSale($current_Sale, Auth::user()->id);
             $current_Sale->details()->delete();
             $current_Sale->update([
                 'deleted_at' => Carbon::now(),
@@ -815,6 +816,7 @@ class SalesController extends BaseController
                     }
 
                 }
+                app(RewardsService::class)->reverseForSale($current_Sale, Auth::user()->id);
                 $current_Sale->details()->delete();
                 $current_Sale->update([
                     'deleted_at' => Carbon::now(),

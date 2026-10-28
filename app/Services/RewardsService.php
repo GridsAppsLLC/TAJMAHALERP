@@ -114,6 +114,70 @@ class RewardsService
         ]);
     }
 
+    // Money value of the points redeemed on a sale (net of any refund), i.e. the discount already taken off its GrandTotal.
+    public function redeemedValueForSale(Sale $sale)
+    {
+        return max(0.0, (float) RewardPointTransaction::where('sale_id', $sale->id)
+            ->where('type', RewardPointTransaction::TYPE_REDEEM)
+            ->sum('currency_value'));
+    }
+
+    /**
+     * Undoes a sale's points when it is deleted: gives back the points redeemed on it and takes
+     * back the points it earned (capped at the balance, like returns). Reversal rows use the same
+     * types with the opposite sign, so sums per sale net to zero and calling it twice is harmless.
+     */
+    public function reverseForSale(Sale $sale, $userId = null)
+    {
+        $rows = RewardPointTransaction::where('sale_id', $sale->id)
+            ->whereIn('type', [RewardPointTransaction::TYPE_REDEEM, RewardPointTransaction::TYPE_EARN])
+            ->groupBy('client_id', 'type')
+            ->selectRaw('client_id, type, SUM(points) as points, SUM(currency_value) as currency_value')
+            ->get()
+            // Refund redeemed points before taking earned ones back, so the cap sees the refunded balance.
+            ->sortBy(function ($row) {
+                return $row->type === RewardPointTransaction::TYPE_REDEEM ? 0 : 1;
+            });
+
+        foreach ($rows as $row) {
+            $client = Client::lockForUpdate()->find($row->client_id);
+            $net = (int) $row->points;
+            if (!$client || $net === 0) {
+                continue;
+            }
+
+            if ($row->type === RewardPointTransaction::TYPE_REDEEM) {
+                // $net < 0: points spent on this sale, refund them.
+                $points = -$net;
+                $client->reward_points_redeemed = max(0, (int) $client->reward_points_redeemed - $points);
+                $currencyValue = -(float) $row->currency_value;
+                $description = 'Refunded redeemed points of deleted sale ';
+            } else {
+                $points = -min((int) $client->reward_points, $net);
+                if ($points === 0) {
+                    continue;
+                }
+                $client->reward_points_earned = max(0, (int) $client->reward_points_earned + $points);
+                $currencyValue = 0;
+                $description = 'Removed earned points of deleted sale ';
+            }
+
+            $client->reward_points = (int) $client->reward_points + $points;
+            $client->save();
+
+            RewardPointTransaction::create([
+                'client_id' => $client->id,
+                'sale_id' => $sale->id,
+                'user_id' => $userId,
+                'type' => $row->type,
+                'points' => $points,
+                'balance_after' => $client->reward_points,
+                'currency_value' => $currencyValue,
+                'description' => $description . $sale->Ref,
+            ]);
+        }
+    }
+
     /**
      * Brings the points taken back for a sale return in line with the return as it is now,
      * so it is safe to call after creating, editing or deleting it ($removed = true):

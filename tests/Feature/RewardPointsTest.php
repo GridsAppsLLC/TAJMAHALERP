@@ -325,6 +325,67 @@ class RewardPointsTest extends TestCase
         $this->assertSame(600, $client->reward_points_redeemed);
     }
 
+    public function test_redeemed_value_for_sale(): void
+    {
+        $client = $this->client(['reward_points' => 800]);
+        $sale = $this->sale($client);
+
+        $this->assertSame(0.0, $this->service()->redeemedValueForSale($sale));
+
+        $this->service()->redeemForSale($sale, 600);
+
+        $this->assertSame(6.0, $this->service()->redeemedValueForSale($sale));
+    }
+
+    // ---- deleting a sale ----
+
+    public function test_deleting_a_sale_refunds_redeemed_and_removes_earned_points(): void
+    {
+        $client = $this->client(['reward_points' => 800]);
+        $sale = $this->sale($client, ['GrandTotal' => 150]);
+        $this->service()->redeemForSale($sale, 600);
+        $this->service()->earnFromSale($sale);
+        $this->assertSame(350, $client->fresh()->reward_points);
+
+        $this->service()->reverseForSale($sale, 3);
+
+        $client->refresh();
+        $this->assertSame(800, $client->reward_points);
+        $this->assertSame(0, $client->reward_points_redeemed);
+        $this->assertSame(0, $client->reward_points_earned);
+        $this->assertSame(0, (int) RewardPointTransaction::where('sale_id', $sale->id)->sum('points'));
+        $this->assertSame(0.0, $this->service()->redeemedValueForSale($sale));
+    }
+
+    public function test_reversing_a_sale_twice_changes_nothing_more(): void
+    {
+        $client = $this->client(['reward_points' => 800]);
+        $sale = $this->sale($client, ['GrandTotal' => 150]);
+        $this->service()->redeemForSale($sale, 600);
+        $this->service()->earnFromSale($sale);
+
+        $this->service()->reverseForSale($sale);
+        $count = RewardPointTransaction::count();
+        $this->service()->reverseForSale($sale);
+
+        $this->assertSame($count, RewardPointTransaction::count());
+        $this->assertSame(800, $client->fresh()->reward_points);
+    }
+
+    public function test_deleting_a_sale_takes_back_earned_points_only_up_to_the_balance(): void
+    {
+        $client = $this->client();
+        $sale = $this->sale($client, ['GrandTotal' => 150]);
+        $this->service()->earnFromSale($sale);
+        $client->update(['reward_points' => 40]); // the rest was spent elsewhere
+
+        $this->service()->reverseForSale($sale);
+
+        $client->refresh();
+        $this->assertSame(0, $client->reward_points);
+        $this->assertSame(110, $client->reward_points_earned);
+    }
+
     public function test_redeem_zero_points_returns_null(): void
     {
         $client = $this->client(['reward_points' => 800]);
