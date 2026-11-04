@@ -765,10 +765,12 @@
                     .catch(error => {
                         // Complete the animation of theprogress bar.
                         NProgress.done();
-                        if (error.errors.code.length > 0) {
-                            self.code_exist = error.errors.code[0];
+                        const errors = (error && error.errors) || {};
+                        if (errors.code && errors.code.length > 0) {
+                            self.code_exist = errors.code[0];
                         }
-                        this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
+                        const message = errors.name ? errors.name[0] : this.$t("InvalidData");
+                        this.makeToast("danger", message, this.$t("Failed"));
                         self.SubmitProcessing = false;
                     });
             }

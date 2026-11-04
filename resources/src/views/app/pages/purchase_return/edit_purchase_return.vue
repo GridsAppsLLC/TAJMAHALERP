@@ -434,6 +434,7 @@
 </template>
 
 <script>
+import { byClosestMatch } from "../../../../utils/productSearch";
 import { mapActions, mapGetters } from "vuex";
 import NProgress from "nprogress";
 
@@ -609,17 +610,17 @@ export default {
         return [];
       }
       if (this.purchase_return.warehouse_id != "") {
-         const product_filter = this.products.filter(product => product.code === input || product.barcode.includes(input));
+         const product_filter = this.products.filter(product => product.code === input || product.barcode === input);
           if(product_filter.length === 1){
               this.SearchProduct(product_filter[0])
           }else{
               return this.products.filter(product => {
                 return (
                   product.name.toLowerCase().includes(input.toLowerCase()) ||
-                  product.code.toLowerCase().includes(input.toLowerCase()) ||
-                  product.barcode.toLowerCase().includes(input.toLowerCase())
+                  product.code.toLowerCase() === input.toLowerCase() ||
+                  product.barcode.toLowerCase() === input.toLowerCase()
                   );
-              });
+              }).sort(byClosestMatch(input));
           }
       } else {
         this.makeToast(

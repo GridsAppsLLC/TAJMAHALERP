@@ -466,6 +466,7 @@
 </template>
 
 <script>
+import { byClosestMatch } from "../../../../utils/productSearch";
     import {mapActions, mapGetters} from "vuex";
     import NProgress from "nprogress";
 
@@ -670,7 +671,7 @@
                         this.SearchProduct(main.length > 1 ? this.Group_Result(main[0]) : main[0]);
                         return [];
                     }
-                    const product_filter = this.products.filter(product => product.barcode.includes(input));
+                    const product_filter = this.products.filter(product => product.barcode === input);
                     if (product_filter.length === 1) {
                         this.SearchProduct(product_filter[0]);
                         return [];
@@ -682,8 +683,8 @@
                     this.products.forEach(product => {
                         if (
                             !product.name.toLowerCase().includes(term) &&
-                            !product.code.toLowerCase().includes(term) &&
-                            !product.barcode.toLowerCase().includes(term)
+                            product.code.toLowerCase() !== term &&
+                            product.barcode.toLowerCase() !== term
                         ) {
                             return;
                         }
@@ -697,7 +698,7 @@
                             results.push(product);
                         }
                     });
-                    return results;
+                    return results.sort(byClosestMatch(input));
                 } else {
                     this.makeToast(
                         "warning",

@@ -148,7 +148,7 @@
                               </b-input-group>
                             </div>
                           </td>
-                          <td>{{currentUser.currency}} {{formatNumber(detail.DiscountNet * detail.quantity, 2)}}</td>
+                          <td>{{currentUser.currency}} {{formatNumber(detail.DiscountNet * detail.quantity + (detail.extra_discount || 0) + (detail.extra_discount_dynamic || 0), 2)}}</td>
                           <td>{{currentUser.currency}} {{formatNumber(detail.taxe * detail.quantity , 2)}}</td>
                           <td>{{currentUser.currency}} {{formatNumber(detail.subtotal, 2)}}</td>
                           <td  v-show="detail.no_unit !== 0">
@@ -422,6 +422,25 @@
               </validation-provider>
             </b-col>
 
+            <!-- Fixed discount on the whole line (the POS item discount) -->
+            <b-col lg="12" md="12" sm="12">
+              <validation-provider
+                name="Line Discount"
+                :rules="{ regex: /^\d*\.?\d*$/}"
+                v-slot="validationContext"
+              >
+                <b-form-group label="خصم على السطر">
+                  <b-form-input
+                    label="Line Discount"
+                    v-model.number="detail.extra_discount"
+                    :state="getValidationState(validationContext)"
+                    aria-describedby="LineDiscount-feedback"
+                  ></b-form-input>
+                  <b-form-invalid-feedback id="LineDiscount-feedback">{{ validationContext.errors[0] }}</b-form-invalid-feedback>
+                </b-form-group>
+              </validation-provider>
+            </b-col>
+
             <b-col md="12">
               <b-form-group>
                 <b-button variant="primary" type="submit">{{$t('submit')}}</b-button>
@@ -435,6 +454,7 @@
 </template>
 
 <script>
+import { byClosestMatch } from "../../../../utils/productSearch";
 import { mapActions, mapGetters } from "vuex";
 import NProgress from "nprogress";
 
@@ -560,6 +580,7 @@ export default {
       this.detail.tax_method = detail.tax_method;
       this.detail.discount_Method = detail.discount_Method;
       this.detail.discount = detail.discount;
+      this.detail.extra_discount = detail.extra_discount || 0;
       this.detail.quantity = detail.quantity;
       this.detail.tax_percent = detail.tax_percent;
       this.$bvModal.show("form_Update_Detail");
@@ -576,6 +597,7 @@ export default {
           this.details[i].tax_method = this.detail.tax_method;
           this.details[i].discount_Method = this.detail.discount_Method;
           this.details[i].discount = this.detail.discount;
+          this.details[i].extra_discount = parseFloat(this.detail.extra_discount) || 0;
 
           if (this.details[i].discount_Method == "2") {
             //Fixed
@@ -625,17 +647,17 @@ export default {
         return [];
       }
       if (this.sale.warehouse_id != "") {
-         const product_filter = this.products.filter(product => product.code === input || product.barcode.includes(input));
+         const product_filter = this.products.filter(product => product.code === input || product.barcode === input);
           if(product_filter.length === 1){
                 this.SearchProduct(product_filter[0]);
           }else{
               return this.products.filter(product => {
                 return (
                   product.name.toLowerCase().includes(input.toLowerCase()) ||
-                  product.code.toLowerCase().includes(input.toLowerCase()) ||
-                  product.barcode.toLowerCase().includes(input.toLowerCase())
+                  product.code.toLowerCase() === input.toLowerCase() ||
+                  product.barcode.toLowerCase() === input.toLowerCase()
                   );
-              });
+              }).sort(byClosestMatch(input));
           }
       } else {
         this.makeToast(
@@ -827,8 +849,11 @@ export default {
       this.total = 0;
       for (var i = 0; i < this.details.length; i++) {
         var tax = this.details[i].taxe * this.details[i].quantity;
+        // POS fixed line discounts come off the line total too
+        var line_discount = (parseFloat(this.details[i].extra_discount) || 0) +
+          (parseFloat(this.details[i].extra_discount_dynamic) || 0);
         this.details[i].subtotal = parseFloat(
-          this.details[i].quantity * this.details[i].Net_price + tax
+          this.details[i].quantity * this.details[i].Net_price + tax - line_discount
         );
         this.total = parseFloat(this.total + this.details[i].subtotal);
       }
@@ -940,6 +965,8 @@ export default {
         this.product.etat = "new";
         this.product.discount = 0;
         this.product.DiscountNet = 0;
+        this.product.extra_discount = 0;
+        this.product.extra_discount_dynamic = 0;
         this.product.discount_Method = "2";
         this.product.product_id = response.data.id;
         this.product.name = response.data.name;

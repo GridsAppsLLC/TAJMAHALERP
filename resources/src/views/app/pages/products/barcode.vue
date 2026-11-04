@@ -143,7 +143,8 @@
                                     height="25"
                                     width="1"
                                 ></barcode>
-                                <span class="barcode-name">{{ Label_Details(label) }}</span>
+                                <span class="barcode-name" style="font-weight: bold">{{ Label_Details(label) }}</span>
+                                <span class="barcode-price" style="font-weight: bold" v-if="Label_Price(label)">{{ Label_Price(label) }}</span>
                             </template>
                         </div>
                     </div>
@@ -191,7 +192,9 @@
 </template>
 
 <script>
+import { byClosestMatch } from "../../../../utils/productSearch";
     import VueBarcode from "vue-barcode";
+    import {mapGetters} from "vuex";
 
     export default {
         components: {
@@ -220,6 +223,8 @@
         },
 
         computed: {
+            ...mapGetters(["currentUser"]),
+
             // Every label to print, split into sheets of the chosen paper size
             pages() {
                 const items = [];
@@ -329,8 +334,8 @@
                     this.products.forEach(product => {
                         if (
                             !product.name.toLowerCase().includes(term) &&
-                            !product.code.toLowerCase().includes(term) &&
-                            !product.barcode.toLowerCase().includes(term)
+                            product.code.toLowerCase() !== term &&
+                            product.barcode.toLowerCase() !== term
                         ) {
                             return;
                         }
@@ -345,7 +350,7 @@
                             results.push(product);
                         }
                     });
-                    return results;
+                    return results.sort(byClosestMatch(input));
                 } else {
                     this.makeToast(
                         "warning",
@@ -391,6 +396,9 @@
                     Variant_Color_Name: product.Variant_Color_Name,
                     Variant_Size: product.Variant_Size,
                     Type_barcode: product.Type_barcode,
+                    // Purchase items carry no price, so take it from the warehouse product list
+                    price: product.Net_price !== undefined ? product.Net_price
+                        : (this.products.find(item => item.code === product.code) || {}).Net_price,
                     qte: qte
                 });
             },
@@ -421,6 +429,15 @@
                     }
                 }
                 return parts.filter(part => part).join(' - ');
+            },
+
+            //------ Third label line: sale price
+            Label_Price(label) {
+                const price = parseFloat(label.price);
+                if (!price) {
+                    return '';
+                }
+                return parseFloat(price.toFixed(2)) + ' ' + (this.currentUser && this.currentUser.currency || '');
             },
 
             //------ Variants picker: list every sub barcode of the chosen main code
@@ -505,24 +522,30 @@
 
             //-------------------------------------- Print Barcode -------------------------\\
 
-            print_Bracode() {
+            //------ Full HTML of the print window
+            Print_Html() {
                 var divContents = document.getElementById("print_barcode_label").innerHTML;
-                var a = window.open("", "", "height=500, width=500");
-                a.document.write(
-                    '<html><head><link rel="stylesheet" href="/assets_setup/css/print_label.css">'
-                );
+                var html = '<html><head><link rel="stylesheet" href="' + window.location.origin + '/assets_setup/css/print_label.css">'
+                    // Every label is centered: barcode, number, name and price
+                    + '<style>.barcode-item { text-align: center; } .barcode-item svg { display: block; margin: 0 auto; }'
+                    + ' .barcode-name, .barcode-price { display: block; text-align: center; }'
+                    // All label text is bold: barcode number, name and price
+                    + ' .barcode-item, .barcode-item span, .barcode-item svg text { font-weight: bold; }</style>';
                 // A roll prints one 5 x 2.5 cm label per page, centered, with no printer margins
                 if (this.class_type_page === 'barcode_roll') {
-                    a.document.write('<style>@page { size: 50mm 25mm; margin: 0; } html, body { margin: 0; padding: 0; }'
+                    html += '<style>@page { size: 50mm 25mm; margin: 0; } html, body { margin: 0; padding: 0; }'
                         + ' .barcode_roll { width: 50mm; height: 25mm; margin: 0; border: none; overflow: hidden; page-break-after: always; }'
                         + ' .barcode_roll .barcode-item { width: 50mm; height: 25mm; box-sizing: border-box; padding: 1mm;'
                         + ' display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; }'
                         + ' .barcode_roll .barcode-item svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }'
-                        + ' .barcode_roll .barcode-name { display: block; font-size: 9px; line-height: 10px; }</style>');
+                        + ' .barcode_roll .barcode-name, .barcode_roll .barcode-price { display: block; font-size: 9px; line-height: 10px; }</style>';
                 }
-                a.document.write("</head><body>");
-                a.document.write(divContents);
-                a.document.write("</body></html>");
+                return html + "</head><body>" + divContents + "</body></html>";
+            },
+
+            print_Bracode() {
+                var a = window.open("", "", "height=500, width=500");
+                a.document.write(this.Print_Html());
                 a.document.close();
                 // Print only once the label stylesheet has loaded, otherwise the label prints unstyled in the corner
                 let printed = false;
@@ -586,7 +609,7 @@
                     .then(response => {
                         this.warehouses = response.data.warehouses;
                         this.barcode = response.data.barcode;
-                        this.paper_size = response.data.paper_size;
+                        this.paper_size = response.data.paper_size || 'style_roll';
                         this.Selected_Paper_size(this.paper_size);
                         this.Selected_Warehouse(this.barcode.warehouse_id);
                         this.isLoading = false;

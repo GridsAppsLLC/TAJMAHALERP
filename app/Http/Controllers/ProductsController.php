@@ -58,7 +58,11 @@ class ProductsController extends BaseController
             ->where(function ($query) use ($request) {
                 return $query->when($request->filled('search'), function ($query) use ($request) {
                     return $query->where('products.name', 'LIKE', "%{$request->search}%")
-                        ->orWhere('products.code', 'LIKE', "%{$request->search}%")
+                        // Codes match only exactly, like the price check
+                        ->orWhere('products.code', trim($request->search))
+                        // A variant's sub barcode finds its product
+                        ->orWhereIn('products.id', ProductVariant::where('code', trim($request->search))
+                            ->whereNull('deleted_at')->select('product_id'))
                         ->orWhere(function ($query) use ($request) {
                             return $query->whereHas('category', function ($q) use ($request) {
                                 $q->where('name', 'LIKE', "%{$request->search}%");
@@ -131,11 +135,12 @@ class ProductsController extends BaseController
 
         try {
             $this->validate($request, [
-                'code' => 'required|unique:products',
-                'code' => Rule::unique('products')->where(function ($query) {
+                'code' => ['required', Rule::unique('products')->where(function ($query) {
                     return $query->where('deleted_at', '=', null);
-                }),
-                'name' => 'required',
+                }), $this->notVariantCode()],
+                'name' => ['required', Rule::unique('products')->where(function ($query) {
+                    return $query->where('deleted_at', '=', null);
+                })],
                 'Type_barcode' => 'required',
                 'price' => 'required',
                 'category_id' => 'required',
@@ -145,7 +150,8 @@ class ProductsController extends BaseController
                 'product_upsales' => 'array',
                 'product_upsales.*.quantity' => 'distinct',
             ], [
-                'code.unique' => 'This code already used. Generate Now',
+                'code.unique' => 'هذا الباركود مستخدم مسبقاً',
+                'name.unique' => 'هذا المنتج موجود مسبقاً',
                 'product_upsales.array' => 'Product upsale must be an array',
                 'product_upsales.*.quantity.distinct' => 'Product upsale  must be distinct quantity',
 
@@ -291,11 +297,12 @@ class ProductsController extends BaseController
         $this->authorizeForUser($request->user('api'), 'update', Product::class);
         try {
             $this->validate($request, [
-                'code' => 'required|unique:products',
-                'code' => Rule::unique('products')->ignore($id)->where(function ($query) {
+                'code' => ['required', Rule::unique('products')->ignore($id)->where(function ($query) {
                     return $query->where('deleted_at', '=', null);
-                }),
-                'name' => 'required',
+                }), $this->notVariantCode()],
+                'name' => ['required', Rule::unique('products')->ignore($id)->where(function ($query) {
+                    return $query->where('deleted_at', '=', null);
+                })],
                 'Type_barcode' => 'required',
                 'price' => 'required',
                 'category_id' => 'required',
@@ -305,7 +312,8 @@ class ProductsController extends BaseController
                 'product_upsales' => 'array',
                 'product_upsales.*.quantity' => 'distinct',
             ], [
-                'code.unique' => 'This code already used. Generate Now',
+                'code.unique' => 'هذا الباركود مستخدم مسبقاً',
+                'name.unique' => 'هذا المنتج موجود مسبقاً',
                 'code.required' => 'This field is required',
                 'product_upsales.array' => 'Product upsale must be an array',
                 'product_upsales.*.quantity.distinct' => 'Product upsale  must be distinct quantity',
@@ -1433,27 +1441,30 @@ class ProductsController extends BaseController
 
 
     //new generate code
+    // A main barcode may not equal any active variant's sub barcode
+    private function notVariantCode()
+    {
+        return function ($attribute, $value, $fail) {
+            if (ProductVariant::where('code', trim($value))->whereNull('deleted_at')->exists()) {
+                $fail('هذا الباركود مستخدم مسبقاً');
+            }
+        };
+    }
+
+    // Main barcodes run 1, 2, 3 ...: the first number no active product or variant uses yet
+    // (same rule as the unique validation, so codes of deleted products are free again)
     public function genret_barcode()
     {
+        $used = \DB::table('products')->whereNull('deleted_at')->whereRaw("code REGEXP '^[1-9][0-9]*$'")->pluck('code')
+            ->merge(\DB::table('product_variants')->whereNull('deleted_at')->whereRaw("code REGEXP '^[1-9][0-9]*$'")->pluck('code'))
+            ->flip();
 
-
-        $result = '';
-        for ($i = 0; $i < 15; $i++) {
-            $result .= mt_rand(0, 9);
+        $next = 1;
+        while ($used->has((string) $next)) {
+            $next++;
         }
 
-
-        $check = $this->check_bar($result);
-        if ($check == true) {
-            $result = '';
-            for ($i = 0; $i < 15; $i++) {
-                $result .= mt_rand(0, 9);
-            }
-
-
-            $check = $this->check_bar($result);
-        }
-        return $result;
+        return (string) $next;
     }
 
     public function check_bar($code)

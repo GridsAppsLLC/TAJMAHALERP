@@ -350,46 +350,25 @@
                            class="table_data">
                         <thead>
                         <tr style="background: #eee; ">
-                            <th style="text-align: center;border: 1px solid;" colspan="3">{{$t('name')}}</th>
+                            <th style="text-align: center;border: 1px solid;" colspan="3">{{$t('item')}}</th>
                             <th style="text-align: center;border: 1px solid;">{{$t('Qty')}}</th>
-                            <th style="text-align: center;border: 1px solid;">{{$t('UnitPrice')}}</th>
-                            <th style="text-align: center;border: 1px solid;">{{$t('UnitDiscount')}}</th>
-                            <th style="text-align: center;border: 1px solid;">{{$t('SubTotal')}}</th>
+                            <th style="text-align: center;border: 1px solid;">السعر</th>
+                            <th style="text-align: center;border: 1px solid;">اللون</th>
+                            <th style="text-align: center;border: 1px solid;">المقاس</th>
+                            <th style="text-align: center;border: 1px solid;">{{$t('Discount')}}</th>
+                            <th style="text-align: center;border: 1px solid;">المجموع</th>
                         </tr>
                         </thead>
                         <tbody>
-
                         <tr v-for="detail_invoice in invoice_pos.details">
-                            <td style="border: 1px solid black;text-align: start;" colspan="3">
-
-                                {{detail_invoice.name}}
-
-                            </td>
-
-
-                            <td
-                                style="text-align:center;border: 1px solid black;"
-                            >{{detail_invoice.quantity}}
-                            </td>
-
-                            <td
-                                style="text-align:center;border: 1px solid black;"
-                            >{{detail_invoice.cost}}
-                            </td>
-
-
-                            <td
-                                style="text-align:center;border: 1px solid black;"
-                            >{{detail_invoice.DiscountNet}}
-                            </td>
-
-
-                            <td
-                                style="text-align:center;border: 1px solid black;"
-                            >{{detail_invoice.total}}
-                            </td>
+                            <td style="border: 1px solid black;text-align: start;" colspan="3">{{detail_invoice.name}}</td>
+                            <td style="text-align:center;border: 1px solid black;">{{formatNumber(detail_invoice.quantity,2)}}</td>
+                            <td style="text-align:center;border: 1px solid black;">{{formatNumber(detail_invoice.cost,2)}}</td>
+                            <td style="text-align:center;border: 1px solid black;font-size: 11px;word-break: break-word;">{{detail_invoice.color || '-'}}</td>
+                            <td style="text-align:center;border: 1px solid black;font-size: 11px;word-break: break-word;">{{detail_invoice.size || '-'}}</td>
+                            <td style="text-align:center;border: 1px solid black;">{{formatNumber(Line_Discount(detail_invoice),2)}}</td>
+                            <td style="text-align:center;border: 1px solid black;">{{formatNumber(detail_invoice.total,2)}}</td>
                         </tr>
-
                         </tbody>
                     </table>
 
@@ -964,6 +943,13 @@
             },
 
             //-------------------------------- Invoice POS ------------------------------\\
+            // Whole discount on an invoice line: unit discount times quantity plus the POS fixed line discounts
+            Line_Discount(detail) {
+                const discount = parseFloat(detail.DiscountNet || 0) * parseFloat(detail.quantity || 0)
+                    + parseFloat(detail.extra_discount || 0) + parseFloat(detail.extra_discount_dynamic || 0);
+                return Math.round(discount * 100) / 100;
+            },
+
             Invoice_POS(id) {
                 // Start the progress bar.
                 NProgress.start();

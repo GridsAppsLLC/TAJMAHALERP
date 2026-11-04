@@ -332,11 +332,16 @@ class PosController extends BaseController
             ->with(['product', 'product.unitSale','product.upsales'])
             ->where(function ($q) use ($request) {
                 $search = trim($request->input('query', ''));
+                // Names match partly, codes only exactly (305 must not bring every code containing 305)
                 $q->whereHas('product', function ($q) use ($search) {
-                    $q->where('name', 'like', '%' . $search . '%')
-                        ->orWhere('code', 'like', '%' . $search . '%');
-                })->orWhereHas('productVariant', function ($q) use ($search) {
-                    $q->where('code', 'like', '%' . $search . '%');
+                    $q->where('name', 'like', '%' . $search . '%');
+                    if ($search !== '') {
+                        $q->orWhere('code', $search);
+                    }
+                })->when($search !== '', function ($q) use ($search) {
+                    $q->orWhereHas('productVariant', function ($q) use ($search) {
+                        $q->where('code', $search);
+                    });
                 });
             })
             ->where('deleted_at', '=', null)
@@ -400,6 +405,9 @@ class PosController extends BaseController
                 $item['product_variant_id'] = $product_warehouse->product_variant_id;
                 $item['Variant'] = $productsVariants->name;
                 $item['Variant_Color'] = $productsVariants->color ?: '#FFFFFF';
+                $parts = splitVariantColorSize($productsVariants->name, $productsVariants->color);
+                $item['Variant_Color_Name'] = $parts['color'];
+                $item['Variant_Size'] = $parts['size'];
                 $item['code'] = variantCode($productsVariants, $product_warehouse['product']->code);
 
             } else if ($product_warehouse->product_variant_id === null) {
@@ -407,6 +415,8 @@ class PosController extends BaseController
                 $item['Variant'] = null;
                 // White by default; $item is reused, so without this it kept the previous variant's color
                 $item['Variant_Color'] = '#FFFFFF';
+                $item['Variant_Color_Name'] = null;
+                $item['Variant_Size'] = null;
                 $item['code'] = $product_warehouse['product']->code;
             }
 
@@ -466,10 +476,24 @@ class PosController extends BaseController
             $data[] = $item;
         }
 
-        if ($dir == "desc")
-            $data = collect($data)->sortByDesc($order)->skip($offSet)->take($perPage)->values()->toArray();
-        else
-            $data = collect($data)->sortBy($order)->skip($offSet)->take($perPage)->values()->toArray();
+        // While searching, closest matches first: exact code, then names starting with the text, then the rest
+        $search = mb_strtolower(trim($request->input('query', '')));
+        $data = collect($data)->map(function ($item) use ($search) {
+            $name = mb_strtolower($item['name']);
+            if ($search === '') {
+                $item['search_rank'] = 0;
+            } else if (mb_strtolower($item['code']) === $search || mb_strtolower($item['barcode']) === $search) {
+                $item['search_rank'] = 0;
+            } else if (mb_strpos($name, $search) === 0) {
+                $item['search_rank'] = 1;
+            } else {
+                $item['search_rank'] = 2;
+            }
+            return $item;
+        });
+
+        $data = $data->sortBy([['search_rank', 'asc'], [$order, $dir]])
+            ->skip($offSet)->take($perPage)->values()->toArray();
 
         $sub_categories = SubCategory::where('deleted_at', '=', null);
         if ($request->category_id)

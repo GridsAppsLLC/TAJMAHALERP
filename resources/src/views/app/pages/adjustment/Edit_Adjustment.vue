@@ -177,6 +177,7 @@
 </template>
 
 <script>
+import { byClosestMatch } from "../../../../utils/productSearch";
 import NProgress from "nprogress";
 
 export default {
@@ -218,17 +219,17 @@ export default {
         return [];
       }
       if (this.adjustment.warehouse_id != "") {
-        const product_filter = this.products.filter(product => product.code === input || product.barcode.includes(input));
+        const product_filter = this.products.filter(product => product.code === input || product.barcode === input);
           if(product_filter.length === 1){
               this.Submit_Search_Product(product_filter[0])
           }else{
               return this.products.filter(product => {
                 return (
                   product.name.toLowerCase().includes(input.toLowerCase()) ||
-                  product.code.toLowerCase().includes(input.toLowerCase()) ||
-                  product.barcode.toLowerCase().includes(input.toLowerCase())
+                  product.code.toLowerCase() === input.toLowerCase() ||
+                  product.barcode.toLowerCase() === input.toLowerCase()
                   );
-              });
+              }).sort(byClosestMatch(input));
           }
       } else {
         this.makeToast(

@@ -1055,8 +1055,15 @@ class PurchasesController extends BaseController
                     ->where('id', $detail->product_variant_id)->first();
 
                 $data['code'] = variantCode($productsVariants, $detail['product']['code']);
+                $parts = $productsVariants
+                    ? splitVariantColorSize($productsVariants->name, $productsVariants->color)
+                    : ['color' => null, 'size' => null];
+                $data['color'] = $parts['color'];
+                $data['size'] = $parts['size'];
             } else {
                 $data['code'] = $detail['product']['code'];
+                $data['color'] = null;
+                $data['size'] = null;
             }
 
             $data['detail_id'] = $detail_id += 1;

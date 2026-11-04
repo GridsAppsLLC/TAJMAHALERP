@@ -198,6 +198,17 @@
                                                                     class="badge badge-primary">{{ detail.name }}</span>
                                                                 <i @click="Modal_Update_Detail_ICON(detail)"
                                                                    class="i-Edit"></i>
+                                                                <div v-if="detail.Variant_Color_Name || detail.Variant_Size"
+                                                                     class="text-small mt-1">
+                                                                    <span v-if="detail.Variant_Color_Name">
+                                                                        <span v-if="detail.Variant_Color"
+                                                                              class="d-inline-block rounded-circle border align-middle"
+                                                                              :style="{background: detail.Variant_Color, width: '10px', height: '10px'}"></span>
+                                                                        اللون: {{ detail.Variant_Color_Name }}
+                                                                    </span>
+                                                                    <br v-if="detail.Variant_Color_Name && detail.Variant_Size">
+                                                                    <span v-if="detail.Variant_Size">المقاس: {{ detail.Variant_Size }}</span>
+                                                                </div>
                                                             </td>
                                                             <td>{{ currentUser.currency }}
                                                                 {{ formatNumber(detail.Total_price, 2) }}
@@ -516,9 +527,11 @@
 
                             <!-- Product -->
                             <b-col md="12" class="mt-2 mb-2">
-                                <autocomplete :search="search" :placeholder="$t('Scan_Search_Product_by_Code_Name')"
-                                              aria-label="Search for a Product" :get-result-value="getResultValue"
-                                              @submit="Submit_SearchProduct" ref="autocomplete" :debounce-time="1000"/>
+                                <div @keydown.enter.capture="Scan_Barcode">
+                                    <autocomplete :search="search" :placeholder="$t('Scan_Search_Product_by_Code_Name')"
+                                                  aria-label="Search for a Product" :get-result-value="getResultValue"
+                                                  @submit="Submit_SearchProduct" ref="autocomplete" :debounce-time="300"/>
+                                </div>
                             </b-col>
                             <!-- Filter By Params -->
                             <b-col lg="10" md="10" sm="12">
@@ -566,15 +579,28 @@
                                 <div @click="Check_Product_Exist(product, product.id)" v-for="product in products"
                                      class="card o-hidden bd-highlight m-1"
                                      :class="{ 'pos-product-out': availableSaleQty(product) <= 0 }">
-                                    <div class="list-thumb d-flex" style="padding-top: 20px;">
-                                        <img alt :src="'/images/products/' + product.image">
+                                    <!-- The card has a fixed height: the image shrinks so color/size lines don't push the color strip out -->
+                                    <div class="list-thumb d-flex" style="padding-top: 20px; min-height: 0; overflow: hidden;">
+                                        <img alt :src="'/images/products/' + product.image"
+                                             style="height: 100%; object-fit: contain;">
                                     </div>
+                                    <!-- Variant color strip, with a dark line above so pale colors still show; plain products keep a blank strip so cards stay level -->
                                     <div class="flex-grow-1 d-flex align-items-end row m-0"
-                                         :style="'border-bottom: 10px solid ' + product.Variant_Color">
+                                         :style="product.product_variant_id && product.Variant_Color
+                                             ? {borderBottom: '10px solid ' + product.Variant_Color, boxShadow: 'inset 0 -1px 0 rgba(0, 0, 0, 0.35)'}
+                                             : {borderBottom: '10px solid transparent'}">
                                         <div
                                             class="card-body text-center p-0 align-self-end py-1 d-flex flex-column justify-content-between align-items-lg-center">
                                             <div class="w-40 w-sm-100 item-title text-center px-3 py-1">
                                                 {{ product.name }}
+                                            </div>
+                                            <div v-if="product.Variant_Color_Name" class="font-weight-bold text-dark mb-1"
+                                                 style="font-size: 13px;">
+                                                اللون: {{ product.Variant_Color_Name }}
+                                            </div>
+                                            <div v-if="product.Variant_Size" class="font-weight-bold text-dark mb-1"
+                                                 style="font-size: 13px;">
+                                                المقاس: {{ product.Variant_Size }}
                                             </div>
                                             <!--                                            <p class="text-muted text-small w-15 w-sm-100 mb-2">{{product.code}}</p>-->
 
@@ -845,10 +871,12 @@
                                     <th style="text-align: center;border: 1px solid;" colspan="3">{{ $t('item') }}
                                     </th>
                                     <th style="text-align: center;border: 1px solid;">{{ $t('Qty') }}</th>
-                                    <th style="text-align: center;border: 1px solid;">{{ $t('UnitPrice') }}</th>
+                                    <th style="text-align: center;border: 1px solid;">السعر</th>
+                                    <th style="text-align: center;border: 1px solid;">اللون</th>
+                                    <th style="text-align: center;border: 1px solid;">المقاس</th>
                                     <!--                                    <th style="text-align: center;border: 1px solid;">{{$t('UnitDiscount')}}</th>-->
                                     <th style="text-align: center;border: 1px solid;">{{ $t('Discount') }}</th>
-                                    <th style="text-align: center;border: 1px solid;">{{ $t('SubTotal') }}</th>
+                                    <th style="text-align: center;border: 1px solid;">المجموع</th>
                                 </tr>
                                 </thead>
                                 <tbody>
@@ -856,8 +884,6 @@
                                     <td style="border: 1px solid black;text-align: start;" colspan="3">
                                             <span>
                                                 {{ detail_invoice.name }}
-                                                <br>
-
                                             </span>
                                     </td>
 
@@ -871,6 +897,14 @@
                                         {{ formatNumber(detail_invoice.price, 2) }}
                                     </td>
 
+                                    <td style="text-align:center;border: 1px solid black;font-size: 11px;word-break: break-word;">
+                                        {{ detail_invoice.color || '-' }}
+                                    </td>
+
+                                    <td style="text-align:center;border: 1px solid black;font-size: 11px;word-break: break-word;">
+                                        {{ detail_invoice.size || '-' }}
+                                    </td>
+
 
                                     <!--                                    <td-->
                                     <!--                                        style="text-align:center;border: 1px solid black;"-->
@@ -878,7 +912,7 @@
                                     <!--                                    </td> -->
 
                                     <td style="text-align:center;border: 1px solid black;">
-                                        {{ formatNumber(detail_invoice.extra_discount, 2) }}
+                                        {{ formatNumber(Math.round(((detail_invoice.DiscountNet || 0) * detail_invoice.quantity + (detail_invoice.extra_discount || 0) + (detail_invoice.extra_discount_dynamic || 0)) * 100) / 100, 2) }}
                                     </td>
 
 
@@ -1433,6 +1467,7 @@
 </template>
 
 <script>
+    import { byClosestMatch } from "../../../utils/productSearch";
     import NProgress from "nprogress";
     import {mapActions, mapGetters} from "vuex";
     import vueEasyPrint from "vue-easy-print";
@@ -1493,6 +1528,9 @@
                 Ref: "",
                 SearchProduct: "",
                 SearchBarcode: "",
+                scan_pending: {},
+                scan_cleared: false,
+                product_details_cache: {},
                 clients: [],
                 customerSearchTimeout: null,
                 exchangeAlert: null,
@@ -1617,7 +1655,7 @@
         computed: {
             ...mapGetters(["currentUser"]),
 
-            // Closest matches first: exact code, then names/codes starting with the text, then containing it
+            // Closest matches first: exact code, then names starting with the text, then containing it (codes match only exactly)
             productCheckResults() {
                 const term = this.productCheck.query.trim().toLowerCase();
                 if (!term) {
@@ -1631,9 +1669,9 @@
                         let rank = -1;
                         if (code === term || main === term) {
                             rank = 0;
-                        } else if (name.startsWith(term) || code.startsWith(term)) {
+                        } else if (name.startsWith(term)) {
                             rank = 1;
-                        } else if (name.includes(term) || code.includes(term) || main.includes(term)) {
+                        } else if (name.includes(term)) {
                             rank = 2;
                         }
                         return {product, rank};
@@ -2295,6 +2333,9 @@
             },
 
             add_product(code) {
+                // scans of this code that came in while it was loading
+                const pending_scans = this.scan_pending[code] || 0;
+                delete this.scan_pending[code];
                 this.audio.play();
                 if (!this.hasAvailableStock(this.product)) {
                     this.$refs.autocomplete.value = "";
@@ -2312,6 +2353,9 @@
                         this.product.detail_id = 1;
                     }
                     this.details.push(this.product);
+                }
+                for (let i = 0; i < pending_scans; i++) {
+                    this.increment_qty_scanner(code);
                 }
                 // this.SearchBarcode = '';
                 this.$refs.autocomplete.value = "";
@@ -2781,7 +2825,15 @@
             //---------------------------------Get Product Details ------------------------\\
 
             Get_Product_Details(product, product_id) {
-                axios.get("Products/" + product_id).then(response => {
+                // keep this request's product even if another scan starts meanwhile
+                const target = this.product;
+                const cached = this.product_details_cache[product_id];
+                const request = cached
+                    ? Promise.resolve({data: cached})
+                    : axios.get("Products/" + product_id);
+                request.then(response => {
+                    this.product_details_cache[product_id] = response.data;
+                    this.product = target;
                     this.product.discount = 0;
                     this.product.extra_discount = 0;
                     this.product.extra_discount_dynamic = 0;
@@ -2798,12 +2850,18 @@
                     this.product.unitSale = response.data.unitSale;
                     this.product.upsales = response.data.upsales;
                     this.product.product_variant_id = product.product_variant_id;
+                    this.product.Variant_Color = product.Variant_Color;
+                    this.product.Variant_Color_Name = product.Variant_Color_Name;
+                    this.product.Variant_Size = product.Variant_Size;
                     this.product.code = product.code;
                     this.product.fix_price = response.data.fix_price;
                     this.product.sale_unit_id = response.data.sale_unit_id;
                     this.add_product(product.code);
                     this.CaclulTotal();
                     // Complete the animation of theprogress bar.
+                    NProgress.done();
+                }).catch(() => {
+                    delete this.scan_pending[product.code];
                     NProgress.done();
                 });
             },
@@ -3105,31 +3163,89 @@
                 this.$refs.autocomplete.value = "";
             },
 
+            //------------------------- Barcode scanner
+            // exact sub barcode (color variant) first, then product barcode
+            Find_Scanned_Product(code) {
+                const exact_code = this.products_pos.filter(product => product.code === code);
+                const product_filter = exact_code.length === 1 ? exact_code : this.products_pos.filter(
+                    product => product.code === code || (product.barcode || "") === code
+                );
+                return product_filter.length === 1 ? product_filter[0] : null;
+            },
+
+            Clear_Search_Input() {
+                const autocomplete = this.$refs.autocomplete;
+                if (!autocomplete) {
+                    return;
+                }
+                autocomplete.value = "";
+                if (autocomplete.$refs.input) {
+                    autocomplete.$refs.input.value = "";
+                }
+                autocomplete.core.hideResults();
+                this.scan_cleared = true;
+            },
+
+            // Each scan counts at once: increment if in the list, otherwise queue it while the product loads
+            Add_Scanned_Product(product) {
+                const code = product.code;
+                if (this.details.some(detail => detail.code === code)) {
+                    this.audio.currentTime = 0;
+                    this.audio.play();
+                    this.increment_qty_scanner(code);
+                    return;
+                }
+                if (this.scan_pending[code] !== undefined) {
+                    this.scan_pending[code]++;
+                    return;
+                }
+                if (!this.hasAvailableStock(product)) {
+                    return;
+                }
+                this.scan_pending[code] = 0;
+                this.Check_Product_Exist(product, product.id);
+            },
+
+            // Enter from the scanner: add the code right away instead of waiting for the search debounce
+            Scan_Barcode(event) {
+                const code = (event.target.value || "").trim();
+                if (code === "" || this.sale.warehouse_id == "") {
+                    return;
+                }
+                const product = this.Find_Scanned_Product(code);
+                if (!product) {
+                    return;
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                this.Clear_Search_Input();
+                this.Add_Scanned_Product(product);
+            },
+
             //------------------------- Search Product
             search(input) {
                 if (input.length < 1) {
+                    // a scan just cleared the box: keep the list closed
+                    if (this.scan_cleared) {
+                        this.scan_cleared = false;
+                        return [];
+                    }
                     return this.products_pos;//view all products when click search bar
                 }
+                // stale debounced search for a code that was already scanned
+                if (this.$refs.autocomplete && this.$refs.autocomplete.value !== input) {
+                    return [];
+                }
                 if (this.sale.warehouse_id != "") {
-                    // exact sub barcode (color variant) first, then product barcode
-                    const exact_code = this.products_pos.filter(product => product.code === input);
-                    const product_filter = exact_code.length === 1 ? exact_code : this.products_pos.filter(
-                        product => product.code === input || product.barcode.includes(input)
-                    );
-                    if (product_filter.length === 1) {
-                        if (this.hasAvailableStock(product_filter[0])) {
-                            this.Check_Product_Exist(product_filter[0], product_filter[0].id);
-                        }
-                    } else {
-                        this.getProducts(1, input);
-                        return this.products_pos.filter(product => {
-                            return (
-                                product.name.toLowerCase().includes(input.toLowerCase()) ||
-                                product.code.toLowerCase().includes(input.toLowerCase()) ||
-                                product.barcode.toLowerCase().includes(input.toLowerCase())
-                            );
-                        });
-                    }
+                    // Typing only lists matches in the dropdown; a scanner's Enter adds the product (Scan_Barcode)
+                    this.getProducts(1, input);
+                    return this.products_pos.filter(product => {
+                        return (
+                            product.name.toLowerCase().includes(input.toLowerCase()) ||
+                            product.code.toLowerCase() === input.toLowerCase() ||
+                            product.barcode.toLowerCase() === input.toLowerCase()
+                        );
+                    }).sort(byClosestMatch(input));
                 } else {
                     this.makeToast(
                         "warning",

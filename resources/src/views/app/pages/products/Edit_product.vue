@@ -897,7 +897,7 @@
                             self.code_exist = errors.code[0];
                         }
                         NProgress.done();
-                        const fieldError = errors.variant_code || errors.variant_stock;
+                        const fieldError = errors.name || errors.variant_code || errors.variant_stock;
                         const message = fieldError ? fieldError[0] : this.$t("InvalidData");
                         this.makeToast("danger", message, this.$t("Failed"));
                         self.SubmitProcessing = false;

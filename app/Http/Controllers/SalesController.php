@@ -611,6 +611,8 @@ class SalesController extends BaseController
                     $orderDetails['tax_method'] = $prod_detail['tax_method'];
                     $orderDetails['discount'] = $prod_detail['discount'];
                     $orderDetails['discount_method'] = $prod_detail['discount_Method'];
+                    $orderDetails['extra_discount'] = (float) ($prod_detail['extra_discount'] ?? 0);
+                    $orderDetails['extra_discount_dynamic'] = (float) ($prod_detail['extra_discount_dynamic'] ?? 0);
                     $orderDetails['quantity'] = $prod_detail['quantity'];
                     $orderDetails['product_id'] = $prod_detail['product_id'];
                     $orderDetails['product_variant_id'] = $prod_detail['product_variant_id'];
@@ -990,9 +992,16 @@ class SalesController extends BaseController
                 $productsVariants = $variants->get($detail->product_variant_id);
 
                 $data['code'] = variantCode($productsVariants, $detail['product']['code']);
+                $parts = $productsVariants
+                    ? splitVariantColorSize($productsVariants->name, $productsVariants->color)
+                    : ['color' => null, 'size' => null];
+                $data['color'] = $parts['color'];
+                $data['size'] = $parts['size'];
 
             } else {
                 $data['code'] = $detail['product']['code'];
+                $data['color'] = null;
+                $data['size'] = null;
             }
 
             $data['quantity'] = $detail->quantity;
@@ -1336,15 +1345,20 @@ class SalesController extends BaseController
             $data['tax_method'] = $detail->tax_method;
             $data['discount'] = $detail->discount;
             $data['discount_Method'] = $detail->discount_method;
+            // POS fixed discounts on the whole line, kept so reopening the invoice does not drop them
+            $data['extra_discount'] = (float) $detail->extra_discount;
+            $data['extra_discount_dynamic'] = (float) $detail->extra_discount_dynamic;
 
             if ($detail->tax_method == '1') {
                 $data['Net_price'] = $detail->price - $data['DiscountNet'];
                 $data['taxe'] = $tax_price;
-                $data['subtotal'] = ($data['Net_price'] * $data['quantity']) + ($tax_price * $data['quantity']);
+                $data['subtotal'] = ($data['Net_price'] * $data['quantity']) + ($tax_price * $data['quantity'])
+                    - $data['extra_discount'] - $data['extra_discount_dynamic'];
             } else {
                 $data['Net_price'] = ($detail->price - $data['DiscountNet']) / (($detail->TaxNet / 100) + 1);
                 $data['taxe'] = $detail->price - $data['Net_price'] - $data['DiscountNet'];
-                $data['subtotal'] = ($data['Net_price'] * $data['quantity']) + ($tax_price * $data['quantity']);
+                $data['subtotal'] = ($data['Net_price'] * $data['quantity']) + ($tax_price * $data['quantity'])
+                    - $data['extra_discount'] - $data['extra_discount_dynamic'];
             }
 
             $details[] = $data;
