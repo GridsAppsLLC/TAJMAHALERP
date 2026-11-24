@@ -82,6 +82,7 @@ class EmployeeWageTest extends TestCase
             $table->double('total_additions')->default(0);
             $table->double('settled_amount')->default(0);
             $table->double('net_total')->default(0);
+            $table->text('currency_totals')->nullable();
             $table->text('closing_notes')->nullable();
             $table->timestamps();
         });
@@ -98,6 +99,7 @@ class EmployeeWageTest extends TestCase
             $table->double('rate')->nullable();
             $table->double('amount');
             $table->double('signed_amount');
+            $table->string('currency', 3)->default(EmployeeWageEntry::CURRENCY_ILS);
             $table->double('balance_after')->default(0);
             $table->text('notes')->nullable();
             $table->integer('created_by');

@@ -21,6 +21,7 @@ class ClientPhoneRulesTest extends TestCase
         Schema::dropIfExists('clients');
         Schema::create('clients', function (Blueprint $table) {
             $table->increments('id');
+            $table->integer('created_by')->nullable();
             $table->string('name');
             $table->integer('code');
             $table->string('email')->nullable();

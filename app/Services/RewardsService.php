@@ -34,7 +34,7 @@ class RewardsService
             return 0;
         }
 
-        return round((int) $points / $settings->points_per_discount_currency, 2);
+        return floor((int) $points / $settings->points_per_discount_currency);
     }
 
     public function redeemForSale(Sale $sale, $points, $userId = null)

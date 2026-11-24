@@ -46,6 +46,7 @@ class JordanShipmentTest extends TestCase
             $table->string('Ref')->unique();
             $table->date('date');
             $table->string('shipping_worker_name')->nullable();
+            $table->integer('employee_wage_entry_id')->nullable();
             $table->string('status', 32)->default('draft');
             $table->decimal('exchange_rate', 15, 3)->default(0);
             $table->decimal('first_class_shipping_rate', 15, 2)->default(0);

@@ -45,6 +45,7 @@ class TurkeyShipmentTest extends TestCase
             $table->string('Ref')->unique();
             $table->date('date');
             $table->string('shipping_worker_name')->nullable();
+            $table->integer('employee_wage_entry_id')->nullable();
             $table->integer('packages')->default(0);
             $table->decimal('exchange_rate', 15, 3)->default(0);
             $table->decimal('bank_fees_usd', 15, 2)->default(0);
