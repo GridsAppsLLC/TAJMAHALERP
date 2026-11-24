@@ -67,6 +67,7 @@ class CashAdditionTest extends TestCase
         Schema::create('cash_additions', function (Blueprint $table) {
             $table->increments('id');
             $table->string('Ref')->unique();
+            $table->integer('reservation_deposit_id')->nullable();
             $table->timestamp('date');
             $table->string('type')->default(CashAddition::TYPE_ADDITION);
             $table->integer('user_id');

@@ -113,9 +113,11 @@ Route::middleware(['auth:api', 'Is_Active'])->group(function () {
 
     Route::post('pos/CreatePOS', 'PosController@CreatePOS');
     Route::post('pos/calculTotal', 'PosController@CalculGrandTotal');
+    Route::get('pos/client-deposit/{id}', 'PosController@ClientDeposit');
     Route::get('getArticlesByCategory/{id}', 'PosController@getArticlesByCategory');
     Route::get('GetProductsByParametre', 'PosController@GetProductsByParametre');
     Route::get('pos/GetELementPos', 'PosController@GetELementPos');
+    Route::get('pos/barcode-status', 'PosController@BarcodeStatus');
     Route::get('pos/GetExtraDiscountDynamic', 'PosController@GetExtraDiscountDynamic');
 
     //------------------------------- RESERVATIONS --------------------------\\
@@ -135,7 +137,6 @@ Route::middleware(['auth:api', 'Is_Active'])->group(function () {
     Route::post('employee-purchases/{id}/details', 'EmployeePurchaseController@addDetail');
     Route::put('employee-purchases/{accountId}/details/{detailId}', 'EmployeePurchaseController@updateDetail');
     Route::post('employee-purchases/{accountId}/details/{detailId}/return', 'EmployeePurchaseController@returnDetail');
-    Route::post('employee-purchases/{accountId}/details/{detailId}/remove', 'EmployeePurchaseController@removeDetail');
     Route::post('employee-purchases/{id}/reopen', 'EmployeePurchaseController@reopen');
     Route::post('employee-purchases/{id}/approve', 'EmployeePurchaseController@approve');
     Route::post('employee-purchases/{id}/salary-deduction', 'EmployeePurchaseController@salaryDeduction');
@@ -302,6 +303,7 @@ Route::middleware(['auth:api', 'Is_Active'])->group(function () {
     //------------------------------------------------------------------\\
     Route::resource('quotations', 'QuotationsController');
     Route::post('quotations/sendQuote/email', 'QuotationsController@SendEmail');
+    Route::post('quotations/export/pdf', 'QuotationsController@exportPdf');
     Route::post('quotations/send/sms', 'QuotationsController@Send_SMS');
     Route::get('quotations/export/Excel', 'QuotationsController@exportExcel');
     Route::post('quotations/delete/by_selection', 'QuotationsController@delete_by_selection');

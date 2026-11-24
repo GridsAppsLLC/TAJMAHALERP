@@ -25,6 +25,11 @@ class Quotation extends Model
 
     ];
 
+    public function convertedSale()
+    {
+        return $this->hasOne('App\Models\Sale', 'quotation_id');
+    }
+
     public function user()
     {
         return $this->belongsTo('App\Models\User');

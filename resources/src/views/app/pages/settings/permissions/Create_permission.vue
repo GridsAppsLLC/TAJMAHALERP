@@ -1587,6 +1587,19 @@
                                                                 <span class="checkmark"></span>
                                                             </label>
                                                         </b-col>
+                                                        <!-- Online Report -->
+                                                        <b-col md="12">
+                                                            <label class="checkbox checkbox-outline-primary">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked
+                                                                    v-model="permissions"
+                                                                    value="Reports_online"
+                                                                >
+                                                                <span>تقرير الأونلاين</span>
+                                                                <span class="checkmark"></span>
+                                                            </label>
+                                                        </b-col>
                                                         <!--Purchases Reports -->
                                                         <b-col md="12">
                                                             <label class="checkbox checkbox-outline-primary">
@@ -2170,12 +2183,12 @@
                 }
 
                 const permissions = [
-                    ["employee_purchases_view", "مشتريات الموظفات - عرض"],
-                    ["employee_purchases_add", "مشتريات الموظفات - إضافة"],
-                    ["employee_purchases_edit", "مشتريات الموظفات - تعديل"],
-                    ["employee_purchases_delete", "مشتريات الموظفات - حذف"],
-                    ["employee_purchases_approve", "مشتريات الموظفات - اعتماد"],
-                    ["employee_purchases_report", "تقرير مشتريات الموظفات"],
+                    ["employee_purchases_view", "مشتريات الموظفين - عرض"],
+                    ["employee_purchases_add", "مشتريات الموظفين - إضافة"],
+                    ["employee_purchases_edit", "مشتريات الموظفين - تعديل"],
+                    ["employee_purchases_delete", "مشتريات الموظفين - حذف"],
+                    ["employee_purchases_approve", "مشتريات الموظفين - اعتماد"],
+                    ["employee_purchases_report", "تقرير مشتريات الموظفين"],
                     ["employee_wages_admin", "أجور الموظفات"],
                     ["cashier_discrepancies_admin", "خلل الكاشير"],
                     ["cash_additions_admin", "إضافة كاش"],

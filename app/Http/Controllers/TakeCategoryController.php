@@ -21,15 +21,7 @@ class TakeCategoryController extends BaseController
         $order = $request->SortField ?: 'id';
         $dir = $request->SortType == "none" ? 'desc' : ($request->SortType ?: 'desc');
 
-        $role = Auth::user()->roles()->first();
-        $view_records = Role::findOrFail($role->id)->inRole('record_view');
-
         $categories = TakeCategory::where('deleted_at', '=', null)
-            ->where(function ($query) use ($view_records) {
-                if (!$view_records) {
-                    return $query->where('user_id', '=', Auth::user()->id);
-                }
-            })
             ->where(function ($query) use ($request) {
                 return $query->when($request->filled('search'), function ($query) use ($request) {
                     return $query->where('name', 'LIKE', "%{$request->search}%")
@@ -41,7 +33,11 @@ class TakeCategoryController extends BaseController
         $categories = $categories->offset($offSet)
             ->limit($perPage)
             ->orderBy($order, $dir)
-            ->get();
+            ->get()
+            ->map(function ($category) {
+                $category->can_manage = $this->canManage($category);
+                return $category;
+            });
 
         return response()->json([
             'take_categories' => $categories,
@@ -113,7 +109,10 @@ class TakeCategoryController extends BaseController
             }
 
             $category = TakeCategory::findOrFail($category_id);
-            $this->checkRecordPermission($request, $category);
+            // Everyone sees all categories, but only the owner removes them
+            if (!$this->canManage($category)) {
+                continue;
+            }
             $category->update([
                 'deleted_at' => Carbon::now(),
             ]);
@@ -124,11 +123,15 @@ class TakeCategoryController extends BaseController
 
     private function checkRecordPermission(Request $request, TakeCategory $category)
     {
-        $role = Auth::user()->roles()->first();
-        $view_records = Role::findOrFail($role->id)->inRole('record_view');
-
-        if (!$view_records && $category->user_id !== Auth::user()->id) {
+        if (!$this->canManage($category)) {
             abort(403);
         }
+    }
+
+    private function canManage(TakeCategory $category)
+    {
+        $role = Auth::user()->roles()->first();
+
+        return Role::findOrFail($role->id)->inRole('record_view') || $category->user_id == Auth::user()->id;
     }
 }

@@ -33,6 +33,24 @@ class EmployeePurchaseDetail extends Model
         'added_by' => 'integer',
     ];
 
+    // Nothing typed in: show the variant's own color/size, as the sale invoice does.
+    public function getColorAttribute($value)
+    {
+        return $value ?: $this->variantPart('color');
+    }
+
+    public function getSizeAttribute($value)
+    {
+        return $value ?: $this->variantPart('size');
+    }
+
+    private function variantPart($key)
+    {
+        $variant = $this->product_variant_id ? $this->productVariant : null;
+
+        return $variant ? splitVariantColorSize($variant->name, $variant->color)[$key] : null;
+    }
+
     public function account()
     {
         return $this->belongsTo(EmployeePurchaseAccount::class, 'employee_purchase_account_id');

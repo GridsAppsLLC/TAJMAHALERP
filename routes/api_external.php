@@ -25,6 +25,15 @@ Route::group([
     Route::post('reset', '\App\Http\Controllers\PasswordResetController@reset');
 });
 
+// Keep the three existing public product lookup endpoints on their original controller.
+Route::prefix('v1')->group(function () {
+    Route::get('GetBrands', '\App\Http\Controllers\API\PosController@GetBrands');
+    Route::get('GetCategories', '\App\Http\Controllers\API\PosController@GetCategories');
+    Route::get('GetProductsByParametre', '\App\Http\Controllers\API\PosController@GetProductsByParametre');
+});
+
+// Previously unresolved business routes must not become anonymously accessible.
+Route::middleware(['auth:api', 'Is_Active'])->group(function () {
 Route::prefix('v1')->group(function () {
 
 
@@ -45,9 +54,7 @@ Route::prefix('v1')->group(function () {
 //    Route::post('pos/CreatePOS', 'PosController@CreatePOS');
 //    Route::post('pos/calculTotal', 'PosController@CalculGrandTotal');
 
-    Route::get('GetBrands', 'PosController@GetBrands');
-    Route::get('GetCategories', 'PosController@GetCategories');
-    Route::get('GetProductsByParametre', 'PosController@GetProductsByParametre');
+    // Public product lookup endpoints are registered above, with the correct API namespace.
 
 
 
@@ -267,3 +274,4 @@ Route::prefix('v1')->group(function () {
     Route::get('payment_Return_Purchase_PDF/{id}', 'PaymentPurchaseReturnsController@payment_return');
     Route::get('payment_Sale_PDF/{id}', 'PaymentSalesController@payment_sale');
     Route::get('Sales/Print_Invoice/{id}', 'SalesController@Print_Invoice_POS');
+}); // End authenticated external business and PDF routes

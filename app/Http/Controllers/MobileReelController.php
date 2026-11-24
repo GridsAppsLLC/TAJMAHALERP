@@ -215,8 +215,6 @@ class MobileReelController extends BaseController
 
     private function authorizeAdmin(Request $request)
     {
-        if (!$request->user('api') || !$request->user('api')->hasAdminFeatureAccess()) {
-            abort(403);
-        }
+        $this->authorizeFeature($request, 'mobile_control_admin');
     }
 }

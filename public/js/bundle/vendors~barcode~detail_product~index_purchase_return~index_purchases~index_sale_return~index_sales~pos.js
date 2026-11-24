@@ -1,1 +1,8045 @@
-!function(){"use strict";var t="undefined"!=typeof globalThis?globalThis:"undefined"!=typeof window?window:"undefined"!=typeof global?global:"undefined"!=typeof self?self:{};function e(t,e){return t(e={exports:{}},e.exports),e.exports}var n,r,o=function(t){return t&&t.Math===Math&&t},i=o("object"==typeof globalThis&&globalThis)||o("object"==typeof window&&window)||o("object"==typeof self&&self)||o("object"==typeof t&&t)||o("object"==typeof t&&t)||function(){return this}()||Function("return this")(),a=function(t){try{return!!t()}catch(t){return!0}},u=!a((function(){return 7!==Object.defineProperty({},1,{get:function(){return 7}})[1]})),c=!a((function(){var t=function(){}.bind();return"function"!=typeof t||t.hasOwnProperty("prototype")})),f=Function.prototype.call,s=c?f.bind(f):function(){return f.apply(f,arguments)},l={}.propertyIsEnumerable,p=Object.getOwnPropertyDescriptor,d={f:p&&!l.call({1:2},1)?function(t){var e=p(this,t);return!!e&&e.enumerable}:l},h=function(t,e){return{enumerable:!(1&t),configurable:!(2&t),writable:!(4&t),value:e}},y=Function.prototype,v=y.call,g=c&&y.bind.bind(v,v),b=c?g:function(t){return function(){return v.apply(t,arguments)}},O=b({}.toString),_=b("".slice),m=function(t){return _(O(t),8,-1)},w=Object,E=b("".split),S=a((function(){return!w("z").propertyIsEnumerable(0)}))?function(t){return"String"===m(t)?E(t,""):w(t)}:w,j=function(t){return null==t},x=TypeError,P=function(t){if(j(t))throw new x("Can't call method on "+t);return t},A=function(t){return S(P(t))},C="object"==typeof document&&document.all,T=void 0===C&&void 0!==C?function(t){return"function"==typeof t||t===C}:function(t){return"function"==typeof t},R=function(t){return"object"==typeof t?null!==t:T(t)},M=function(t){return T(t)?t:void 0},I=function(t,e){return arguments.length<2?M(i[t]):i[t]&&i[t][e]},k=b({}.isPrototypeOf),L=i.navigator,N=L&&L.userAgent,D=N?String(N):"",B=i.process,G=i.Deno,$=B&&B.versions||G&&G.version,F=$&&$.v8;F&&(r=(n=F.split("."))[0]>0&&n[0]<4?1:+(n[0]+n[1])),!r&&D&&(!(n=D.match(/Edge\/(\d+)/))||n[1]>=74)&&(n=D.match(/Chrome\/(\d+)/))&&(r=+n[1]);var z=r,X=i.String,H=!!Object.getOwnPropertySymbols&&!a((function(){var t=Symbol("symbol detection");return!X(t)||!(Object(t)instanceof Symbol)||!Symbol.sham&&z&&z<41})),V=H&&!Symbol.sham&&"symbol"==typeof Symbol.iterator,U=Object,J=V?function(t){return"symbol"==typeof t}:function(t){var e=I("Symbol");return T(e)&&k(e.prototype,U(t))},Y=String,W=function(t){try{return Y(t)}catch(t){return"Object"}},K=TypeError,Q=function(t){if(T(t))return t;throw new K(W(t)+" is not a function")},q=function(t,e){var n=t[e];return j(n)?void 0:Q(n)},Z=TypeError,tt=Object.defineProperty,et=function(t,e){try{tt(i,t,{value:e,configurable:!0,writable:!0})}catch(n){i[t]=e}return e},nt=e((function(t){var e=t.exports=i["__core-js_shared__"]||et("__core-js_shared__",{});(e.versions||(e.versions=[])).push({version:"3.50.0",mode:"global",copyright:"© 2013–2025 Denis Pushkarev (zloirock.ru), 2025–2026 CoreJS Company (core-js.io). All rights reserved.",license:"https://github.com/zloirock/core-js/blob/v3.50.0/LICENSE",source:"https://github.com/zloirock/core-js"})})),rt=Object.create||Object,ot=function(t,e){return nt[t]||(nt[t]=e||rt(null))},it=Object,at=function(t){return it(P(t))},ut=b({}.hasOwnProperty),ct=Object.hasOwn||function(t,e){return ut(at(t),e)},ft=0,st=Math.random(),lt=b(1.1.toString),pt=function(t){return"Symbol("+(void 0===t?"":t)+")_"+lt(++ft+st,36)},dt=i.Symbol,ht=ot("wks"),yt=V?dt.for||dt:dt&&dt.withoutSetter||pt,vt=function(t){return ct(ht,t)||(ht[t]=H&&ct(dt,t)?dt[t]:yt("Symbol."+t)),ht[t]},gt=TypeError,bt=vt("toPrimitive"),Ot=function(t,e){if(!R(t)||J(t))return t;var n,r=q(t,bt);if(r){if(void 0===e&&(e="default"),n=s(r,t,e),!R(n)||J(n))return n;throw new gt("Can't convert object to primitive value")}return void 0===e&&(e="number"),function(t,e){var n,r;if("string"===e&&T(n=t.toString)&&!R(r=s(n,t)))return r;if(T(n=t.valueOf)&&!R(r=s(n,t)))return r;if("string"!==e&&T(n=t.toString)&&!R(r=s(n,t)))return r;throw new Z("Can't convert object to primitive value")}(t,e)},_t=function(t){var e=Ot(t,"string");return J(e)?e:e+""},mt=i.document,wt=R(mt)&&R(mt.createElement),Et=function(t){return wt?mt.createElement(t):{}},St=!u&&!a((function(){return 7!==Object.defineProperty(Et("div"),"a",{get:function(){return 7}}).a})),jt=Object.getOwnPropertyDescriptor,xt={f:u?jt:function(t,e){if(t=A(t),e=_t(e),St)try{return jt(t,e)}catch(t){}if(ct(t,e))return h(!s(d.f,t,e),t[e])}},Pt=u&&a((function(){return 42!==Object.defineProperty((function(){}),"prototype",{value:42,writable:!1}).prototype})),At=String,Ct=TypeError,Tt=function(t){if(R(t))return t;throw new Ct(At(t)+" is not an object")},Rt=TypeError,Mt=Object.defineProperty,It=Object.getOwnPropertyDescriptor,kt={f:u?Pt?function(t,e,n){if(Tt(t),e=_t(e),Tt(n),"function"==typeof t&&"prototype"===e&&"value"in n&&"writable"in n&&!n.writable){var r=It(t,e);r&&r.writable&&(t[e]=n.value,n={configurable:"configurable"in n?n.configurable:r.configurable,enumerable:"enumerable"in n?n.enumerable:r.enumerable,writable:!1})}return Mt(t,e,n)}:Mt:function(t,e,n){if(Tt(t),e=_t(e),Tt(n),St)try{return Mt(t,e,n)}catch(t){}if("get"in n||"set"in n)throw new Rt("Accessors not supported");return"value"in n&&(t[e]=n.value),t}},Lt=u?function(t,e,n){return kt.f(t,e,h(1,n))}:function(t,e,n){return t[e]=n,t},Nt=Function.prototype,Dt=u&&Object.getOwnPropertyDescriptor,Bt=ct(Nt,"name"),Gt={EXISTS:Bt,PROPER:Bt&&"something"===function(){}.name,CONFIGURABLE:Bt&&(!u||u&&Dt(Nt,"name").configurable)},$t=b(Function.toString);T(nt.inspectSource)||(nt.inspectSource=function(t){return $t(t)});var Ft,zt,Xt,Ht=nt.inspectSource,Vt=i.WeakMap,Ut=T(Vt)&&/native code/.test(String(Vt)),Jt=ot("keys"),Yt=function(t){return Jt[t]||(Jt[t]=pt(t))},Wt={},Kt=i.TypeError,Qt=i.WeakMap;if(Ut||nt.state){var qt=nt.state||(nt.state=new Qt);qt.get=qt.get,qt.has=qt.has,qt.set=qt.set,Ft=function(t,e){if(qt.has(t))throw new Kt("Object already initialized");return e.facade=t,qt.set(t,e),e},zt=function(t){return qt.get(t)||{}},Xt=function(t){return qt.has(t)}}else{var Zt=Yt("state");Wt[Zt]=!0,Ft=function(t,e){if(ct(t,Zt))throw new Kt("Object already initialized");return e.facade=t,Lt(t,Zt,e),e},zt=function(t){return ct(t,Zt)?t[Zt]:{}},Xt=function(t){return ct(t,Zt)}}var te={set:Ft,get:zt,has:Xt,enforce:function(t){return Xt(t)?zt(t):Ft(t,{})},getterFor:function(t){return function(e){var n;if(!R(e)||(n=zt(e)).type!==t)throw new Kt("Incompatible receiver, "+t+" required");return n}}},ee=e((function(t){var e=Gt.CONFIGURABLE,n=te.enforce,r=te.get,o=String,i=Object.defineProperty,c=b("".slice),f=b("".replace),s=b([].join),l=u&&!a((function(){return 8!==i((function(){}),"length",{value:8}).length})),p=String(String).split("String"),d=t.exports=function(t,r,a){"Symbol("===c(o(r),0,7)&&(r="["+f(o(r),/^Symbol\(([^)]*)\).*$/,"$1")+"]"),a&&a.getter&&(r="get "+r),a&&a.setter&&(r="set "+r),(!ct(t,"name")||e&&t.name!==r)&&(u?i(t,"name",{value:r,configurable:!0}):t.name=r),l&&a&&ct(a,"arity")&&t.length!==a.arity&&i(t,"length",{value:a.arity});try{a&&ct(a,"constructor")&&a.constructor?u&&i(t,"prototype",{writable:!1}):t.prototype&&(t.prototype=void 0)}catch(t){}var d=n(t);return ct(d,"source")||(d.source=s(p,"string"==typeof r?r:"")),t};Function.prototype.toString=d((function(){return T(this)&&r(this).source||Ht(this)}),"toString")})),ne=function(t,e,n,r){r||(r={});var o=r.enumerable,i=void 0!==r.name?r.name:e;if(T(n)&&ee(n,i,r),r.global)o?t[e]=n:et(e,n);else{try{r.unsafe?t[e]&&(o=!0):delete t[e]}catch(t){}o?t[e]=n:kt.f(t,e,{value:n,enumerable:!1,configurable:!r.nonConfigurable,writable:!r.nonWritable})}return t},re=Math.ceil,oe=Math.floor,ie=Math.trunc||function(t){var e=+t;return(e>0?oe:re)(e)},ae=function(t){var e=+t;return e!=e||0===e?0:ie(e)},ue=Math.max,ce=Math.min,fe=function(t,e){var n=ae(t);return n<0?ue(n+e,0):ce(n,e)},se=Math.min,le=function(t){var e=ae(t);return e>0?se(e,9007199254740991):0},pe=function(t){return le(t.length)},de=function(t){return function(e,n,r){var o=A(e),i=pe(o);if(0===i)return!t&&-1;var a,u=fe(r,i);if(t&&n!=n){for(;i>u;)if((a=o[u++])!=a)return!0}else for(;i>u;u++)if((t||u in o)&&o[u]===n)return t||u||0;return!t&&-1}},he={includes:de(!0),indexOf:de(!1)},ye=he.indexOf,ve=b([].push),ge=function(t,e){var n,r=A(t),o=0,i=[];for(n in r)!ct(Wt,n)&&ct(r,n)&&ve(i,n);for(;e.length>o;)ct(r,n=e[o++])&&(~ye(i,n)||ve(i,n));return i},be=["constructor","hasOwnProperty","isPrototypeOf","propertyIsEnumerable","toLocaleString","toString","valueOf"],Oe=be.concat("length","prototype"),_e={f:Object.getOwnPropertyNames||function(t){return ge(t,Oe)}},me={f:Object.getOwnPropertySymbols},we=b([].concat),Ee=I("Reflect","ownKeys")||function(t){var e=_e.f(Tt(t)),n=me.f;return n?we(e,n(t)):e},Se=function(t,e,n){for(var r=Ee(e),o=kt.f,i=xt.f,a=0;a<r.length;a++){var u=r[a];ct(t,u)||n&&ct(n,u)||o(t,u,i(e,u))}},je=/#|\.prototype\./,xe=function(t,e){var n=Ae[Pe(t)];return n===Te||n!==Ce&&(T(e)?a(e):!!e)},Pe=xe.normalize=function(t){return String(t).replace(je,".").toLowerCase()},Ae=xe.data={},Ce=xe.NATIVE="N",Te=xe.POLYFILL="P",Re=xe,Me=xt.f,Ie=function(t,e){var n,r,o,a,u,c=t.target,f=t.global,s=t.stat;if(n=f?i:s?i[c]||et(c,{}):i[c]&&i[c].prototype)for(r in e){if(a=e[r],o=t.dontCallGetSet?(u=Me(n,r))&&u.value:n[r],!Re(f?r:c+(s?".":"#")+r,t.forced)&&void 0!==o){if(typeof a==typeof o)continue;Se(a,o)}(t.sham||o&&o.sham)&&Lt(a,"sham",!0),ne(n,r,a,t)}},ke={};ke[vt("toStringTag")]="z";var Le,Ne="[object z]"===String(ke),De=vt("toStringTag"),Be=Object,Ge="Arguments"===m(function(){return arguments}()),$e=Ne?m:function(t){var e,n,r;return void 0===t?"Undefined":null===t?"Null":"string"==typeof(n=function(t,e){try{return t[e]}catch(t){}}(e=Be(t),De))?n:Ge?m(e):"Object"===(r=m(e))&&T(e.callee)?"Arguments":r},Fe=String,ze=function(t){if("Symbol"===$e(t))throw new TypeError("Cannot convert a Symbol value to a string");return Fe(t)},Xe=Object.keys||function(t){return ge(t,be)},He={f:u&&!Pt?Object.defineProperties:function(t,e){Tt(t);for(var n,r=A(e),o=Xe(e),i=o.length,a=0;i>a;)kt.f(t,n=o[a++],r[n]);return t}},Ve=I("document","documentElement"),Ue=Yt("IE_PROTO"),Je=function(){},Ye=function(t){return"<script>"+t+"<\/script>"},We=function(t){t.write(Ye("")),t.close();var e=t.parentWindow.Object;return t=null,e},Ke=function(){try{Le=new ActiveXObject("htmlfile")}catch(t){}var t,e;Ke="undefined"!=typeof document?document.domain&&Le?We(Le):((e=Et("iframe")).style.display="none",Ve.appendChild(e),e.src=String("javascript:"),(t=e.contentWindow.document).open(),t.write(Ye("document.F=Object")),t.close(),t.F):We(Le);for(var n=be.length;n--;)delete Ke.prototype[be[n]];return Ke()};Wt[Ue]=!0;var Qe=Object.create||function(t,e){var n;return null!==t?(Je.prototype=Tt(t),n=new Je,Je.prototype=null,n[Ue]=t):n=Ke(),void 0===e?n:He.f(n,e)},qe=b([].slice),Ze=_e.f,tn="object"==typeof window&&window&&Object.getOwnPropertyNames?Object.getOwnPropertyNames(window):[],en={f:function(t){return tn&&"Window"===m(t)?function(t){try{return Ze(t)}catch(t){return qe(tn)}}(t):Ze(A(t))}},nn=function(t,e,n){return n.get&&ee(n.get,e,{getter:!0}),n.set&&ee(n.set,e,{setter:!0}),kt.f(t,e,n)},rn={f:vt},on=i,an=kt.f,un=function(t){var e=on.Symbol||(on.Symbol={});ct(e,t)||an(e,t,{value:rn.f(t)})},cn=kt.f,fn=vt("toStringTag"),sn=function(t,e,n){t&&!n&&(t=t.prototype),t&&!ct(t,fn)&&cn(t,fn,{configurable:!0,value:e})},ln=function(t){if("Function"===m(t))return b(t)},pn=ln(ln.bind),dn=function(t,e){return Q(t),void 0===e?t:c?pn(t,e):function(){return t.apply(e,arguments)}},hn=Array.isArray||function(t){return"Array"===m(t)},yn=function(){},vn=I("Reflect","construct"),gn=/^\s*(?:class|function)\b/,bn=b(gn.exec),On=!gn.test(yn),_n=function(t){if(!T(t))return!1;try{return vn(yn,[],t),!0}catch(t){return!1}},mn=function(t){if(!T(t))return!1;switch($e(t)){case"AsyncFunction":case"GeneratorFunction":case"AsyncGeneratorFunction":return!1}try{return On||!!bn(gn,Ht(t))}catch(t){return!0}};mn.sham=!0;var wn=!vn||a((function(){var t;return _n(_n.call)||!_n(Object)||!_n((function(){t=!0}))||t}))?mn:_n,En=vt("species"),Sn=Array,jn=function(t,e){return new(function(t){var e;return hn(t)&&(e=t.constructor,(wn(e)&&(e===Sn||hn(e.prototype))||R(e)&&null===(e=e[En]))&&(e=void 0)),void 0===e?Sn:e}(t))(0===e?0:e)},xn=function(t,e,n){u?kt.f(t,e,h(0,n)):t[e]=n},Pn=function(t){var e=1===t,n=2===t,r=3===t,o=4===t,i=6===t,a=7===t,u=5===t||i;return function(c,f,s){for(var l,p,d=at(c),h=S(d),y=pe(h),v=dn(f,s),g=0,b=0,O=e?jn(c,y):n||a?jn(c,0):void 0;y>g;g++)if((u||g in h)&&(p=v(l=h[g],g,d),t))if(e)xn(O,g,p);else if(p)switch(t){case 3:return!0;case 5:return l;case 6:return g;case 2:xn(O,b++,l)}else switch(t){case 4:return!1;case 7:xn(O,b++,l)}return i?-1:r||o?o:O}},An={forEach:Pn(0),map:Pn(1),filter:Pn(2),some:Pn(3),every:Pn(4),find:Pn(5),findIndex:Pn(6),filterReject:Pn(7)},Cn=An.forEach,Tn=Yt("hidden"),Rn=te.set,Mn=te.getterFor("Symbol"),In=Object.prototype,kn=i.Symbol,Ln=kn&&kn.prototype,Nn=i.RangeError,Dn=i.TypeError,Bn=i.QObject,Gn=xt.f,$n=kt.f,Fn=en.f,zn=d.f,Xn=b([].push),Hn=ot("symbols"),Vn=ot("op-symbols"),Un=ot("wks"),Jn=!Bn||!Bn.prototype||!Bn.prototype.findChild,Yn=function(t,e,n){var r=Gn(In,e);return r&&delete In[e],$n(t,e,n),r&&t!==In&&$n(In,e,r),t},Wn=u&&a((function(){return 7!==Qe($n({},"a",{get:function(){return $n(this,"a",{value:7}).a}})).a}))?Yn:$n,Kn=function(t,e){var n=Hn[t]=Qe(Ln);return Rn(n,{type:"Symbol",tag:t,description:e}),u||(n.description=e),n},Qn=function(t,e,n){t===In&&Qn(Vn,e,n),Tt(t);var r=_t(e);return Tt(n),ct(Hn,r)?(("enumerable"in n?!n.enumerable:!ct(t,r)||ct(t,Tn)&&t[Tn][r])?(ct(t,Tn)||$n(t,Tn,h(1,Qe(null))),t[Tn][r]=!0):(ct(t,Tn)&&t[Tn][r]&&(t[Tn][r]=!1),n=Qe(n,{enumerable:h(0,!1)})),Wn(t,r,n)):$n(t,r,n)},qn=function(t,e){Tt(t);var n=A(e),r=Xe(n).concat(nr(n));return Cn(r,(function(e){u&&!s(Zn,n,e)||Qn(t,e,n[e])})),t},Zn=function(t){var e=_t(t),n=s(zn,this,e);return!(this===In&&ct(Hn,e)&&!ct(Vn,e))&&(!(n||!ct(this,e)||!ct(Hn,e)||ct(this,Tn)&&this[Tn][e])||n)},tr=function(t,e){var n=A(t),r=_t(e);if(n!==In||!ct(Hn,r)||ct(Vn,r)){var o=Gn(n,r);return!o||!ct(Hn,r)||ct(n,Tn)&&n[Tn][r]||(o.enumerable=!0),o}},er=function(t){var e=Fn(A(t)),n=[];return Cn(e,(function(t){ct(Hn,t)||ct(Wt,t)||Xn(n,t)})),n},nr=function(t){var e=t===In,n=Fn(e?Vn:A(t)),r=[];return Cn(n,(function(t){!ct(Hn,t)||e&&!ct(In,t)||Xn(r,Hn[t])})),r};H||(Ln=(kn=function(){if(k(Ln,this))throw new Dn("Symbol is not a constructor");var t=arguments.length&&void 0!==arguments[0]?ze(arguments[0]):void 0,e=pt(t),n=function(t){var r=void 0===this?i:this;r===In&&s(n,Vn,t),ct(r,Tn)&&ct(r[Tn],e)&&(r[Tn][e]=!1);var o=h(1,t);try{Wn(r,e,o)}catch(t){if(!(t instanceof Nn))throw t;Yn(r,e,o)}};return u&&Jn&&Wn(In,e,{configurable:!0,set:n}),Kn(e,t)}).prototype,ne(Ln,"toString",(function(){return Mn(this).tag})),ne(kn,"withoutSetter",(function(t){return Kn(pt(t),t)})),d.f=Zn,kt.f=Qn,He.f=qn,xt.f=tr,_e.f=en.f=er,me.f=nr,rn.f=function(t){return Kn(vt(t),t)},u&&(nn(Ln,"description",{configurable:!0,get:function(){return Mn(this).description}}),ne(In,"propertyIsEnumerable",Zn,{unsafe:!0}))),Ie({global:!0,constructor:!0,wrap:!0,forced:!H,sham:!H},{Symbol:kn}),Cn(Xe(Un),(function(t){un(t)})),Ie({target:"Symbol",stat:!0,forced:!H},{useSetter:function(){Jn=!0},useSimple:function(){Jn=!1}}),Ie({target:"Object",stat:!0,forced:!H,sham:!u},{create:function(t,e){return void 0===e?Qe(t):qn(Qe(t),e)},defineProperty:Qn,defineProperties:qn,getOwnPropertyDescriptor:tr}),Ie({target:"Object",stat:!0,forced:!H},{getOwnPropertyNames:er}),function(){var t=I("Symbol"),e=t&&t.prototype,n=e&&e.valueOf,r=vt("toPrimitive");e&&!e[r]&&ne(e,r,(function(t){return s(n,this)}),{arity:1})}(),sn(kn,"Symbol"),Wt[Tn]=!0;var rr=H&&!!Symbol.for&&!!Symbol.keyFor,or=ot("string-to-symbol-registry"),ir=ot("symbol-to-string-registry");Ie({target:"Symbol",stat:!0,forced:!rr},{for:function(t){var e=ze(t);if(ct(or,e))return or[e];var n=I("Symbol")(e);return or[e]=n,ir[n]=e,n}});var ar=ot("symbol-to-string-registry");Ie({target:"Symbol",stat:!0,forced:!rr},{keyFor:function(t){if(!J(t))throw new TypeError(W(t)+" is not a symbol");if(ct(ar,t))return ar[t]}});var ur=te.get,cr=b(1.1.valueOf),fr=SyntaxError,sr=parseInt,lr=String.fromCharCode,pr=b("".charAt),dr=b("".slice),hr=b(/./.exec),yr={'\\"':'"',"\\\\":"\\","\\/":"/","\\b":"\b","\\f":"\f","\\n":"\n","\\r":"\r","\\t":"\t"},vr=/^[\da-f]{4}$/i,gr=/^[\u0000-\u001F]$/,br=function(t,e){for(var n=!0,r="";e<t.length;){var o=pr(t,e);if("\\"===o){var i=dr(t,e,e+2);if(ct(yr,i))r+=yr[i],e+=2;else{if("\\u"!==i)throw new fr('Unknown escape sequence: "'+i+'"');var a=dr(t,e+=2,e+4);if(!hr(vr,a))throw new fr("Bad Unicode escape at: "+e);r+=lr(sr(a,16)),e+=4}}else{if('"'===o){n=!1,e++;break}if(hr(gr,o))throw new fr("Bad control character in string literal at: "+e);r+=o,e++}}if(n)throw new fr("Unterminated string at: "+e);return{value:r,end:e}},Or=!a((function(){var t=JSON.rawJSON("9007199254740993");return!JSON.isRawJSON(t)||"9007199254740993"!==JSON.stringify(t)})),_r=he.includes,mr=String,wr=TypeError,Er=I("JSON","stringify"),Sr=I("BigInt"),jr=b("".valueOf),xr=b((!0).valueOf),Pr=Sr&&b(Sr.prototype.valueOf),Ar=b(/./.exec),Cr=b("".charAt),Tr=b("".charCodeAt),Rr=b("".replace),Mr=b("".slice),Ir=b([].push),kr=b([].pop),Lr=b(1.1.toString),Nr=/[\uD800-\uDFFF]/g,Dr=/^[\uD800-\uDBFF]$/,Br=/^[\uDC00-\uDFFF]$/,Gr=/^\d+$/,$r=pt(),Fr=pt(),zr=pt(),Xr=$r.length,Hr=Fr.length,Vr=!H||a((function(){var t=I("Symbol")("stringify detection");return"[null]"!==Er([t])||"{}"!==Er({a:t})||"{}"!==Er(Object(t))})),Ur=a((function(){return'"\\udf06\\ud834"'!==Er("\udf06\ud834")||'"\\udead"'!==Er("\udead")})),Jr=Or?I("JSON","isRawJSON"):function(t){if(!R(t))return!1;var e=ur(t);return!!e&&"RawJSON"===e.type},Yr=Vr?function(t,e,n){return Er(t,(function(t,n){var r=s(e,this,t,n);if(!J(r))return r}),n)}:Er,Wr=function(t,e,n){var r=Cr(n,e-1),o=Cr(n,e+1);return Ar(Dr,t)&&!Ar(Br,o)||Ar(Br,t)&&!Ar(Dr,r)?"\\u"+Lr(Tr(t,0),16):t},Kr=function(t,e){try{return t(e),!0}catch(t){return!1}},Qr=function(t){if(!R(t)||T(t)||hn(t))return!1;try{return!function(t){var e=m(t);return"Number"===e&&Kr(cr,t)||"String"===e&&Kr(jr,t)||"Boolean"===e&&Kr(xr,t)||!!Pr&&"BigInt"===e&&Kr(Pr,t)}(t)}catch(t){return!0}},qr=function(t,e){return{toJSON:function(){var n=t[e];if(R(n)||"bigint"==typeof n){var r=n.toJSON;T(r)&&(n=s(r,n,e))}return n}}};Er&&Ie({target:"JSON",stat:!0,arity:3,forced:Vr||Ur||!Or},{stringify:function(t,e,n){var r,o=T(e)?e:void 0,i=o?void 0:function(t){if(hn(t)){for(var e=t.length,n=[],r=Qe(null),o=0;o<e;o++){var i,a=t[o];if("string"==typeof a)i=a;else{if("number"!=typeof a&&"Number"!==m(a)&&"String"!==m(a))continue;i=ze(a)}ct(r,i)||(r[i]=!0,Ir(n,i))}return n}}(e),a=i&&function(t){for(var e=0,n=t.length;e<n;e++)if(Ar(Gr,t[e]))return Fr;return""}(i),u=[],c=[],f=[],l=!1,p=!0,d=Yr(t,(function(t,e){if(t=mr(t),i){if(t===zr)return kr(c),void(r=kr(f));if(p)p=!1;else if(this!==r&&!hn(this)&&!_r(i,t))return}else o&&(e=s(o,this,t,e));if(Jr(e))return Or?e:(l=!0,$r+(Ir(u,e.rawJSON)-1));if(i&&Qr(e)){if(_r(c,e))throw new wr("Converting circular structure to JSON");var n=function(t,e,n){for(var r=Qe(null),o=0,i=e.length;o<i;o++){var a=e[o];r[n+a]=qr(t,a)}return r[zr]=null,r}(e,i,a);return Ir(c,e),Ir(f,r),r=n,a&&(l=!0),n}return e}),n);if("string"!=typeof d)return d;if(Ur&&(d=Rr(d,Nr,Wr)),!l)return d;for(var h="",y=d.length,v=0;v<y;v++){var g=Cr(d,v);if('"'===g){var b=br(d,++v).end-1,O=Mr(d,v,b);Mr(O,0,Xr)===$r?h+=u[Mr(O,Xr)]:Mr(O,0,Hr)===Fr?h+='"'+Mr(O,Hr)+'"':h+='"'+O+'"',v=b}else h+=g}return h}});var Zr=!H||a((function(){me.f(1)}));Ie({target:"Object",stat:!0,forced:Zr},{getOwnPropertySymbols:function(t){var e=me.f;return e?e(at(t)):[]}});var to=i.Symbol,eo=to&&to.prototype;if(u&&T(to)&&(!("description"in eo)||void 0!==to().description)){var no={},ro=function(){var t=arguments.length<1||void 0===arguments[0]?void 0:ze(arguments[0]),e=k(eo,this)?new to(t):void 0===t?to():to(t);return""===t&&(no[e]=!0),e};Se(ro,to);var oo=ro.for;ro.for={for:function(t){var e=ze(t),n=s(oo,this,e);return""===e&&(no[n]=!0),n}}.for,ro.prototype=eo,eo.constructor=ro;var io="Symbol(description detection)"===String(to("description detection")),ao=b(eo.valueOf),uo=b(eo.toString),co=/^Symbol\((.*)\)[^)]+$/,fo=b("".replace),so=b("".slice);nn(eo,"description",{configurable:!0,get:function(){var t=ao(this);if(ct(no,t))return"";var e=uo(t),n=io?so(e,7,-1):fo(e,co,"$1");return""===n?void 0:n}}),Ie({global:!0,constructor:!0,forced:!0},{Symbol:ro})}un("iterator");var lo=TypeError,po=function(t){if(t>9007199254740991)throw new lo("Maximum allowed index exceeded");return t},ho=TypeError,yo=Object.getOwnPropertyDescriptor,vo=u&&!function(){if(void 0!==this)return!0;try{Object.defineProperty([],"length",{writable:!1}).length=1}catch(t){return t instanceof TypeError}}()?function(t,e){if(hn(t)&&!yo(t,"length").writable)throw new ho("Cannot set read only .length");return t.length=e}:function(t,e){return t.length=e},go=vt("species"),bo=function(t){return z>=51||!a((function(){var e=[];return(e.constructor={})[go]=function(){return{foo:1}},1!==e[t](Boolean).foo}))},Oo=vt("isConcatSpreadable"),_o=z>=51||!a((function(){var t=[];return t[Oo]=!1,t.concat()[0]!==t})),mo=function(t){if(!R(t))return!1;var e=t[Oo];return void 0!==e?!!e:hn(t)},wo=!_o||!bo("concat");Ie({target:"Array",proto:!0,arity:1,forced:wo},{concat:function(t){var e,n,r,o,i,a=at(this),u=jn(a,0),c=0;for(e=-1,r=arguments.length;e<r;e++)if(mo(i=-1===e?a:arguments[e]))for(o=pe(i),po(c+o),n=0;n<o;n++,c++)n in i&&xn(u,c,i[n]);else po(c+1),xn(u,c++,i);return vo(u,c),u}});var Eo=function(t,e,n,r,o,i,a,u){for(var c,f,s=o,l=0,p=!!a&&dn(a,u);l<r;)l in n&&(c=p?p(n[l],l,e):n[l],i>0&&hn(c)?(f=pe(c),s=Eo(t,e,c,f,s,i-1)-1):(po(s+1),xn(t,s,c)),s++),l++;return s},So=Eo;Ie({target:"Array",proto:!0},{flat:function(){var t=arguments.length?arguments[0]:void 0,e=at(this),n=pe(e),r=void 0===t?1:ae(t),o=jn(e,0);return So(o,e,e,n,0,r),o}}),Ie({target:"Array",proto:!0},{flatMap:function(t){var e,n=at(this),r=pe(n);return Q(t),e=jn(n,0),So(e,n,n,r,0,1,t,arguments.length>1?arguments[1]:void 0),e}});var jo=kt.f,xo=vt("unscopables"),Po=Array.prototype;void 0===Po[xo]&&jo(Po,xo,{configurable:!0,value:Qe(null)});var Ao=function(t){Po[xo][t]=!0},Co=he.includes,To=a((function(){return!Array(1).includes()})),Ro=a((function(){return[,1].includes(void 0,1)}));Ie({target:"Array",proto:!0,forced:To||Ro},{includes:function(t){return Co(this,t,arguments.length>1?arguments[1]:void 0)}}),Ao("includes");var Mo=function(t,e){var n=[][t];return!!n&&a((function(){n.call(null,e||function(){return 1},1)}))},Io=he.indexOf,ko=ln([].indexOf),Lo=!!ko&&1/ko([1],1,-0)<0,No=Lo||!Mo("indexOf");Ie({target:"Array",proto:!0,forced:No},{indexOf:function(t){var e=arguments.length>1?arguments[1]:void 0;return Lo?ko(this,t,e)||0:Io(this,t,e)}});var Do,Bo,Go,$o=Object.create?Object.create(null):{},Fo=!a((function(){function t(){}return t.prototype.constructor=null,Object.getPrototypeOf(new t)!==t.prototype})),zo=Yt("IE_PROTO"),Xo=Object,Ho=Xo.prototype,Vo=Fo?Xo.getPrototypeOf:function(t){var e=at(t);if(ct(e,zo))return e[zo];var n=e.constructor;return T(n)&&e instanceof n?n.prototype:e instanceof Xo?Ho:null},Uo=vt("iterator"),Jo=!1;[].keys&&("next"in(Go=[].keys())?(Bo=Vo(Vo(Go)))!==Object.prototype&&(Do=Bo):Jo=!0),(!R(Do)||a((function(){var t={};return Do[Uo].call(t)!==t})))&&(Do={}),T(Do[Uo])||ne(Do,Uo,(function(){return this}));var Yo={IteratorPrototype:Do,BUGGY_SAFARI_ITERATORS:Jo},Wo=Yo.IteratorPrototype,Ko=function(){return this},Qo=String,qo=TypeError,Zo=function(t){if(function(t){return R(t)||null===t}(t))return t;throw new qo("Can't set "+Qo(t)+" as a prototype")},ti=Object.setPrototypeOf||("__proto__"in{}?function(){var t,e=!1,n={};try{(t=function(t,e,n){try{return b(Q(Object.getOwnPropertyDescriptor(t,e)[n]))}catch(t){}}(Object.prototype,"__proto__","set"))(n,[]),e=n instanceof Array}catch(t){}return function(n,r){return P(n),Zo(r),R(n)?(e?t(n,r):n.__proto__=r,n):n}}():void 0),ei=Gt.PROPER,ni=Gt.CONFIGURABLE,ri=Yo.IteratorPrototype,oi=Yo.BUGGY_SAFARI_ITERATORS,ii=vt("iterator"),ai=function(){return this},ui=function(t,e,n,r,o,i,a){!function(t,e,n,r){var o=e+" Iterator";t.prototype=Qe(Wo,{next:h(+!r,n)}),sn(t,o,!1),$o[o]=Ko}(n,e,r);var u,c,f,l=function(t){if(t===o&&g)return g;if(!oi&&t&&t in y)return y[t];switch(t){case"keys":case"values":case"entries":return function(){return new n(this,t)}}return function(){return new n(this)}},p=e+" Iterator",d=!1,y=t.prototype,v=y[ii]||y["@@iterator"]||o&&y[o],g=!oi&&v||l(o),b="Array"===e&&y.entries||v;if(b&&(u=Vo(b.call(new t)))!==Object.prototype&&u.next&&(Vo(u)!==ri&&(ti?ti(u,ri):T(u[ii])||ne(u,ii,ai)),sn(u,p,!0)),ei&&"values"===o&&v&&"values"!==v.name&&(ni?Lt(y,"name","values"):(d=!0,g=function(){return s(v,this)})),o)if(c={values:l("values"),keys:i?g:l("keys"),entries:l("entries")},a)for(f in c)(oi||d||!(f in y))&&ne(y,f,c[f]);else Ie({target:e,proto:!0,forced:oi||d},c);return y[ii]!==g&&ne(y,ii,g,{name:o}),$o[e]=g,c},ci=function(t,e){return{value:t,done:e}},fi=kt.f,si=te.set,li=te.getterFor("Array Iterator"),pi=ui(Array,"Array",(function(t,e){si(this,{type:"Array Iterator",target:A(t),index:0,kind:e})}),(function(){var t=li(this),e=t.target,n=t.index++;if(!e||n>=e.length)return t.target=null,ci(void 0,!0);switch(t.kind){case"keys":return ci(n,!1);case"values":return ci(e[n],!1)}return ci([n,e[n]],!1)}),"values"),di=$o.Arguments=$o.Array;if(Ao("keys"),Ao("values"),Ao("entries"),u&&"values"!==di.name)try{fi(di,"name",{value:"values"})}catch(t){}var hi=b([].join),yi=S!==Object||!Mo("join",",");Ie({target:"Array",proto:!0,forced:yi},{join:function(t){return hi(A(this),void 0===t?",":t)}});var vi=An.map,gi=bo("map");Ie({target:"Array",proto:!0,forced:!gi},{map:function(t){return vi(this,t,arguments.length>1?arguments[1]:void 0)}});var bi=TypeError,Oi="Reduce of empty array with no initial value",_i=function(t){return function(e,n,r,o){var i=at(e),a=S(i),u=pe(i);if(Q(n),0===u&&r<2)throw new bi(Oi);var c=t?u-1:0,f=t?-1:1;if(r<2)for(;;){if(c in a){o=a[c],c+=f;break}if(c+=f,t?c<0:u<=c)throw new bi(Oi)}for(;t?c>=0:u>c;c+=f)c in a&&(o=n(o,a[c],c,i));return o}},mi={left:_i(!1),right:_i(!0)},wi=function(t){return D.slice(0,t.length)===t},Ei=wi("Bun/")?"BUN":wi("Cloudflare-Workers")?"CLOUDFLARE":wi("Deno/")?"DENO":wi("Node.js/")?"NODE":i.Bun&&"string"==typeof Bun.version?"BUN":i.Deno&&"object"==typeof Deno.version?"DENO":"process"===m(i.process)?"NODE":i.window&&i.document?"BROWSER":"REST",Si=mi.left,ji=!("NODE"===Ei)&&z>79&&z<83||!Mo("reduce");Ie({target:"Array",proto:!0,forced:ji},{reduce:function(t){var e=arguments.length;return Si(this,t,e,e>1?arguments[1]:void 0)}});var xi=bo("slice"),Pi=vt("species"),Ai=Array,Ci=Math.max;Ie({target:"Array",proto:!0,forced:!xi},{slice:function(t,e){var n,r,o,i=A(this),a=pe(i),u=fe(t,a),c=fe(void 0===e?a:e,a);if(hn(i)&&(n=i.constructor,(wn(n)&&(n===Ai||hn(n.prototype))||R(n)&&null===(n=n[Pi]))&&(n=void 0),n===Ai||void 0===n))return qe(i,u,c);for(r=new(void 0===n?Ai:n)(Ci(c-u,0)),o=0;u<c;u++,o++)u in i&&xn(r,o,i[u]);return vo(r,o),r}}),Ao("flat"),Ao("flatMap");var Ti=Gt.EXISTS,Ri=Function.prototype,Mi=b(Ri.toString),Ii=/function\b(?:\s|\/\*[\S\s]*?\*\/|\/\/[^\n\r]*[\n\r]+)*([^\s(/]*)/,ki=b(Ii.exec);u&&!Ti&&nn(Ri,"name",{configurable:!0,get:function(){try{return ki(Ii,Mi(this))[1]}catch(t){return""}}});var Li=function(t,e,n){var r,o;return ti&&T(r=e.constructor)&&r!==n&&R(o=r.prototype)&&o!==n.prototype&&ti(t,o),t},Ni="\t\n\v\f\r                　\u2028\u2029\ufeff",Di=b("".replace),Bi=RegExp("^["+Ni+"]+"),Gi=RegExp("(^|[^"+Ni+"])["+Ni+"]+$"),$i=function(t){return function(e){var n=ze(P(e));return 1&t&&(n=Di(n,Bi,"")),2&t&&(n=Di(n,Gi,"$1")),n}},Fi={start:$i(1),end:$i(2),trim:$i(3)},zi=_e.f,Xi=xt.f,Hi=kt.f,Vi=Fi.trim,Ui=i.Number,Ji=(on.Number,Ui.prototype),Yi=i.TypeError,Wi=b("".slice),Ki=b("".charCodeAt),Qi=function(t){var e=Ot(t,"number");return"bigint"==typeof e?e:qi(e)},qi=function(t){var e,n,r,o,i,a,u,c,f=Ot(t,"number");if(J(f))throw new Yi("Cannot convert a Symbol value to a number");if("string"==typeof f&&f.length>2)if(f=Vi(f),43===(e=Ki(f,0))||45===e){if(88===(n=Ki(f,2))||120===n)return NaN}else if(48===e){switch(Ki(f,1)){case 66:case 98:r=2,o=49;break;case 79:case 111:r=8,o=55;break;default:return+f}for(a=(i=Wi(f,2)).length,u=0;u<a;u++)if((c=Ki(i,u))<48||c>o)return NaN;return parseInt(i,r)}return+f},Zi=Re("Number",!Ui(" 0o1")||!Ui("0b1")||Ui("+0x1")),ta=function(t){return k(Ji,t)&&a((function(){cr(t)}))},ea=function(t){var e=arguments.length<1?0:Ui(Qi(t));return ta(this)?Li(Object(e),this,ea):e};ea.prototype=Ji,Zi&&(Ji.constructor=ea),Ie({global:!0,constructor:!0,wrap:!0,forced:Zi},{Number:ea});Zi&&function(t,e){for(var n,r=u?zi(e):"MAX_VALUE,MIN_VALUE,NaN,NEGATIVE_INFINITY,POSITIVE_INFINITY,EPSILON,MAX_SAFE_INTEGER,MIN_SAFE_INTEGER,isFinite,isInteger,isNaN,isSafeInteger,parseFloat,parseInt,fromString,range".split(","),o=0;r.length>o;o++)ct(e,n=r[o])&&!ct(t,n)&&Hi(t,n,Xi(e,n))}(on.Number,Ui);var na=Object.assign,ra=Object.defineProperty,oa=b([].concat),ia=!na||a((function(){if(u&&1!==na({b:1},na(ra({},"a",{enumerable:!0,get:function(){ra(this,"b",{value:3,enumerable:!1})}}),{b:2})).b)return!0;var t={},e={},n=Symbol("assign detection");return t[n]=7,"abcdefghijklmnopqrst".split("").forEach((function(t){e[t]=t})),7!==na({},t)[n]||"abcdefghijklmnopqrst"!==Xe(na({},e)).join("")}))?function(t,e){for(var n=at(t),r=arguments.length,o=1,i=me.f,a=d.f;r>o;)for(var c,f=S(arguments[o++]),l=i?oa(Xe(f),i(f)):Xe(f),p=l.length,h=0;p>h;)c=l[h++],u&&!s(a,f,c)||(n[c]=f[c]);return n}:na;Ie({target:"Object",stat:!0,arity:2,forced:Object.assign!==ia},{assign:ia});var aa=xt.f,ua=!u||a((function(){aa(1)}));Ie({target:"Object",stat:!0,forced:ua,sham:!u},{getOwnPropertyDescriptor:function(t,e){return aa(A(t),e)}});var ca=a((function(){Vo(1)}));Ie({target:"Object",stat:!0,forced:ca,sham:!Fo},{getPrototypeOf:function(t){return Vo(at(t))}});var fa=a((function(){Xe(1)}));Ie({target:"Object",stat:!0,forced:fa},{keys:function(t){return Xe(at(t))}}),Ie({target:"Object",stat:!0},{setPrototypeOf:ti});var sa=Ne?{}.toString:function(){return"[object "+$e(this)+"]"};Ne||ne(Object.prototype,"toString",sa,{unsafe:!0});var la,pa=vt("match"),da=function(t){var e;return R(t)&&(void 0!==(e=t[pa])?!!e:"RegExp"===m(t))},ha=i.RegExp,ya=!a((function(){var t=!0;try{ha(".","d")}catch(e){t=!1}var e={},n="",r=t?"dgimsy":"gimsy",o=function(t,r){Object.defineProperty(e,t,{get:function(){return n+=r,!0}})},i={dotAll:"s",global:"g",ignoreCase:"i",multiline:"m",sticky:"y"};for(var a in t&&(i.hasIndices="d"),i)o(a,i[a]);return Object.getOwnPropertyDescriptor(ha.prototype,"flags").get.call(e)!==r||n!==r})),va=function(){var t=Tt(this),e="";return t.hasIndices&&(e+="d"),t.global&&(e+="g"),t.ignoreCase&&(e+="i"),t.multiline&&(e+="m"),t.dotAll&&(e+="s"),t.unicode&&(e+="u"),t.unicodeSets&&(e+="v"),t.sticky&&(e+="y"),e},ga=RegExp.prototype,ba=ya?function(t){return t.flags}:function(t){return ya||!k(ga,t)||ct(t,"flags")?t.flags:s(va,t)},Oa=i.RegExp,_a=a((function(){var t=Oa("a","y");return t.lastIndex=2,null!==t.exec("abcd")})),ma=_a||a((function(){return!Oa("a","y").sticky})),wa={BROKEN_CARET:_a||a((function(){var t=Oa("^r","gy");return t.lastIndex=2,null!==t.exec("str")})),MISSED_STICKY:ma,UNSUPPORTED_Y:_a},Ea=kt.f,Sa=function(t,e,n){n in t||Ea(t,n,{configurable:!0,get:function(){return e[n]},set:function(t){e[n]=t}})},ja=vt("species"),xa=i.RegExp,Pa=a((function(){var t=xa(".","s");return!(t.dotAll&&t.test("\n")&&"s"===t.flags)})),Aa=i.RegExp,Ca=a((function(){var t=Aa("(?<a>b)","g");return"b"!==t.exec("b").groups.a||"bc"!=="b".replace(t,"$<a>c")})),Ta=_e.f,Ra=te.enforce,Ma=vt("match"),Ia=i.RegExp,ka=Ia.prototype,La=i.SyntaxError,Na=b(ka.exec),Da=b("".charAt),Ba=b("".replace),Ga=b("".indexOf),$a=b("".slice),Fa=/^\?<[^\s\d!#%&*+<=>@^][^\s!#%&*+<=>@^]*>/,za=/a/g,Xa=/a/g,Ha=new Ia(za)!==za,Va=wa.MISSED_STICKY,Ua=wa.UNSUPPORTED_Y,Ja=u&&(!Ha||Va||Pa||Ca||a((function(){return Xa[Ma]=!1,Ia(za)!==za||Ia(Xa)===Xa||"/a/i"!==String(Ia(za,"i"))})));if(Re("RegExp",Ja)){for(var Ya=function(t,e){var n,r,o,i,a,u,c=k(ka,this),f=da(t),s=void 0===e,l=[],p=t;if(!c&&f&&s&&t.constructor===Ya)return t;if((f||k(ka,t))&&(t=t.source,s&&(e=ba(p))),t=void 0===t?"":ze(t),e=void 0===e?"":ze(e),p=t,Pa&&"dotAll"in za&&(r=!!e&&Ga(e,"s")>-1)&&(e=Ba(e,/s/g,"")),n=e,Va&&"sticky"in za&&(o=!!e&&Ga(e,"y")>-1)&&Ua&&(e=Ba(e,/y/g,"")),Ca&&(t=(i=function(t){for(var e,n=t.length,r=0,o="",i=[],a=Qe(null),u=!1,c=!1,f=0,s="";r<n;r++){if("\\"===(e=Da(t,r))){if(e+=Da(t,++r),!c&&"\\"===Da(e,1)){o+="\\x5c";continue}}else if("]"===e)u=!1;else if(!u)switch(!0){case"["===e:u=!0;break;case"("===e:o+=e,Na(Fa,$a(t,r+1))?(r+=2,c=!0,f++):"?"!==Da(t,r+1)&&f++;continue;case">"===e&&c:if(""===s||ct(a,s))throw new La("Invalid capture group name");a[s]=!0,i[i.length]=[s,f],c=!1,s="";continue}c?s+=e:o+=e}for(var l=0;l<i.length;l++)for(var p="\\k<"+i[l][0]+">",d="\\"+i[l][1];Ga(o,p)>-1;)o=Ba(o,p,d);return[o,i]}(t))[0],l=i[1]),a=Li(Ia(t,e),c?this:ka,Ya),(r||o||l.length)&&(u=Ra(a),r&&(u.dotAll=!0,u.raw=Ya(function(t){for(var e,n=t.length,r=0,o="",i=!1;r<n;r++)"\\"!==(e=Da(t,r))?i||"."!==e?("["===e?i=!0:"]"===e&&(i=!1),o+=e):o+="[\\s\\S]":o+=e+Da(t,++r);return o}(t),n)),o&&(u.sticky=!0),l.length&&(u.groups=l)),t!==p)try{Lt(a,"source",""===p?"(?:)":p)}catch(t){}return a},Wa=Ta(Ia),Ka=0;Wa.length>Ka;)Sa(Ya,Ia,Wa[Ka++]);ka.constructor=Ya,Ya.prototype=ka,ne(i,"RegExp",Ya,{constructor:!0})}la=I("RegExp"),u&&la&&!la[ja]&&nn(la,ja,{configurable:!0,get:function(){return this}});var Qa=te.get,qa=ot("native-string-replace",String.prototype.replace),Za=RegExp.prototype.exec,tu=Za,eu=b("".charAt),nu=b("".indexOf),ru=b("".replace),ou=b("".slice),iu=function(){var t=/a/,e=/b*/g;return s(Za,t,"a"),s(Za,e,"a"),0!==t.lastIndex||0!==e.lastIndex}(),au=wa.BROKEN_CARET,uu=void 0!==/()??/.exec("")[1],cu=function(t,e){for(var n=t.groups=Qe(null),r=0;r<e.length;r++){var o=e[r];n[o[0]]=t[o[1]]}};(iu||uu||au||Pa||Ca)&&(tu=function(t){var e,n,r,o=this,i=Qa(o),a=ze(t),u=i.raw;if(u)return u.lastIndex=o.lastIndex,e=s(tu,u,a),o.lastIndex=u.lastIndex,e&&i.groups&&cu(e,i.groups),e;var c=i.groups,f=au&&o.sticky,l=s(va,o),p=o.source,d=0,h=a;if(f){l=ru(l,"y",""),-1===nu(l,"g")&&(l+="g"),h=ou(a,o.lastIndex);var y=o.lastIndex>0&&eu(a,o.lastIndex-1);o.lastIndex>0&&(!o.multiline||o.multiline&&"\n"!==y&&"\r"!==y&&"\u2028"!==y&&"\u2029"!==y)&&(p="(?: (?:"+p+"))",h=" "+h,d++),n=new RegExp("^(?:"+p+")",l)}uu&&(n=new RegExp("^"+p+"$(?!\\s)",l)),iu&&(r=o.lastIndex);var v=s(Za,f?n:o,h);return f?v?(v.input=a,v[0]=ou(v[0],d),v.index=o.lastIndex,o.lastIndex+=v[0].length):o.lastIndex=0:iu&&v&&(o.lastIndex=o.global?v.index+v[0].length:r),uu&&v&&v.length>1&&s(qa,v[0],n,(function(){for(var t=1;t<arguments.length-2;t++)void 0===arguments[t]&&(v[t]=void 0)})),v&&c&&cu(v,c),v});var fu=tu;Ie({target:"RegExp",proto:!0,forced:/./.exec!==fu},{exec:fu});var su=Gt.PROPER,lu=RegExp.prototype,pu=lu.toString,du=a((function(){return"/a/b"!==pu.call({source:"a",flags:"b"})})),hu=su&&"toString"!==pu.name;(du||hu)&&ne(lu,"toString",(function(){var t=Tt(this);return"/"+ze(t.source)+"/"+ze(ba(t))}),{unsafe:!0});var yu=TypeError,vu=function(t){if(da(t))throw new yu("The method doesn't accept regular expressions");return t},gu=vt("match"),bu=b("".indexOf);Ie({target:"String",proto:!0,forced:!function(t){var e=/./;try{"/./"[t](e)}catch(n){try{return e[gu]=!1,"/./"[t](e)}catch(t){}}return!1}("includes")},{includes:function(t){return!!~bu(ze(P(this)),ze(vu(t)),arguments.length>1?arguments[1]:void 0)}});var Ou=b("".charAt),_u=b("".charCodeAt),mu=b("".slice),wu=function(t){return function(e,n){var r,o,i=ze(P(e)),a=ae(n),u=i.length;return a<0||a>=u?t?"":void 0:(r=_u(i,a))<55296||r>56319||a+1===u||(o=_u(i,a+1))<56320||o>57343?t?Ou(i,a):r:t?mu(i,a,a+2):o-56320+(r-55296<<10)+65536}},Eu={codeAt:wu(!1),charAt:wu(!0)},Su=Eu.charAt,ju=te.set,xu=te.getterFor("String Iterator");ui(String,"String",(function(t){ju(this,{type:"String Iterator",string:ze(t),index:0})}),(function(){var t,e=xu(this),n=e.string,r=e.index;return r>=n.length?ci(void 0,!0):(t=Su(n,r),e.index+=t.length,ci(t,!1))}));var Pu=vt("species"),Au=RegExp.prototype,Cu=function(t,e,n,r){var o=vt(t),i=!a((function(){var e={};return e[o]=function(){return 7},7!==""[t](e)})),u=i&&!a((function(){var e=!1,n=/a/;if("split"===t){var r={};r[Pu]=function(){return n},(n={constructor:r,flags:""})[o]=/./[o]}return n.exec=function(){return e=!0,null},n[o](""),!e}));if(!i||!u||n){var c=/./[o],f=e(o,""[t],(function(t,e,n,r,o){var a=e.exec;return a===fu||a===Au.exec?i&&!o?{done:!0,value:s(c,e,n,r)}:{done:!0,value:s(t,n,e,r)}:{done:!1}}));ne(String.prototype,t,f[0]),ne(Au,o,f[1])}r&&Lt(Au[o],"sham",!0)},Tu=Eu.charAt,Ru=function(t,e,n){return e+(n&&Tu(t,e).length||1)},Mu=TypeError,Iu=function(t,e){var n=t.exec;if(T(n)){var r=s(n,t,e);return null!==r&&Tt(r),r}if("RegExp"===m(t))return s(fu,t,e);throw new Mu("RegExp#exec called on incompatible receiver")},ku=b("".indexOf);Cu("match",(function(t,e,n){return[function(e){var n=P(this),r=R(e)?q(e,t):void 0;if(r)return s(r,e,n);var o=ze(n);return new RegExp(e)[t](o)},function(t){var r=Tt(this),o=ze(t),i=n(e,r,o);if(i.done)return i.value;var a=ze(ba(r));if(!~ku(a,"g"))return Iu(r,o);var u=!!~ku(a,"u")||!!~ku(a,"v");r.lastIndex=0;for(var c,f=[],s=0;null!==(c=Iu(r,o));){var l=ze(c[0]);f[s]=l,""===l&&(r.lastIndex=Ru(o,le(r.lastIndex),u)),s++}return 0===s?null:f}]}));var Lu=Function.prototype,Nu=Lu.apply,Du=Lu.call,Bu="object"==typeof Reflect&&Reflect.apply||(c?Du.bind(Nu):function(){return Du.apply(Nu,arguments)}),Gu=Math.floor,$u=b("".charAt),Fu=b("".replace),zu=b("".slice),Xu=/\$([$&'`]|\d{1,2}|<[^>]*>)/g,Hu=/\$([$&'`]|\d{1,2})/g,Vu=function(t,e,n,r,o,i){var a=n+t.length,u=r.length,c=Hu;return void 0!==o&&(o=at(o),c=Xu),Fu(i,c,(function(i,c){var f;switch($u(c,0)){case"$":return"$";case"&":return t;case"`":return zu(e,0,n);case"'":return zu(e,a);case"<":f=o[zu(c,1,-1)];break;default:var s=+c;if(0===s)return i;if(s>u){var l=Gu(s/10);return 0===l?i:l<=u?void 0===r[l-1]?$u(c,1):r[l-1]+$u(c,1):i}f=r[s-1]}return void 0===f?"":f}))},Uu=vt("replace"),Ju=Math.max,Yu=Math.min,Wu=b([].concat),Ku=b([].push),Qu=b("".indexOf),qu=b("".slice),Zu="$0"==="a".replace(/./,"$0"),tc=!!/./[Uu]&&""===/./[Uu]("a","$0");Cu("replace",(function(t,e,n){var r=tc?"$":"$0";return[function(t,n){var r=P(this),o=R(t)?q(t,Uu):void 0;return o?s(o,t,r,n):s(e,ze(r),t,n)},function(t,o){var i=Tt(this),a=ze(t),u=T(o);u||(o=ze(o));var c=ze(ba(i));if("string"==typeof o&&!~Qu(o,r)&&!~Qu(o,"$<")&&!~Qu(c,"y")){var f=n(e,i,a,o);if(f.done)return f.value}var s,l=!!~Qu(c,"g");l&&(s=!!~Qu(c,"u")||!!~Qu(c,"v"),i.lastIndex=0);for(var p,d=[];null!==(p=Iu(i,a))&&(Ku(d,p),l);){""===ze(p[0])&&(i.lastIndex=Ru(a,le(i.lastIndex),s))}for(var h,y="",v=0,g=0;g<d.length;g++){for(var b,O=ze((p=d[g])[0]),_=Ju(Yu(ae(p.index),a.length),0),m=[],w=1;w<p.length;w++)Ku(m,void 0===(h=p[w])?h:String(h));var E=p.groups;if(u){var S=Wu([O],m,_,a);void 0!==E&&Ku(S,E),b=ze(Bu(o,void 0,S))}else b=Vu(O,a,_,m,E,o);_>=v&&(y+=qu(a,v,_)+b,v=_+O.length)}return y+qu(a,v)}]}),!!a((function(){var t=/./;return t.exec=function(){var t=[];return t.groups={a:"7"},t},"7"!=="".replace(t,"$<a>")}))||!Zu||tc);var ec=Object.is||function(t,e){return t===e?0!==t||1/t==1/e:t!=t&&e!=e};Cu("search",(function(t,e,n){return[function(e){var n=P(this),r=R(e)?q(e,t):void 0;if(r)return s(r,e,n);var o=ze(n);return new RegExp(e)[t](o)},function(t){var r=Tt(this),o=ze(t),i=n(e,r,o);if(i.done)return i.value;var a=r.lastIndex;ec(a,0)||(r.lastIndex=0);var u=Iu(r,o);return ec(r.lastIndex,a)||(r.lastIndex=a),null===u?-1:u.index}]}));var nc={CSSRuleList:0,CSSStyleDeclaration:0,CSSValueList:0,ClientRectList:0,DOMRectList:0,DOMStringList:0,DOMTokenList:1,DataTransferItemList:0,FileList:0,HTMLAllCollection:0,HTMLCollection:0,HTMLFormElement:0,HTMLSelectElement:0,MediaList:0,MimeTypeArray:0,NamedNodeMap:0,NodeList:1,PaintRequestList:0,Plugin:0,PluginArray:0,SVGLengthList:0,SVGNumberList:0,SVGPathSegList:0,SVGPointList:0,SVGStringList:0,SVGTransformList:0,SourceBufferList:0,StyleSheetList:0,TextTrackCueList:0,TextTrackList:0,TouchList:0},rc=Et("span").classList,oc=rc&&rc.constructor&&rc.constructor.prototype,ic=oc===Object.prototype?void 0:oc,ac=vt("iterator"),uc=pi.values,cc=function(t,e){if(t){if(t[ac]!==uc)try{Lt(t,ac,uc)}catch(e){t[ac]=uc}if(sn(t,e,!0),nc[e])for(var n in pi)if(t[n]!==pi[n])try{Lt(t,n,pi[n])}catch(e){t[n]=pi[n]}}};for(var fc in nc)cc(i[fc]&&i[fc].prototype,fc);cc(ic,"DOMTokenList"),(window.webpackJsonp=window.webpackJsonp||[]).push([[1],{103:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(33),a=(r=i)&&r.__esModule?r:{default:r},u=n(76);var c=function(t){function e(t,n){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e);var r=function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t.substring(1),n));return r.bytes=t.split("").map((function(t){return t.charCodeAt(0)})),r}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return/^[\x00-\x7F\xC8-\xD3]+$/.test(this.data)}},{key:"encode",value:function(){var t=this.bytes,n=t.shift()-105,r=u.SET_BY_CODE[n];if(void 0===r)throw new RangeError("The encoding does not start with a start character.");!0===this.shouldEncodeAsEan128()&&t.unshift(u.FNC1);var o=e.next(t,1,r);return{text:this.text===this.data?this.text.replace(/[^\x20-\x7E]/g,""):this.text,data:e.getBar(n)+o.result+e.getBar((o.checksum+n)%u.MODULO)+e.getBar(u.STOP)}}},{key:"shouldEncodeAsEan128",value:function(){var t=this.options.ean128||!1;return"string"==typeof t&&(t="true"===t.toLowerCase()),t}}],[{key:"getBar",value:function(t){return u.BARS[t]?u.BARS[t].toString():""}},{key:"correctIndex",value:function(t,e){if(e===u.SET_A){var n=t.shift();return n<32?n+64:n-32}return e===u.SET_B?t.shift()-32:10*(t.shift()-48)+t.shift()-48}},{key:"next",value:function(t,n,r){if(!t.length)return{result:"",checksum:0};var o=void 0,i=void 0;if(t[0]>=200){i=t.shift()-105;var a=u.SWAP[i];void 0!==a?o=e.next(t,n+1,a):(r!==u.SET_A&&r!==u.SET_B||i!==u.SHIFT||(t[0]=r===u.SET_A?t[0]>95?t[0]-96:t[0]:t[0]<32?t[0]+96:t[0]),o=e.next(t,n+1,r))}else i=e.correctIndex(t,r),o=e.next(t,n+1,r);var c=i*n;return{result:e.getBar(i)+o.result,checksum:c+o.checksum}}}]),e}(a.default);e.default=c},104:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0}),e.mod10=function(t){for(var e=0,n=0;n<t.length;n++){var r=parseInt(t[n]);(n+t.length)%2==0?e+=r:e+=2*r%10+Math.floor(2*r/10)}return(10-e%10)%10},e.mod11=function(t){for(var e=0,n=[2,3,4,5,6,7],r=0;r<t.length;r++){var o=parseInt(t[t.length-1-r]);e+=n[r%n.length]*o}return(11-e%11)%11}},105:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r=Object.assign||function(t){for(var e=1;e<arguments.length;e++){var n=arguments[e];for(var r in n)Object.prototype.hasOwnProperty.call(n,r)&&(t[r]=n[r])}return t};e.default=function(t,e){return r({},t,e)}},241:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),o=n(77),i=a(n(78));function a(t){return t&&t.__esModule?t:{default:t}}var u=function(t){function e(t,n){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e);var r=function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n));return r.fontSize=!n.flat&&n.fontSize>10*n.width?10*n.width:n.fontSize,r.guardHeight=n.height+r.fontSize/2+n.textMargin,r}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),r(e,[{key:"encode",value:function(){return this.options.flat?this.encodeFlat():this.encodeGuarded()}},{key:"leftText",value:function(t,e){return this.text.substr(t,e)}},{key:"leftEncode",value:function(t,e){return(0,i.default)(t,e)}},{key:"rightText",value:function(t,e){return this.text.substr(t,e)}},{key:"rightEncode",value:function(t,e){return(0,i.default)(t,e)}},{key:"encodeGuarded",value:function(){var t={fontSize:this.fontSize},e={height:this.guardHeight};return[{data:o.SIDE_BIN,options:e},{data:this.leftEncode(),text:this.leftText(),options:t},{data:o.MIDDLE_BIN,options:e},{data:this.rightEncode(),text:this.rightText(),options:t},{data:o.SIDE_BIN,options:e}]}},{key:"encodeFlat",value:function(){return{data:[o.SIDE_BIN,this.leftEncode(),o.MIDDLE_BIN,this.rightEncode(),o.SIDE_BIN].join(""),text:this.text}}}]),e}(a(n(33)).default);e.default=u},242:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}();e.checksum=u;var o=i(n(78));function i(t){return t&&t.__esModule?t:{default:t}}var a=function(t){function e(t,n){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),-1!==t.search(/^[0-9]{11}$/)&&(t+=u(t));var r=function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n));return r.displayValue=n.displayValue,n.fontSize>10*n.width?r.fontSize=10*n.width:r.fontSize=n.fontSize,r.guardHeight=n.height+r.fontSize/2+n.textMargin,r}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),r(e,[{key:"valid",value:function(){return-1!==this.data.search(/^[0-9]{12}$/)&&this.data[11]==u(this.data)}},{key:"encode",value:function(){return this.options.flat?this.flatEncoding():this.guardedEncoding()}},{key:"flatEncoding",value:function(){var t="";return t+="101",t+=(0,o.default)(this.data.substr(0,6),"LLLLLL"),t+="01010",t+=(0,o.default)(this.data.substr(6,6),"RRRRRR"),{data:t+="101",text:this.text}}},{key:"guardedEncoding",value:function(){var t=[];return this.displayValue&&t.push({data:"00000000",text:this.text.substr(0,1),options:{textAlign:"left",fontSize:this.fontSize}}),t.push({data:"101"+(0,o.default)(this.data[0],"L"),options:{height:this.guardHeight}}),t.push({data:(0,o.default)(this.data.substr(1,5),"LLLLL"),text:this.text.substr(1,5),options:{fontSize:this.fontSize}}),t.push({data:"01010",options:{height:this.guardHeight}}),t.push({data:(0,o.default)(this.data.substr(6,5),"RRRRR"),text:this.text.substr(6,5),options:{fontSize:this.fontSize}}),t.push({data:(0,o.default)(this.data[11],"R")+"101",options:{height:this.guardHeight}}),this.displayValue&&t.push({data:"00000000",text:this.text.substr(11,1),options:{textAlign:"right",fontSize:this.fontSize}}),t}}]),e}(i(n(33)).default);function u(t){var e,n=0;for(e=1;e<11;e+=2)n+=parseInt(t[e]);for(e=0;e<11;e+=2)n+=3*parseInt(t[e]);return(10-n%10)%10}e.default=a},243:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(479),a=n(33);function u(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}function c(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}var f=function(t){function e(){return u(this,e),c(this,(e.__proto__||Object.getPrototypeOf(e)).apply(this,arguments))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return-1!==this.data.search(/^([0-9]{2})+$/)}},{key:"encode",value:function(){var t=this,e=this.data.match(/.{2}/g).map((function(e){return t.encodePair(e)})).join("");return{data:i.START_BIN+e+i.END_BIN,text:this.text}}},{key:"encodePair",value:function(t){var e=i.BINARIES[t[1]];return i.BINARIES[t[0]].split("").map((function(t,n){return("1"===t?"111":"1")+("1"===e[n]?"000":"0")})).join("")}}]),e}(((r=a)&&r.__esModule?r:{default:r}).default);e.default=f},244:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(489),a=n(33);var u=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return/^[0-9A-Z\-. $/+%]+$/.test(this.data)}},{key:"encode",value:function(){var t=this.data.split("").flatMap((function(t){return i.MULTI_SYMBOLS[t]||t})),n=t.map((function(t){return e.getEncoding(t)})).join(""),r=e.checksum(t,20),o=e.checksum(t.concat(r),15);return{text:this.text,data:e.getEncoding("ÿ")+n+e.getEncoding(r)+e.getEncoding(o)+e.getEncoding("ÿ")+"1"}}}],[{key:"getEncoding",value:function(t){return i.BINARIES[e.symbolValue(t)]}},{key:"getSymbol",value:function(t){return i.SYMBOLS[t]}},{key:"symbolValue",value:function(t){return i.SYMBOLS.indexOf(t)}},{key:"checksum",value:function(t,n){var r=t.slice().reverse().reduce((function(t,r,o){var i=o%n+1;return t+e.symbolValue(r)*i}),0);return e.getSymbol(r%47)}}]),e}(((r=a)&&r.__esModule?r:{default:r}).default);e.default=u},245:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0}),e.default=function(t){var e=["width","height","textMargin","fontSize","margin","marginTop","marginBottom","marginLeft","marginRight"];for(var n in e)e.hasOwnProperty(n)&&(n=e[n],"string"==typeof t[n]&&(t[n]=parseInt(t[n],10)));"string"==typeof t.displayValue&&(t.displayValue="false"!=t.displayValue);return t}},246:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r={width:2,height:100,format:"auto",displayValue:!0,fontOptions:"",font:"monospace",text:void 0,textAlign:"center",textPosition:"bottom",textMargin:2,fontSize:20,background:"#ffffff",lineColor:"#000000",margin:10,marginTop:void 0,marginBottom:void 0,marginLeft:void 0,marginRight:void 0,valid:function(){}};e.default=r},247:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0}),e.getTotalWidthOfEncodings=e.calculateEncodingAttributes=e.getBarcodePadding=e.getEncodingHeight=e.getMaximumHeightOfEncodings=void 0;var r,o=n(105),i=(r=o)&&r.__esModule?r:{default:r};function a(t,e){return e.height+(e.displayValue&&t.text.length>0?e.fontSize+e.textMargin:0)+e.marginTop+e.marginBottom}function u(t,e,n){if(n.displayValue&&e<t){if("center"==n.textAlign)return Math.floor((t-e)/2);if("left"==n.textAlign)return 0;if("right"==n.textAlign)return Math.floor(t-e)}return 0}function c(t,e,n){var r;if(n)r=n;else{if("undefined"==typeof document)return 0;r=document.createElement("canvas").getContext("2d")}r.font=e.fontOptions+" "+e.fontSize+"px "+e.font;var o=r.measureText(t);return o?o.width:0}e.getMaximumHeightOfEncodings=function(t){for(var e=0,n=0;n<t.length;n++)t[n].height>e&&(e=t[n].height);return e},e.getEncodingHeight=a,e.getBarcodePadding=u,e.calculateEncodingAttributes=function(t,e,n){for(var r=0;r<t.length;r++){var o,f=t[r],s=(0,i.default)(e,f.options);o=s.displayValue?c(f.text,s,n):0;var l=f.data.length*s.width;f.width=Math.ceil(Math.max(o,l)),f.height=a(f,s),f.barcodePadding=u(o,l,s)}},e.getTotalWidthOfEncodings=function(t){for(var e=0,n=0;n<t.length;n++)e+=t[n].width;return e}},248:function(t,e,n){function r(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}function o(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}function i(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}Object.defineProperty(e,"__esModule",{value:!0});var a=function(t){function e(t,n){r(this,e);var i=o(this,(e.__proto__||Object.getPrototypeOf(e)).call(this));return i.name="InvalidInputException",i.symbology=t,i.input=n,i.message='"'+i.input+'" is not a valid input for '+i.symbology,i}return i(e,Error),e}(),u=function(t){function e(){r(this,e);var t=o(this,(e.__proto__||Object.getPrototypeOf(e)).call(this));return t.name="InvalidElementException",t.message="Not supported type to render on",t}return i(e,Error),e}(),c=function(t){function e(){r(this,e);var t=o(this,(e.__proto__||Object.getPrototypeOf(e)).call(this));return t.name="NoElementException",t.message="No element to render on.",t}return i(e,Error),e}();e.InvalidInputException=a,e.InvalidElementException=u,e.NoElementException=c},31:function(t,e,n){var r=n(463),o={render:function(t){return t("div",[t(this.elementTag,{style:{display:this.valid?void 0:"none"},class:["vue-barcode-element"]}),t("div",{style:{display:this.valid?"none":void 0}},this.$slots.default)])},props:{value:[String,Number],format:[String],width:[String,Number],height:[String,Number],displayValue:{type:[String,Boolean],default:!0},text:[String,Number],fontOptions:[String],font:[String],textAlign:[String],textPosition:[String],textMargin:[String,Number],fontSize:[String,Number],background:[String],lineColor:[String],margin:[String,Number],marginTop:[String,Number],marginBottom:[String,Number],marginLeft:[String,Number],marginRight:[String,Number],flat:[Boolean],ean128:[String,Boolean],elementTag:{type:String,default:"svg",validator:function(t){return-1!==["canvas","svg","img"].indexOf(t)}}},mounted:function(){this.$watch("$props",i,{deep:!0,immediate:!0}),i.call(this)},data:function(){return{valid:!0}}};function i(){var t=this,e={format:this.format,width:this.width,height:this.height,displayValue:this.displayValue,text:this.text,fontOptions:this.fontOptions,font:this.font,textAlign:this.textAlign,textPosition:this.textPosition,textMargin:this.textMargin,fontSize:this.fontSize,background:this.background,lineColor:this.lineColor,margin:this.margin,marginTop:this.marginTop,marginBottom:this.marginBottom,marginLeft:this.marginLeft,marginRight:this.marginRight,flat:this.flat,ean128:this.ean128,valid:function(e){t.valid=e},elementTag:this.elementTag};!function(t){for(var e in t)t.hasOwnProperty(e)&&void 0===t[e]&&delete t[e]}(e),r(this.$el.querySelector(".vue-barcode-element"),String(this.value),e)}t.exports=o},33:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});e.default=function t(e,n){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,t),this.data=e,this.text=n.text||e,this.options=n}},463:function(t,e,n){var r=p(n(464)),o=p(n(105)),i=p(n(492)),a=p(n(493)),u=p(n(494)),c=p(n(245)),f=p(n(500)),s=n(248),l=p(n(246));function p(t){return t&&t.__esModule?t:{default:t}}var d=function(){},h=function(t,e,n){var r=new d;if(void 0===t)throw Error("No element to render on was provided.");return r._renderProperties=(0,u.default)(t),r._encodings=[],r._options=l.default,r._errorHandler=new f.default(r),void 0!==e&&((n=n||{}).format||(n.format=b()),r.options(n)[n.format](e,n).render()),r};for(var y in h.getModule=function(t){return r.default[t]},r.default)r.default.hasOwnProperty(y)&&v(r.default,y);function v(t,e){d.prototype[e]=d.prototype[e.toUpperCase()]=d.prototype[e.toLowerCase()]=function(n,r){var i=this;return i._errorHandler.wrapBarcodeCall((function(){r.text=void 0===r.text?void 0:""+r.text;var a=(0,o.default)(i._options,r);a=(0,c.default)(a);var u=t[e],f=g(n,u,a);return i._encodings.push(f),i}))}}function g(t,e,n){var r=new e(t=""+t,n);if(!r.valid())throw new s.InvalidInputException(r.constructor.name,t);var a=r.encode();a=(0,i.default)(a);for(var u=0;u<a.length;u++)a[u].options=(0,o.default)(n,a[u].options);return a}function b(){return r.default.CODE128?"CODE128":Object.keys(r.default)[0]}function O(t,e,n){e=(0,i.default)(e);for(var r=0;r<e.length;r++)e[r].options=(0,o.default)(n,e[r].options),(0,a.default)(e[r].options);(0,a.default)(n),new(0,t.renderer)(t.element,e,n).render(),t.afterRender&&t.afterRender()}d.prototype.options=function(t){return this._options=(0,o.default)(this._options,t),this},d.prototype.blank=function(t){var e=new Array(t+1).join("0");return this._encodings.push({data:e}),this},d.prototype.init=function(){var t;if(this._renderProperties)for(var e in Array.isArray(this._renderProperties)||(this._renderProperties=[this._renderProperties]),this._renderProperties){t=this._renderProperties[e];var n=(0,o.default)(this._options,t.options);"auto"==n.format&&(n.format=b()),this._errorHandler.wrapBarcodeCall((function(){var e=g(n.value,r.default[n.format.toUpperCase()],n);O(t,e,n)}))}},d.prototype.render=function(){if(!this._renderProperties)throw new s.NoElementException;if(Array.isArray(this._renderProperties))for(var t=0;t<this._renderProperties.length;t++)O(this._renderProperties[t],this._encodings,this._options);else O(this._renderProperties,this._encodings,this._options);return this},d.prototype._defaults=l.default,"undefined"!=typeof window&&(window.JsBarcode=h),"undefined"!=typeof jQuery&&(jQuery.fn.JsBarcode=function(t,e){var n=[];return jQuery(this).each((function(){n.push(this)})),h(n,t,e)}),t.exports=h},464:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r=n(465),o=n(466),i=n(472),a=n(478),u=n(481),c=n(486),f=n(487),s=n(488),l=n(491);e.default={CODE39:r.CODE39,CODE128:o.CODE128,CODE128A:o.CODE128A,CODE128B:o.CODE128B,CODE128C:o.CODE128C,EAN13:i.EAN13,EAN8:i.EAN8,EAN5:i.EAN5,EAN2:i.EAN2,UPC:i.UPC,UPCE:i.UPCE,ITF14:a.ITF14,ITF:a.ITF,MSI:u.MSI,MSI10:u.MSI10,MSI11:u.MSI11,MSI1010:u.MSI1010,MSI1110:u.MSI1110,pharmacode:c.pharmacode,codabar:f.codabar,CODE93:s.CODE93,CODE93FullASCII:s.CODE93FullASCII,GenericBarcode:l.GenericBarcode}},465:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0}),e.CODE39=void 0;var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(33);var a=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),t=t.toUpperCase(),n.mod43&&(t+=function(t){return u[t]}(function(t){for(var e=0,n=0;n<t.length;n++)e+=s(t[n]);return e%=43}(t))),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"encode",value:function(){for(var t=f("*"),e=0;e<this.data.length;e++)t+=f(this.data[e])+"0";return{data:t+=f("*"),text:this.text}}},{key:"valid",value:function(){return-1!==this.data.search(/^[0-9A-Z\-\.\ \$\/\+\%]+$/)}}]),e}(((r=i)&&r.__esModule?r:{default:r}).default),u=["0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","-","."," ","$","/","+","%","*"],c=[20957,29783,23639,30485,20951,29813,23669,20855,29789,23645,29975,23831,30533,22295,30149,24005,21623,29981,23837,22301,30023,23879,30545,22343,30161,24017,21959,30065,23921,22385,29015,18263,29141,17879,29045,18293,17783,29021,18269,17477,17489,17681,20753,35770];function f(t){return function(t){return c[t].toString(2)}(s(t))}function s(t){return u.indexOf(t)}e.CODE39=a},466:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0}),e.CODE128C=e.CODE128B=e.CODE128A=e.CODE128=void 0;var r=u(n(467)),o=u(n(469)),i=u(n(470)),a=u(n(471));function u(t){return t&&t.__esModule?t:{default:t}}e.CODE128=r.default,e.CODE128A=o.default,e.CODE128B=i.default,e.CODE128C=a.default},467:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r=i(n(103)),o=i(n(468));function i(t){return t&&t.__esModule?t:{default:t}}function a(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}var u=function(t){function e(t,n){if(function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),/^[\x00-\x7F\xC8-\xD3]+$/.test(t))var r=a(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,(0,o.default)(t),n));else r=a(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n));return a(r)}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),e}(r.default);e.default=u},468:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r=n(76),o=function(t){return t.match(new RegExp("^"+r.A_CHARS+"*"))[0].length},i=function(t){return t.match(new RegExp("^"+r.B_CHARS+"*"))[0].length},a=function(t){return t.match(new RegExp("^"+r.C_CHARS+"*"))[0]};function u(t,e){var n=e?r.A_CHARS:r.B_CHARS,o=t.match(new RegExp("^("+n+"+?)(([0-9]{2}){2,})([^0-9]|$)"));if(o)return o[1]+String.fromCharCode(204)+c(t.substring(o[1].length));var i=t.match(new RegExp("^"+n+"+"))[0];return i.length===t.length?t:i+String.fromCharCode(e?205:206)+u(t.substring(i.length),!e)}function c(t){var e=a(t),n=e.length;if(n===t.length)return t;t=t.substring(n);var r=o(t)>=i(t);return e+String.fromCharCode(r?206:205)+u(t,r)}e.default=function(t){var e=void 0;if(a(t).length>=2)e=r.C_START_CHAR+c(t);else{var n=o(t)>i(t);e=(n?r.A_START_CHAR:r.B_START_CHAR)+u(t,n)}return e.replace(/[\xCD\xCE]([^])[\xCD\xCE]/,(function(t,e){return String.fromCharCode(203)+e}))}},469:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(103),a=(r=i)&&r.__esModule?r:{default:r},u=n(76);var c=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,u.A_START_CHAR+t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return new RegExp("^"+u.A_CHARS+"+$").test(this.data)}}]),e}(a.default);e.default=c},470:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(103),a=(r=i)&&r.__esModule?r:{default:r},u=n(76);var c=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,u.B_START_CHAR+t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return new RegExp("^"+u.B_CHARS+"+$").test(this.data)}}]),e}(a.default);e.default=c},471:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(103),a=(r=i)&&r.__esModule?r:{default:r},u=n(76);var c=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,u.C_START_CHAR+t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return new RegExp("^"+u.C_CHARS+"+$").test(this.data)}}]),e}(a.default);e.default=c},472:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0}),e.UPCE=e.UPC=e.EAN2=e.EAN5=e.EAN8=e.EAN13=void 0;var r=f(n(473)),o=f(n(474)),i=f(n(475)),a=f(n(476)),u=f(n(242)),c=f(n(477));function f(t){return t&&t.__esModule?t:{default:t}}e.EAN13=r.default,e.EAN8=o.default,e.EAN5=i.default,e.EAN2=a.default,e.UPC=u.default,e.UPCE=c.default},473:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=function t(e,n,r){null===e&&(e=Function.prototype);var o=Object.getOwnPropertyDescriptor(e,n);if(void 0===o){var i=Object.getPrototypeOf(e);return null===i?void 0:t(i,n,r)}if("value"in o)return o.value;var a=o.get;return void 0!==a?a.call(r):void 0},a=n(77),u=n(241),c=(r=u)&&r.__esModule?r:{default:r};var f=function(t){return(10-t.substr(0,12).split("").map((function(t){return+t})).reduce((function(t,e,n){return n%2?t+3*e:t+e}),0)%10)%10},s=function(t){function e(t,n){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),-1!==t.search(/^[0-9]{12}$/)&&(t+=f(t));var r=function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n));return r.lastChar=n.lastChar,r}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return-1!==this.data.search(/^[0-9]{13}$/)&&+this.data[12]===f(this.data)}},{key:"leftText",value:function(){return i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"leftText",this).call(this,1,6)}},{key:"leftEncode",value:function(){var t=this.data.substr(1,6),n=a.EAN13_STRUCTURE[this.data[0]];return i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"leftEncode",this).call(this,t,n)}},{key:"rightText",value:function(){return i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"rightText",this).call(this,7,6)}},{key:"rightEncode",value:function(){var t=this.data.substr(7,6);return i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"rightEncode",this).call(this,t,"RRRRRR")}},{key:"encodeGuarded",value:function(){var t=i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"encodeGuarded",this).call(this);return this.options.displayValue&&(t.unshift({data:"000000000000",text:this.text.substr(0,1),options:{textAlign:"left",fontSize:this.fontSize}}),this.options.lastChar&&(t.push({data:"00"}),t.push({data:"00000",text:this.options.lastChar,options:{fontSize:this.fontSize}}))),t}}]),e}(c.default);e.default=s},474:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=function t(e,n,r){null===e&&(e=Function.prototype);var o=Object.getOwnPropertyDescriptor(e,n);if(void 0===o){var i=Object.getPrototypeOf(e);return null===i?void 0:t(i,n,r)}if("value"in o)return o.value;var a=o.get;return void 0!==a?a.call(r):void 0},a=n(241),u=(r=a)&&r.__esModule?r:{default:r};var c=function(t){return(10-t.substr(0,7).split("").map((function(t){return+t})).reduce((function(t,e,n){return n%2?t+e:t+3*e}),0)%10)%10},f=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),-1!==t.search(/^[0-9]{7}$/)&&(t+=c(t)),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return-1!==this.data.search(/^[0-9]{8}$/)&&+this.data[7]===c(this.data)}},{key:"leftText",value:function(){return i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"leftText",this).call(this,0,4)}},{key:"leftEncode",value:function(){var t=this.data.substr(0,4);return i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"leftEncode",this).call(this,t,"LLLL")}},{key:"rightText",value:function(){return i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"rightText",this).call(this,4,4)}},{key:"rightEncode",value:function(){var t=this.data.substr(4,4);return i(e.prototype.__proto__||Object.getPrototypeOf(e.prototype),"rightEncode",this).call(this,t,"RRRR")}}]),e}(u.default);e.default=f},475:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),o=n(77),i=u(n(78)),a=u(n(33));function u(t){return t&&t.__esModule?t:{default:t}}var c=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),r(e,[{key:"valid",value:function(){return-1!==this.data.search(/^[0-9]{5}$/)}},{key:"encode",value:function(){var t=o.EAN5_STRUCTURE[function(t){return t.split("").map((function(t){return+t})).reduce((function(t,e,n){return n%2?t+9*e:t+3*e}),0)%10}(this.data)];return{data:"1011"+(0,i.default)(this.data,t,"01"),text:this.text}}}]),e}(a.default);e.default=c},476:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),o=n(77),i=a(n(78));function a(t){return t&&t.__esModule?t:{default:t}}var u=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),r(e,[{key:"valid",value:function(){return-1!==this.data.search(/^[0-9]{2}$/)}},{key:"encode",value:function(){var t=o.EAN2_STRUCTURE[parseInt(this.data)%4];return{data:"1011"+(0,i.default)(this.data,t,"01"),text:this.text}}}]),e}(a(n(33)).default);e.default=u},477:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),o=u(n(78)),i=u(n(33)),a=n(242);function u(t){return t&&t.__esModule?t:{default:t}}function c(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}var f=["XX00000XXX","XX10000XXX","XX20000XXX","XXX00000XX","XXXX00000X","XXXXX00005","XXXXX00006","XXXXX00007","XXXXX00008","XXXXX00009"],s=[["EEEOOO","OOOEEE"],["EEOEOO","OOEOEE"],["EEOOEO","OOEEOE"],["EEOOOE","OOEEEO"],["EOEEOO","OEOOEE"],["EOOEEO","OEEOOE"],["EOOOEE","OEEEOO"],["EOEOEO","OEOEOE"],["EOEOOE","OEOEEO"],["EOOEOE","OEEOEO"]],l=function(t){function e(t,n){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e);var r=c(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n));if(r.isValid=!1,-1!==t.search(/^[0-9]{6}$/))r.middleDigits=t,r.upcA=p(t,"0"),r.text=n.text||""+r.upcA[0]+t+r.upcA[r.upcA.length-1],r.isValid=!0;else{if(-1===t.search(/^[01][0-9]{7}$/))return c(r);if(r.middleDigits=t.substring(1,t.length-1),r.upcA=p(r.middleDigits,t[0]),r.upcA[r.upcA.length-1]!==t[t.length-1])return c(r);r.isValid=!0}return r.displayValue=n.displayValue,n.fontSize>10*n.width?r.fontSize=10*n.width:r.fontSize=n.fontSize,r.guardHeight=n.height+r.fontSize/2+n.textMargin,r}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),r(e,[{key:"valid",value:function(){return this.isValid}},{key:"encode",value:function(){return this.options.flat?this.flatEncoding():this.guardedEncoding()}},{key:"flatEncoding",value:function(){var t="";return t+="101",t+=this.encodeMiddleDigits(),{data:t+="010101",text:this.text}}},{key:"guardedEncoding",value:function(){var t=[];return this.displayValue&&t.push({data:"00000000",text:this.text[0],options:{textAlign:"left",fontSize:this.fontSize}}),t.push({data:"101",options:{height:this.guardHeight}}),t.push({data:this.encodeMiddleDigits(),text:this.text.substring(1,7),options:{fontSize:this.fontSize}}),t.push({data:"010101",options:{height:this.guardHeight}}),this.displayValue&&t.push({data:"00000000",text:this.text[7],options:{textAlign:"right",fontSize:this.fontSize}}),t}},{key:"encodeMiddleDigits",value:function(){var t=this.upcA[0],e=this.upcA[this.upcA.length-1],n=s[parseInt(e)][parseInt(t)];return(0,o.default)(this.middleDigits,n)}}]),e}(i.default);function p(t,e){for(var n=parseInt(t[t.length-1]),r=f[n],o="",i=0,u=0;u<r.length;u++){var c=r[u];o+="X"===c?t[i++]:c}return""+(o=""+e+o)+(0,a.checksum)(o)}e.default=l},478:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0}),e.ITF14=e.ITF=void 0;var r=i(n(243)),o=i(n(480));function i(t){return t&&t.__esModule?t:{default:t}}e.ITF=r.default,e.ITF14=o.default},479:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});e.START_BIN="1010",e.END_BIN="11101",e.BINARIES=["00110","10001","01001","11000","00101","10100","01100","00011","10010","01010"]},480:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(243),a=(r=i)&&r.__esModule?r:{default:r};var u=function(t){var e=t.substr(0,13).split("").map((function(t){return parseInt(t,10)})).reduce((function(t,e,n){return t+e*(3-n%2*2)}),0);return 10*Math.ceil(e/10)-e},c=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),-1!==t.search(/^[0-9]{13}$/)&&(t+=u(t)),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return-1!==this.data.search(/^[0-9]{14}$/)&&+this.data[13]===u(this.data)}}]),e}(a.default);e.default=c},481:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0}),e.MSI1110=e.MSI1010=e.MSI11=e.MSI10=e.MSI=void 0;var r=c(n(79)),o=c(n(482)),i=c(n(483)),a=c(n(484)),u=c(n(485));function c(t){return t&&t.__esModule?t:{default:t}}e.MSI=r.default,e.MSI10=o.default,e.MSI11=i.default,e.MSI1010=a.default,e.MSI1110=u.default},482:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=n(79),i=(r=o)&&r.__esModule?r:{default:r},a=n(104);var u=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t+(0,a.mod10)(t),n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),e}(i.default);e.default=u},483:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=n(79),i=(r=o)&&r.__esModule?r:{default:r},a=n(104);var u=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t+(0,a.mod11)(t),n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),e}(i.default);e.default=u},484:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=n(79),i=(r=o)&&r.__esModule?r:{default:r},a=n(104);var u=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),t+=(0,a.mod10)(t),t+=(0,a.mod10)(t),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),e}(i.default);e.default=u},485:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=n(79),i=(r=o)&&r.__esModule?r:{default:r},a=n(104);var u=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),t+=(0,a.mod11)(t),t+=(0,a.mod10)(t),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),e}(i.default);e.default=u},486:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0}),e.pharmacode=void 0;var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(33);var a=function(t){function e(t,n){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e);var r=function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n));return r.number=parseInt(t,10),r}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"encode",value:function(){for(var t=this.number,e="";!isNaN(t)&&0!=t;)t%2==0?(e="11100"+e,t=(t-2)/2):(e="100"+e,t=(t-1)/2);return{data:e=e.slice(0,-2),text:this.text}}},{key:"valid",value:function(){return this.number>=3&&this.number<=131070}}]),e}(((r=i)&&r.__esModule?r:{default:r}).default);e.pharmacode=a},487:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0}),e.codabar=void 0;var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(33);var a=function(t){function e(t,n){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),0===t.search(/^[0-9\-\$\:\.\+\/]+$/)&&(t="A"+t+"A");var r=function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t.toUpperCase(),n));return r.text=r.options.text||r.text.replace(/[A-D]/g,""),r}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return-1!==this.data.search(/^[A-D][0-9\-\$\:\.\+\/]+[A-D]$/)}},{key:"encode",value:function(){for(var t=[],e=this.getEncodings(),n=0;n<this.data.length;n++)t.push(e[this.data.charAt(n)]),n!==this.data.length-1&&t.push("0");return{text:this.text,data:t.join("")}}},{key:"getEncodings",value:function(){return{0:"101010011",1:"101011001",2:"101001011",3:"110010101",4:"101101001",5:"110101001",6:"100101011",7:"100101101",8:"100110101",9:"110100101","-":"101001101",$:"101100101",":":"1101011011","/":"1101101011",".":"1101101101","+":"1011011011",A:"1011001001",B:"1001001011",C:"1010010011",D:"1010011001"}}}]),e}(((r=i)&&r.__esModule?r:{default:r}).default);e.codabar=a},488:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0}),e.CODE93FullASCII=e.CODE93=void 0;var r=i(n(244)),o=i(n(490));function i(t){return t&&t.__esModule?t:{default:t}}e.CODE93=r.default,e.CODE93FullASCII=o.default},489:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});e.SYMBOLS=["0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","-","."," ","$","/","+","%","($)","(%)","(/)","(+)","ÿ"],e.BINARIES=["100010100","101001000","101000100","101000010","100101000","100100100","100100010","101010000","100010010","100001010","110101000","110100100","110100010","110010100","110010010","110001010","101101000","101100100","101100010","100110100","100011010","101011000","101001100","101000110","100101100","100010110","110110100","110110010","110101100","110100110","110010110","110011010","101101100","101100110","100110110","100111010","100101110","111010100","111010010","111001010","101101110","101110110","110101110","100100110","111011010","111010110","100110010","101011110"],e.MULTI_SYMBOLS={"\0":["(%)","U"],"":["($)","A"],"":["($)","B"],"":["($)","C"],"":["($)","D"],"":["($)","E"],"":["($)","F"],"":["($)","G"],"\b":["($)","H"],"\t":["($)","I"],"\n":["($)","J"],"\v":["($)","K"],"\f":["($)","L"],"\r":["($)","M"],"":["($)","N"],"":["($)","O"],"":["($)","P"],"":["($)","Q"],"":["($)","R"],"":["($)","S"],"":["($)","T"],"":["($)","U"],"":["($)","V"],"":["($)","W"],"":["($)","X"],"":["($)","Y"],"":["($)","Z"],"":["(%)","A"],"":["(%)","B"],"":["(%)","C"],"":["(%)","D"],"":["(%)","E"],"!":["(/)","A"],'"':["(/)","B"],"#":["(/)","C"],"&":["(/)","F"],"'":["(/)","G"],"(":["(/)","H"],")":["(/)","I"],"*":["(/)","J"],",":["(/)","L"],":":["(/)","Z"],";":["(%)","F"],"<":["(%)","G"],"=":["(%)","H"],">":["(%)","I"],"?":["(%)","J"],"@":["(%)","V"],"[":["(%)","K"],"\\":["(%)","L"],"]":["(%)","M"],"^":["(%)","N"],_:["(%)","O"],"`":["(%)","W"],a:["(+)","A"],b:["(+)","B"],c:["(+)","C"],d:["(+)","D"],e:["(+)","E"],f:["(+)","F"],g:["(+)","G"],h:["(+)","H"],i:["(+)","I"],j:["(+)","J"],k:["(+)","K"],l:["(+)","L"],m:["(+)","M"],n:["(+)","N"],o:["(+)","O"],p:["(+)","P"],q:["(+)","Q"],r:["(+)","R"],s:["(+)","S"],t:["(+)","T"],u:["(+)","U"],v:["(+)","V"],w:["(+)","W"],x:["(+)","X"],y:["(+)","Y"],z:["(+)","Z"],"{":["(%)","P"],"|":["(%)","Q"],"}":["(%)","R"],"~":["(%)","S"],"":["(%)","T"]}},490:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(244);var a=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"valid",value:function(){return/^[\x00-\x7f]+$/.test(this.data)}}]),e}(((r=i)&&r.__esModule?r:{default:r}).default);e.default=a},491:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0}),e.GenericBarcode=void 0;var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(33);var a=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"encode",value:function(){return{data:"10101010101010101010101010101010101010101",text:this.text}}},{key:"valid",value:function(){return!0}}]),e}(((r=i)&&r.__esModule?r:{default:r}).default);e.GenericBarcode=a},492:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0}),e.default=function(t){var e=[];return function t(n){if(Array.isArray(n))for(var r=0;r<n.length;r++)t(n[r]);else n.text=n.text||"",n.data=n.data||"",e.push(n)}(t),e}},493:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0}),e.default=function(t){return t.marginTop=t.marginTop||t.margin,t.marginBottom=t.marginBottom||t.margin,t.marginRight=t.marginRight||t.margin,t.marginLeft=t.marginLeft||t.margin,t}},494:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r="function"==typeof Symbol&&"symbol"==typeof Symbol.iterator?function(t){return typeof t}:function(t){return t&&"function"==typeof Symbol&&t.constructor===Symbol&&t!==Symbol.prototype?"symbol":typeof t},o=u(n(495)),i=u(n(496)),a=n(248);function u(t){return t&&t.__esModule?t:{default:t}}function c(t){if("string"==typeof t)return function(t){var e=document.querySelectorAll(t);if(0===e.length)return;for(var n=[],r=0;r<e.length;r++)n.push(c(e[r]));return n}(t);if(Array.isArray(t)){for(var e=[],n=0;n<t.length;n++)e.push(c(t[n]));return e}if("undefined"!=typeof HTMLCanvasElement&&t instanceof HTMLImageElement)return u=t,{element:f=document.createElement("canvas"),options:(0,o.default)(u),renderer:i.default.CanvasRenderer,afterRender:function(){u.setAttribute("src",f.toDataURL())}};if(t&&t.nodeName&&"svg"===t.nodeName.toLowerCase()||"undefined"!=typeof SVGElement&&t instanceof SVGElement)return{element:t,options:(0,o.default)(t),renderer:i.default.SVGRenderer};if("undefined"!=typeof HTMLCanvasElement&&t instanceof HTMLCanvasElement)return{element:t,options:(0,o.default)(t),renderer:i.default.CanvasRenderer};if(t&&t.getContext)return{element:t,renderer:i.default.CanvasRenderer};if(t&&"object"===(void 0===t?"undefined":r(t))&&!t.nodeName)return{element:t,renderer:i.default.ObjectRenderer};throw new a.InvalidElementException;var u,f}e.default=c},495:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r=i(n(245)),o=i(n(246));function i(t){return t&&t.__esModule?t:{default:t}}e.default=function(t){var e={};for(var n in o.default)o.default.hasOwnProperty(n)&&(t.hasAttribute("jsbarcode-"+n.toLowerCase())&&(e[n]=t.getAttribute("jsbarcode-"+n.toLowerCase())),t.hasAttribute("data-"+n.toLowerCase())&&(e[n]=t.getAttribute("data-"+n.toLowerCase())));return e.value=t.getAttribute("jsbarcode-value")||t.getAttribute("data-value"),e=(0,r.default)(e)}},496:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r=a(n(497)),o=a(n(498)),i=a(n(499));function a(t){return t&&t.__esModule?t:{default:t}}e.default={CanvasRenderer:r.default,SVGRenderer:o.default,ObjectRenderer:i.default}},497:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(105),a=(r=i)&&r.__esModule?r:{default:r},u=n(247);var c=function(){function t(e,n,r){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,t),this.canvas=e,this.encodings=n,this.options=r}return o(t,[{key:"render",value:function(){if(!this.canvas.getContext)throw new Error("The browser does not support canvas.");this.prepareCanvas();for(var t=0;t<this.encodings.length;t++){var e=(0,a.default)(this.options,this.encodings[t].options);this.drawCanvasBarcode(e,this.encodings[t]),this.drawCanvasText(e,this.encodings[t]),this.moveCanvasDrawing(this.encodings[t])}this.restoreCanvas()}},{key:"prepareCanvas",value:function(){var t=this.canvas.getContext("2d");t.save(),(0,u.calculateEncodingAttributes)(this.encodings,this.options,t);var e=(0,u.getTotalWidthOfEncodings)(this.encodings),n=(0,u.getMaximumHeightOfEncodings)(this.encodings);this.canvas.width=e+this.options.marginLeft+this.options.marginRight,this.canvas.height=n,t.clearRect(0,0,this.canvas.width,this.canvas.height),this.options.background&&(t.fillStyle=this.options.background,t.fillRect(0,0,this.canvas.width,this.canvas.height)),t.translate(this.options.marginLeft,0)}},{key:"drawCanvasBarcode",value:function(t,e){var n,r=this.canvas.getContext("2d"),o=e.data;n="top"==t.textPosition?t.marginTop+t.fontSize+t.textMargin:t.marginTop,r.fillStyle=t.lineColor;for(var i=0;i<o.length;i++){var a=i*t.width+e.barcodePadding;"1"===o[i]?r.fillRect(a,n,t.width,t.height):o[i]&&r.fillRect(a,n,t.width,t.height*o[i])}}},{key:"drawCanvasText",value:function(t,e){var n,r,o=this.canvas.getContext("2d"),i=t.fontOptions+" "+t.fontSize+"px "+t.font;t.displayValue&&(r="top"==t.textPosition?t.marginTop+t.fontSize-t.textMargin:t.height+t.textMargin+t.marginTop+t.fontSize,o.font=i,"left"==t.textAlign||e.barcodePadding>0?(n=0,o.textAlign="left"):"right"==t.textAlign?(n=e.width-1,o.textAlign="right"):(n=e.width/2,o.textAlign="center"),o.fillText(e.text,n,r))}},{key:"moveCanvasDrawing",value:function(t){this.canvas.getContext("2d").translate(t.width,0)}},{key:"restoreCanvas",value:function(){this.canvas.getContext("2d").restore()}}]),t}();e.default=c},498:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(105),a=(r=i)&&r.__esModule?r:{default:r},u=n(247);var c="http://www.w3.org/2000/svg",f=function(){function t(e,n,r){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,t),this.svg=e,this.encodings=n,this.options=r,this.document=r.xmlDocument||document}return o(t,[{key:"render",value:function(){var t=this.options.marginLeft;this.prepareSVG();for(var e=0;e<this.encodings.length;e++){var n=this.encodings[e],r=(0,a.default)(this.options,n.options),o=this.createGroup(t,r.marginTop,this.svg);this.setGroupOptions(o,r),this.drawSvgBarcode(o,r,n),this.drawSVGText(o,r,n),t+=n.width}}},{key:"prepareSVG",value:function(){for(;this.svg.firstChild;)this.svg.removeChild(this.svg.firstChild);(0,u.calculateEncodingAttributes)(this.encodings,this.options);var t=(0,u.getTotalWidthOfEncodings)(this.encodings),e=(0,u.getMaximumHeightOfEncodings)(this.encodings),n=t+this.options.marginLeft+this.options.marginRight;this.setSvgAttributes(n,e),this.options.background&&this.drawRect(0,0,n,e,this.svg).setAttribute("fill",this.options.background)}},{key:"drawSvgBarcode",value:function(t,e,n){var r,o=n.data;r="top"==e.textPosition?e.fontSize+e.textMargin:0;for(var i=0,a=0,u=0;u<o.length;u++)a=u*e.width+n.barcodePadding,"1"===o[u]?i++:i>0&&(this.drawRect(a-e.width*i,r,e.width*i,e.height,t),i=0);i>0&&this.drawRect(a-e.width*(i-1),r,e.width*i,e.height,t)}},{key:"drawSVGText",value:function(t,e,n){var r,o,i=this.document.createElementNS(c,"text");e.displayValue&&(i.setAttribute("font-family",e.font),i.setAttribute("font-size",e.fontSize),e.fontOptions.includes("bold")&&i.setAttribute("font-weight","bold"),e.fontOptions.includes("italic")&&i.setAttribute("font-style","italic"),o="top"==e.textPosition?e.fontSize-e.textMargin:e.height+e.textMargin+e.fontSize,"left"==e.textAlign||n.barcodePadding>0?(r=0,i.setAttribute("text-anchor","start")):"right"==e.textAlign?(r=n.width-1,i.setAttribute("text-anchor","end")):(r=n.width/2,i.setAttribute("text-anchor","middle")),i.setAttribute("x",r),i.setAttribute("y",o),i.appendChild(this.document.createTextNode(n.text)),t.appendChild(i))}},{key:"setSvgAttributes",value:function(t,e){var n=this.svg;n.setAttribute("width",t+"px"),n.setAttribute("height",e+"px"),n.setAttribute("x","0px"),n.setAttribute("y","0px"),n.setAttribute("viewBox","0 0 "+t+" "+e),n.setAttribute("xmlns",c),n.setAttribute("version","1.1")}},{key:"createGroup",value:function(t,e,n){var r=this.document.createElementNS(c,"g");return r.setAttribute("transform","translate("+t+", "+e+")"),n.appendChild(r),r}},{key:"setGroupOptions",value:function(t,e){t.setAttribute("fill",e.lineColor)}},{key:"drawRect",value:function(t,e,n,r,o){var i=this.document.createElementNS(c,"rect");return i.setAttribute("x",t),i.setAttribute("y",e),i.setAttribute("width",n),i.setAttribute("height",r),o.appendChild(i),i}}]),t}();e.default=f},499:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}();var o=function(){function t(e,n,r){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,t),this.object=e,this.encodings=n,this.options=r}return r(t,[{key:"render",value:function(){this.object.encodings=this.encodings}}]),t}();e.default=o},500:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}();var o=function(){function t(e){!function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,t),this.api=e}return r(t,[{key:"handleCatch",value:function(t){if("InvalidInputException"!==t.name)throw t;if(this.api._options.valid===this.api._defaults.valid)throw t.message;this.api._options.valid(!1),this.api.render=function(){}}},{key:"wrapBarcodeCall",value:function(t){try{var e=t.apply(void 0,arguments);return this.api._options.valid(!0),e}catch(t){return this.handleCatch(t),this.api}}}]),t}();e.default=o},76:function(t,e,n){var r;function o(t,e,n){return e in t?Object.defineProperty(t,e,{value:n,enumerable:!0,configurable:!0,writable:!0}):t[e]=n,t}Object.defineProperty(e,"__esModule",{value:!0});var i=e.SET_A=0,a=e.SET_B=1,u=e.SET_C=2,c=(e.SHIFT=98,e.START_A=103),f=e.START_B=104,s=e.START_C=105;e.MODULO=103,e.STOP=106,e.FNC1=207,e.SET_BY_CODE=(o(r={},c,i),o(r,f,a),o(r,s,u),r),e.SWAP={101:i,100:a,99:u},e.A_START_CHAR=String.fromCharCode(208),e.B_START_CHAR=String.fromCharCode(209),e.C_START_CHAR=String.fromCharCode(210),e.A_CHARS="[\0-_È-Ï]",e.B_CHARS="[ -È-Ï]",e.C_CHARS="(Ï*[0-9]{2}Ï*)",e.BARS=[11011001100,11001101100,11001100110,10010011e3,10010001100,10001001100,10011001e3,10011000100,10001100100,11001001e3,11001000100,11000100100,10110011100,10011011100,10011001110,10111001100,10011101100,10011100110,11001110010,11001011100,11001001110,11011100100,11001110100,11101101110,11101001100,11100101100,11100100110,11101100100,11100110100,11100110010,11011011e3,11011000110,11000110110,10100011e3,10001011e3,10001000110,10110001e3,10001101e3,10001100010,11010001e3,11000101e3,11000100010,10110111e3,10110001110,10001101110,10111011e3,10111000110,10001110110,11101110110,11010001110,11000101110,11011101e3,11011100010,11011101110,11101011e3,11101000110,11100010110,11101101e3,11101100010,11100011010,11101111010,11001000010,11110001010,1010011e4,10100001100,1001011e4,10010000110,10000101100,10000100110,1011001e4,10110000100,1001101e4,10011000010,10000110100,10000110010,11000010010,1100101e4,11110111010,11000010100,10001111010,10100111100,10010111100,10010011110,10111100100,10011110100,10011110010,11110100100,11110010100,11110010010,11011011110,11011110110,11110110110,10101111e3,10100011110,10001011110,10111101e3,10111100010,11110101e3,11110100010,10111011110,10111101110,11101011110,11110101110,11010000100,1101001e4,11010011100,1100011101011]},77:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});e.SIDE_BIN="101",e.MIDDLE_BIN="01010",e.BINARIES={L:["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"],G:["0100111","0110011","0011011","0100001","0011101","0111001","0000101","0010001","0001001","0010111"],R:["1110010","1100110","1101100","1000010","1011100","1001110","1010000","1000100","1001000","1110100"],O:["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"],E:["0100111","0110011","0011011","0100001","0011101","0111001","0000101","0010001","0001001","0010111"]},e.EAN2_STRUCTURE=["LL","LG","GL","GG"],e.EAN5_STRUCTURE=["GGLLL","GLGLL","GLLGL","GLLLG","LGGLL","LLGGL","LLLGG","LGLGL","LGLLG","LLGLG"],e.EAN13_STRUCTURE=["LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL"]},78:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r=n(77);e.default=function(t,e,n){var o=t.split("").map((function(t,n){return r.BINARIES[e[n]]})).map((function(e,n){return e?e[t[n]]:""}));if(n){var i=t.length-1;o=o.map((function(t,e){return e<i?t+n:t}))}return o.join("")}},79:function(t,e,n){Object.defineProperty(e,"__esModule",{value:!0});var r,o=function(){function t(t,e){for(var n=0;n<e.length;n++){var r=e[n];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,r.key,r)}}return function(e,n,r){return n&&t(e.prototype,n),r&&t(e,r),e}}(),i=n(33);var a=function(t){function e(t,n){return function(t,e){if(!(t instanceof e))throw new TypeError("Cannot call a class as a function")}(this,e),function(t,e){if(!t)throw new ReferenceError("this hasn't been initialised - super() hasn't been called");return!e||"object"!=typeof e&&"function"!=typeof e?t:e}(this,(e.__proto__||Object.getPrototypeOf(e)).call(this,t,n))}return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Super expression must either be null or a function, not "+typeof e);t.prototype=Object.create(e&&e.prototype,{constructor:{value:t,enumerable:!1,writable:!0,configurable:!0}}),e&&(Object.setPrototypeOf?Object.setPrototypeOf(t,e):t.__proto__=e)}(e,t),o(e,[{key:"encode",value:function(){for(var t="110",e=0;e<this.data.length;e++){var n=parseInt(this.data[e]).toString(2);n=u(n,4-n.length);for(var r=0;r<n.length;r++)t+="0"==n[r]?"100":"110"}return{data:t+="1001",text:this.text}}},{key:"valid",value:function(){return-1!==this.data.search(/^[0-9]+$/)}}]),e}(((r=i)&&r.__esModule?r:{default:r}).default);function u(t,e){for(var n=0;n<e;n++)t="0"+t;return t}e.default=a}}])}();
+(function () {
+'use strict';
+
+var commonjsGlobal = typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : typeof global !== 'undefined' ? global : typeof self !== 'undefined' ? self : {};
+
+function createCommonjsModule(fn, module) {
+	return module = { exports: {} }, fn(module, module.exports), module.exports;
+}
+
+var check = function (it) {
+  return it && it.Math === Math && it;
+};
+
+// https://github.com/zloirock/core-js/issues/86#issuecomment-115759028
+var globalThis_1 =
+  // eslint-disable-next-line es/no-global-this -- safe
+  check(typeof globalThis == 'object' && globalThis) ||
+  check(typeof window == 'object' && window) ||
+  // eslint-disable-next-line no-restricted-globals -- safe
+  check(typeof self == 'object' && self) ||
+  check(typeof commonjsGlobal == 'object' && commonjsGlobal) ||
+  check(typeof commonjsGlobal == 'object' && commonjsGlobal) ||
+  // eslint-disable-next-line no-new-func -- fallback
+  (function () { return this; })() || Function('return this')();
+
+var fails = function (exec) {
+  try {
+    return !!exec();
+  } catch (error) {
+    return true;
+  }
+};
+
+// Detect IE8's incomplete defineProperty implementation
+var descriptors = !fails(function () {
+  // eslint-disable-next-line es/no-object-defineproperty -- required for testing
+  return Object.defineProperty({}, 1, { get: function () { return 7; } })[1] !== 7;
+});
+
+var functionBindNative = !fails(function () {
+  // eslint-disable-next-line es/no-function-prototype-bind -- safe
+  var test = function () { /* empty */ }.bind();
+  // eslint-disable-next-line no-prototype-builtins -- safe
+  return typeof test != 'function' || test.hasOwnProperty('prototype');
+});
+
+var call = Function.prototype.call;
+// eslint-disable-next-line es/no-function-prototype-bind -- safe
+var functionCall = functionBindNative ? call.bind(call) : function () {
+  return call.apply(call, arguments);
+};
+
+var $propertyIsEnumerable = {}.propertyIsEnumerable;
+// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+var getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
+
+// Nashorn ~ JDK8 bug
+var NASHORN_BUG = getOwnPropertyDescriptor && !$propertyIsEnumerable.call({ 1: 2 }, 1);
+
+// `Object.prototype.propertyIsEnumerable` method implementation
+// https://tc39.es/ecma262/#sec-object.prototype.propertyisenumerable
+var f = NASHORN_BUG ? function propertyIsEnumerable(V) {
+  var descriptor = getOwnPropertyDescriptor(this, V);
+  return !!descriptor && descriptor.enumerable;
+} : $propertyIsEnumerable;
+
+var objectPropertyIsEnumerable = {
+	f: f
+};
+
+var createPropertyDescriptor = function (bitmap, value) {
+  return {
+    enumerable: !(bitmap & 1),
+    configurable: !(bitmap & 2),
+    writable: !(bitmap & 4),
+    value: value
+  };
+};
+
+var FunctionPrototype = Function.prototype;
+var call$1 = FunctionPrototype.call;
+// eslint-disable-next-line es/no-function-prototype-bind -- safe
+var uncurryThisWithBind = functionBindNative && FunctionPrototype.bind.bind(call$1, call$1);
+
+var functionUncurryThis = functionBindNative ? uncurryThisWithBind : function (fn) {
+  return function () {
+    return call$1.apply(fn, arguments);
+  };
+};
+
+var toString = functionUncurryThis({}.toString);
+var stringSlice = functionUncurryThis(''.slice);
+
+var classofRaw = function (it) {
+  return stringSlice(toString(it), 8, -1);
+};
+
+var $Object = Object;
+var split = functionUncurryThis(''.split);
+
+// fallback for non-array-like ES3 and non-enumerable old V8 strings
+var indexedObject = fails(function () {
+  // throws an error in rhino, see https://github.com/mozilla/rhino/issues/346
+  // eslint-disable-next-line no-prototype-builtins -- safe
+  return !$Object('z').propertyIsEnumerable(0);
+}) ? function (it) {
+  return classofRaw(it) === 'String' ? split(it, '') : $Object(it);
+} : $Object;
+
+// we can't use just `it == null` since of `document.all` special case
+// https://tc39.es/ecma262/#sec-IsHTMLDDA-internal-slot-aec
+var isNullOrUndefined = function (it) {
+  return it === null || it === undefined;
+};
+
+var $TypeError = TypeError;
+
+// `RequireObjectCoercible` abstract operation
+// https://tc39.es/ecma262/#sec-requireobjectcoercible
+var requireObjectCoercible = function (it) {
+  if (isNullOrUndefined(it)) throw new $TypeError("Can't call method on " + it);
+  return it;
+};
+
+// toObject with fallback for non-array-like ES3 strings
+
+
+
+var toIndexedObject = function (it) {
+  return indexedObject(requireObjectCoercible(it));
+};
+
+// https://tc39.es/ecma262/#sec-IsHTMLDDA-internal-slot
+var documentAll = typeof document == 'object' && document.all;
+
+// `IsCallable` abstract operation
+// https://tc39.es/ecma262/#sec-iscallable
+// eslint-disable-next-line unicorn/no-typeof-undefined -- required for testing
+var isCallable = typeof documentAll == 'undefined' && documentAll !== undefined ? function (argument) {
+  return typeof argument == 'function' || argument === documentAll;
+} : function (argument) {
+  return typeof argument == 'function';
+};
+
+var isObject = function (it) {
+  return typeof it == 'object' ? it !== null : isCallable(it);
+};
+
+var aFunction = function (argument) {
+  return isCallable(argument) ? argument : undefined;
+};
+
+var getBuiltIn = function (namespace, method) {
+  return arguments.length < 2 ? aFunction(globalThis_1[namespace]) : globalThis_1[namespace] && globalThis_1[namespace][method];
+};
+
+var objectIsPrototypeOf = functionUncurryThis({}.isPrototypeOf);
+
+var navigator = globalThis_1.navigator;
+var userAgent = navigator && navigator.userAgent;
+
+var environmentUserAgent = userAgent ? String(userAgent) : '';
+
+var process = globalThis_1.process;
+var Deno$1 = globalThis_1.Deno;
+var versions = process && process.versions || Deno$1 && Deno$1.version;
+var v8 = versions && versions.v8;
+var match, version;
+
+if (v8) {
+  match = v8.split('.');
+  // in old Chrome, versions of V8 isn't V8 = Chrome / 10
+  // but their correct versions are not interesting for us
+  version = match[0] > 0 && match[0] < 4 ? 1 : +(match[0] + match[1]);
+}
+
+// BrowserFS NodeJS `process` polyfill incorrectly set `.v8` to `0.0`
+// so check `userAgent` even if `.v8` exists, but 0
+if (!version && environmentUserAgent) {
+  match = environmentUserAgent.match(/Edge\/(\d+)/);
+  if (!match || match[1] >= 74) {
+    match = environmentUserAgent.match(/Chrome\/(\d+)/);
+    if (match) version = +match[1];
+  }
+}
+
+var environmentV8Version = version;
+
+/* eslint-disable es/no-symbol -- required for testing */
+
+
+
+
+var $String = globalThis_1.String;
+
+// eslint-disable-next-line es/no-object-getownpropertysymbols -- required for testing
+var symbolConstructorDetection = !!Object.getOwnPropertySymbols && !fails(function () {
+  var symbol = Symbol('symbol detection');
+  // Chrome 38 Symbol has incorrect toString conversion
+  // `get-own-property-symbols` polyfill symbols converted to object are not Symbol instances
+  // nb: Do not call `String` directly to avoid this being optimized out to `symbol+''` which will,
+  // of course, fail.
+  return !$String(symbol) || !(Object(symbol) instanceof Symbol) ||
+    // Chrome 38-40 symbols are not inherited from DOM collections prototypes to instances
+    !Symbol.sham && environmentV8Version && environmentV8Version < 41;
+});
+
+/* eslint-disable es/no-symbol -- required for testing */
+
+
+var useSymbolAsUid = symbolConstructorDetection &&
+  !Symbol.sham &&
+  typeof Symbol.iterator == 'symbol';
+
+var $Object$1 = Object;
+
+var isSymbol = useSymbolAsUid ? function (it) {
+  return typeof it == 'symbol';
+} : function (it) {
+  var $Symbol = getBuiltIn('Symbol');
+  return isCallable($Symbol) && objectIsPrototypeOf($Symbol.prototype, $Object$1(it));
+};
+
+var $String$1 = String;
+
+var tryToString = function (argument) {
+  try {
+    return $String$1(argument);
+  } catch (error) {
+    return 'Object';
+  }
+};
+
+var $TypeError$1 = TypeError;
+
+// `Assert: IsCallable(argument) is true`
+var aCallable = function (argument) {
+  if (isCallable(argument)) return argument;
+  throw new $TypeError$1(tryToString(argument) + ' is not a function');
+};
+
+// `GetMethod` abstract operation
+// https://tc39.es/ecma262/#sec-getmethod
+var getMethod = function (V, P) {
+  var func = V[P];
+  return isNullOrUndefined(func) ? undefined : aCallable(func);
+};
+
+var $TypeError$2 = TypeError;
+
+// `OrdinaryToPrimitive` abstract operation
+// https://tc39.es/ecma262/#sec-ordinarytoprimitive
+var ordinaryToPrimitive = function (input, pref) {
+  var fn, val;
+  if (pref === 'string' && isCallable(fn = input.toString) && !isObject(val = functionCall(fn, input))) return val;
+  if (isCallable(fn = input.valueOf) && !isObject(val = functionCall(fn, input))) return val;
+  if (pref !== 'string' && isCallable(fn = input.toString) && !isObject(val = functionCall(fn, input))) return val;
+  throw new $TypeError$2("Can't convert object to primitive value");
+};
+
+var isPure = false;
+
+// eslint-disable-next-line es/no-object-defineproperty -- safe
+var defineProperty = Object.defineProperty;
+
+var defineGlobalProperty = function (key, value) {
+  try {
+    defineProperty(globalThis_1, key, { value: value, configurable: true, writable: true });
+  } catch (error) {
+    globalThis_1[key] = value;
+  } return value;
+};
+
+var sharedStore = createCommonjsModule(function (module) {
+
+
+
+
+var SHARED = '__core-js_shared__';
+var store = module.exports = globalThis_1[SHARED] || defineGlobalProperty(SHARED, {});
+
+(store.versions || (store.versions = [])).push({
+  version: '3.50.0',
+  mode:  'global',
+  copyright: '© 2013–2025 Denis Pushkarev (zloirock.ru), 2025–2026 CoreJS Company (core-js.io). All rights reserved.',
+  license: 'https://github.com/zloirock/core-js/blob/v3.50.0/LICENSE',
+  source: 'https://github.com/zloirock/core-js'
+});
+});
+
+// eslint-disable-next-line es/no-object-create -- safe
+var create = Object.create || Object;
+
+var shared = function (key, value) {
+  return sharedStore[key] || (sharedStore[key] = value || create(null));
+};
+
+var $Object$2 = Object;
+
+// `ToObject` abstract operation
+// https://tc39.es/ecma262/#sec-toobject
+var toObject = function (argument) {
+  return $Object$2(requireObjectCoercible(argument));
+};
+
+var hasOwnProperty = functionUncurryThis({}.hasOwnProperty);
+
+// `HasOwnProperty` abstract operation
+// https://tc39.es/ecma262/#sec-hasownproperty
+// eslint-disable-next-line es/no-object-hasown -- safe
+var hasOwnProperty_1 = Object.hasOwn || function hasOwn(it, key) {
+  return hasOwnProperty(toObject(it), key);
+};
+
+var id = 0;
+var postfix = Math.random();
+var toString$1 = functionUncurryThis(1.1.toString);
+
+var uid = function (key) {
+  return 'Symbol(' + (key === undefined ? '' : key) + ')_' + toString$1(++id + postfix, 36);
+};
+
+var Symbol$1 = globalThis_1.Symbol;
+var WellKnownSymbolsStore = shared('wks');
+var createWellKnownSymbol = useSymbolAsUid ? Symbol$1['for'] || Symbol$1 : Symbol$1 && Symbol$1.withoutSetter || uid;
+
+var wellKnownSymbol = function (name) {
+  if (!hasOwnProperty_1(WellKnownSymbolsStore, name)) {
+    WellKnownSymbolsStore[name] = symbolConstructorDetection && hasOwnProperty_1(Symbol$1, name)
+      ? Symbol$1[name]
+      : createWellKnownSymbol('Symbol.' + name);
+  } return WellKnownSymbolsStore[name];
+};
+
+var $TypeError$3 = TypeError;
+var TO_PRIMITIVE = wellKnownSymbol('toPrimitive');
+
+// `ToPrimitive` abstract operation
+// https://tc39.es/ecma262/#sec-toprimitive
+var toPrimitive = function (input, pref) {
+  if (!isObject(input) || isSymbol(input)) return input;
+  var exoticToPrim = getMethod(input, TO_PRIMITIVE);
+  var result;
+  if (exoticToPrim) {
+    if (pref === undefined) pref = 'default';
+    result = functionCall(exoticToPrim, input, pref);
+    if (!isObject(result) || isSymbol(result)) return result;
+    throw new $TypeError$3("Can't convert object to primitive value");
+  }
+  if (pref === undefined) pref = 'number';
+  return ordinaryToPrimitive(input, pref);
+};
+
+// `ToPropertyKey` abstract operation
+// https://tc39.es/ecma262/#sec-topropertykey
+var toPropertyKey = function (argument) {
+  var key = toPrimitive(argument, 'string');
+  return isSymbol(key) ? key : key + '';
+};
+
+var document$1 = globalThis_1.document;
+// typeof document.createElement is 'object' in old IE
+var EXISTS = isObject(document$1) && isObject(document$1.createElement);
+
+var documentCreateElement = function (it) {
+  return EXISTS ? document$1.createElement(it) : {};
+};
+
+// Thanks to IE8 for its funny defineProperty
+var ie8DomDefine = !descriptors && !fails(function () {
+  // eslint-disable-next-line es/no-object-defineproperty -- required for testing
+  return Object.defineProperty(documentCreateElement('div'), 'a', {
+    get: function () { return 7; }
+  }).a !== 7;
+});
+
+// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+var $getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
+
+// `Object.getOwnPropertyDescriptor` method
+// https://tc39.es/ecma262/#sec-object.getownpropertydescriptor
+var f$1 = descriptors ? $getOwnPropertyDescriptor : function getOwnPropertyDescriptor(O, P) {
+  O = toIndexedObject(O);
+  P = toPropertyKey(P);
+  if (ie8DomDefine) try {
+    return $getOwnPropertyDescriptor(O, P);
+  } catch (error) { /* empty */ }
+  if (hasOwnProperty_1(O, P)) return createPropertyDescriptor(!functionCall(objectPropertyIsEnumerable.f, O, P), O[P]);
+};
+
+var objectGetOwnPropertyDescriptor = {
+	f: f$1
+};
+
+// V8 ~ Chrome 36-
+// https://bugs.chromium.org/p/v8/issues/detail?id=3334
+var v8PrototypeDefineBug = descriptors && fails(function () {
+  // eslint-disable-next-line es/no-object-defineproperty -- required for testing
+  return Object.defineProperty(function () { /* empty */ }, 'prototype', {
+    value: 42,
+    writable: false
+  }).prototype !== 42;
+});
+
+var $String$2 = String;
+var $TypeError$4 = TypeError;
+
+// `Assert: Type(argument) is Object`
+var anObject = function (argument) {
+  if (isObject(argument)) return argument;
+  throw new $TypeError$4($String$2(argument) + ' is not an object');
+};
+
+var $TypeError$5 = TypeError;
+// eslint-disable-next-line es/no-object-defineproperty -- safe
+var $defineProperty = Object.defineProperty;
+// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+var $getOwnPropertyDescriptor$1 = Object.getOwnPropertyDescriptor;
+var ENUMERABLE = 'enumerable';
+var CONFIGURABLE = 'configurable';
+var WRITABLE = 'writable';
+
+// `Object.defineProperty` method
+// https://tc39.es/ecma262/#sec-object.defineproperty
+var f$2 = descriptors ? v8PrototypeDefineBug ? function defineProperty(O, P, Attributes) {
+  anObject(O);
+  P = toPropertyKey(P);
+  anObject(Attributes);
+  if (typeof O === 'function' && P === 'prototype' && 'value' in Attributes && WRITABLE in Attributes && !Attributes[WRITABLE]) {
+    var current = $getOwnPropertyDescriptor$1(O, P);
+    if (current && current[WRITABLE]) {
+      O[P] = Attributes.value;
+      Attributes = {
+        configurable: CONFIGURABLE in Attributes ? Attributes[CONFIGURABLE] : current[CONFIGURABLE],
+        enumerable: ENUMERABLE in Attributes ? Attributes[ENUMERABLE] : current[ENUMERABLE],
+        writable: false
+      };
+    }
+  } return $defineProperty(O, P, Attributes);
+} : $defineProperty : function defineProperty(O, P, Attributes) {
+  anObject(O);
+  P = toPropertyKey(P);
+  anObject(Attributes);
+  if (ie8DomDefine) try {
+    return $defineProperty(O, P, Attributes);
+  } catch (error) { /* empty */ }
+  if ('get' in Attributes || 'set' in Attributes) throw new $TypeError$5('Accessors not supported');
+  if ('value' in Attributes) O[P] = Attributes.value;
+  return O;
+};
+
+var objectDefineProperty = {
+	f: f$2
+};
+
+var createNonEnumerableProperty = descriptors ? function (object, key, value) {
+  return objectDefineProperty.f(object, key, createPropertyDescriptor(1, value));
+} : function (object, key, value) {
+  object[key] = value;
+  return object;
+};
+
+var FunctionPrototype$1 = Function.prototype;
+// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+var getDescriptor = descriptors && Object.getOwnPropertyDescriptor;
+
+var EXISTS$1 = hasOwnProperty_1(FunctionPrototype$1, 'name');
+// additional protection from minified / mangled / dropped function names
+var PROPER = EXISTS$1 && function something() { /* empty */ }.name === 'something';
+var CONFIGURABLE$1 = EXISTS$1 && (!descriptors || (descriptors && getDescriptor(FunctionPrototype$1, 'name').configurable));
+
+var functionName = {
+  EXISTS: EXISTS$1,
+  PROPER: PROPER,
+  CONFIGURABLE: CONFIGURABLE$1
+};
+
+var functionToString = functionUncurryThis(Function.toString);
+
+// this helper broken in `core-js@3.4.1-3.4.4`, so we can't use `shared` helper
+if (!isCallable(sharedStore.inspectSource)) {
+  sharedStore.inspectSource = function (it) {
+    return functionToString(it);
+  };
+}
+
+var inspectSource = sharedStore.inspectSource;
+
+var WeakMap = globalThis_1.WeakMap;
+
+var weakMapBasicDetection = isCallable(WeakMap) && /native code/.test(String(WeakMap));
+
+var keys = shared('keys');
+
+var sharedKey = function (key) {
+  return keys[key] || (keys[key] = uid(key));
+};
+
+var hiddenKeys = {};
+
+var OBJECT_ALREADY_INITIALIZED = 'Object already initialized';
+var TypeError$1 = globalThis_1.TypeError;
+var WeakMap$1 = globalThis_1.WeakMap;
+var set, get, has;
+
+var enforce = function (it) {
+  return has(it) ? get(it) : set(it, {});
+};
+
+var getterFor = function (TYPE) {
+  return function (it) {
+    var state;
+    if (!isObject(it) || (state = get(it)).type !== TYPE) {
+      throw new TypeError$1('Incompatible receiver, ' + TYPE + ' required');
+    } return state;
+  };
+};
+
+if (weakMapBasicDetection || sharedStore.state) {
+  var store = sharedStore.state || (sharedStore.state = new WeakMap$1());
+  /* eslint-disable no-self-assign -- prototype methods protection */
+  store.get = store.get;
+  store.has = store.has;
+  store.set = store.set;
+  /* eslint-enable no-self-assign -- prototype methods protection */
+  set = function (it, metadata) {
+    if (store.has(it)) throw new TypeError$1(OBJECT_ALREADY_INITIALIZED);
+    metadata.facade = it;
+    store.set(it, metadata);
+    return metadata;
+  };
+  get = function (it) {
+    return store.get(it) || {};
+  };
+  has = function (it) {
+    return store.has(it);
+  };
+} else {
+  var STATE = sharedKey('state');
+  hiddenKeys[STATE] = true;
+  set = function (it, metadata) {
+    if (hasOwnProperty_1(it, STATE)) throw new TypeError$1(OBJECT_ALREADY_INITIALIZED);
+    metadata.facade = it;
+    createNonEnumerableProperty(it, STATE, metadata);
+    return metadata;
+  };
+  get = function (it) {
+    return hasOwnProperty_1(it, STATE) ? it[STATE] : {};
+  };
+  has = function (it) {
+    return hasOwnProperty_1(it, STATE);
+  };
+}
+
+var internalState = {
+  set: set,
+  get: get,
+  has: has,
+  enforce: enforce,
+  getterFor: getterFor
+};
+
+var makeBuiltIn_1 = createCommonjsModule(function (module) {
+
+
+
+
+
+var CONFIGURABLE_FUNCTION_NAME = functionName.CONFIGURABLE;
+
+
+
+var enforceInternalState = internalState.enforce;
+var getInternalState = internalState.get;
+var $String = String;
+// eslint-disable-next-line es/no-object-defineproperty -- safe
+var defineProperty = Object.defineProperty;
+var stringSlice = functionUncurryThis(''.slice);
+var replace = functionUncurryThis(''.replace);
+var join = functionUncurryThis([].join);
+
+var CONFIGURABLE_LENGTH = descriptors && !fails(function () {
+  return defineProperty(function () { /* empty */ }, 'length', { value: 8 }).length !== 8;
+});
+
+var TEMPLATE = String(String).split('String');
+
+var makeBuiltIn = module.exports = function (value, name, options) {
+  if (stringSlice($String(name), 0, 7) === 'Symbol(') {
+    name = '[' + replace($String(name), /^Symbol\(([^)]*)\).*$/, '$1') + ']';
+  }
+  if (options && options.getter) name = 'get ' + name;
+  if (options && options.setter) name = 'set ' + name;
+  if (!hasOwnProperty_1(value, 'name') || (CONFIGURABLE_FUNCTION_NAME && value.name !== name)) {
+    if (descriptors) defineProperty(value, 'name', { value: name, configurable: true });
+    else value.name = name;
+  }
+  if (CONFIGURABLE_LENGTH && options && hasOwnProperty_1(options, 'arity') && value.length !== options.arity) {
+    defineProperty(value, 'length', { value: options.arity });
+  }
+  try {
+    if (options && hasOwnProperty_1(options, 'constructor') && options.constructor) {
+      if (descriptors) defineProperty(value, 'prototype', { writable: false });
+    // in V8 ~ Chrome 53, prototypes of some methods, like `Array.prototype.values`, are non-writable
+    } else if (value.prototype) value.prototype = undefined;
+  } catch (error) { /* empty */ }
+  var state = enforceInternalState(value);
+  if (!hasOwnProperty_1(state, 'source')) {
+    state.source = join(TEMPLATE, typeof name == 'string' ? name : '');
+  } return value;
+};
+
+// add fake Function#toString for correct work wrapped methods / constructors with methods like LoDash isNative
+// eslint-disable-next-line no-extend-native -- required
+Function.prototype.toString = makeBuiltIn(function toString() {
+  return isCallable(this) && getInternalState(this).source || inspectSource(this);
+}, 'toString');
+});
+
+var defineBuiltIn = function (O, key, value, options) {
+  if (!options) options = {};
+  var simple = options.enumerable;
+  var name = options.name !== undefined ? options.name : key;
+  if (isCallable(value)) makeBuiltIn_1(value, name, options);
+  if (options.global) {
+    if (simple) O[key] = value;
+    else defineGlobalProperty(key, value);
+  } else {
+    try {
+      if (!options.unsafe) delete O[key];
+      else if (O[key]) simple = true;
+    } catch (error) { /* empty */ }
+    if (simple) O[key] = value;
+    else objectDefineProperty.f(O, key, {
+      value: value,
+      enumerable: false,
+      configurable: !options.nonConfigurable,
+      writable: !options.nonWritable
+    });
+  } return O;
+};
+
+var ceil = Math.ceil;
+var floor = Math.floor;
+
+// `Math.trunc` method
+// https://tc39.es/ecma262/#sec-math.trunc
+// eslint-disable-next-line es/no-math-trunc -- safe
+var mathTrunc = Math.trunc || function trunc(x) {
+  var n = +x;
+  return (n > 0 ? floor : ceil)(n);
+};
+
+// `ToIntegerOrInfinity` abstract operation
+// https://tc39.es/ecma262/#sec-tointegerorinfinity
+var toIntegerOrInfinity = function (argument) {
+  var number = +argument;
+  // eslint-disable-next-line no-self-compare -- NaN check
+  return number !== number || number === 0 ? 0 : mathTrunc(number);
+};
+
+var max = Math.max;
+var min = Math.min;
+
+// Helper for a popular repeating case of the spec:
+// Let integer be ? ToInteger(index).
+// If integer < 0, let result be max((length + integer), 0); else let result be min(integer, length).
+var toAbsoluteIndex = function (index, length) {
+  var integer = toIntegerOrInfinity(index);
+  return integer < 0 ? max(integer + length, 0) : min(integer, length);
+};
+
+var min$1 = Math.min;
+
+// `ToLength` abstract operation
+// https://tc39.es/ecma262/#sec-tolength
+var toLength = function (argument) {
+  var len = toIntegerOrInfinity(argument);
+  return len > 0 ? min$1(len, 0x1FFFFFFFFFFFFF) : 0; // 2 ** 53 - 1 == 9007199254740991
+};
+
+// `LengthOfArrayLike` abstract operation
+// https://tc39.es/ecma262/#sec-lengthofarraylike
+var lengthOfArrayLike = function (obj) {
+  return toLength(obj.length);
+};
+
+// `Array.prototype.{ indexOf, includes }` methods implementation
+var createMethod = function (IS_INCLUDES) {
+  return function ($this, el, fromIndex) {
+    var O = toIndexedObject($this);
+    var length = lengthOfArrayLike(O);
+    if (length === 0) return !IS_INCLUDES && -1;
+    var index = toAbsoluteIndex(fromIndex, length);
+    var value;
+    // Array#includes uses SameValueZero equality algorithm
+    // eslint-disable-next-line no-self-compare -- NaN check
+    if (IS_INCLUDES && el !== el) while (length > index) {
+      value = O[index++];
+      // eslint-disable-next-line no-self-compare -- NaN check
+      if (value !== value) return true;
+    // Array#indexOf ignores holes, Array#includes - not
+    } else for (;length > index; index++) {
+      if ((IS_INCLUDES || index in O) && O[index] === el) return IS_INCLUDES || index || 0;
+    } return !IS_INCLUDES && -1;
+  };
+};
+
+var arrayIncludes = {
+  // `Array.prototype.includes` method
+  // https://tc39.es/ecma262/#sec-array.prototype.includes
+  includes: createMethod(true),
+  // `Array.prototype.indexOf` method
+  // https://tc39.es/ecma262/#sec-array.prototype.indexof
+  indexOf: createMethod(false)
+};
+
+var indexOf = arrayIncludes.indexOf;
+
+
+var push = functionUncurryThis([].push);
+
+var objectKeysInternal = function (object, names) {
+  var O = toIndexedObject(object);
+  var i = 0;
+  var result = [];
+  var key;
+  for (key in O) !hasOwnProperty_1(hiddenKeys, key) && hasOwnProperty_1(O, key) && push(result, key);
+  // Don't enum bug & hidden keys
+  while (names.length > i) if (hasOwnProperty_1(O, key = names[i++])) {
+    ~indexOf(result, key) || push(result, key);
+  }
+  return result;
+};
+
+// IE8- don't enum bug keys
+var enumBugKeys = [
+  'constructor',
+  'hasOwnProperty',
+  'isPrototypeOf',
+  'propertyIsEnumerable',
+  'toLocaleString',
+  'toString',
+  'valueOf'
+];
+
+var hiddenKeys$1 = enumBugKeys.concat('length', 'prototype');
+
+// `Object.getOwnPropertyNames` method
+// https://tc39.es/ecma262/#sec-object.getownpropertynames
+// eslint-disable-next-line es/no-object-getownpropertynames -- safe
+var f$3 = Object.getOwnPropertyNames || function getOwnPropertyNames(O) {
+  return objectKeysInternal(O, hiddenKeys$1);
+};
+
+var objectGetOwnPropertyNames = {
+	f: f$3
+};
+
+// eslint-disable-next-line es/no-object-getownpropertysymbols -- safe
+var f$4 = Object.getOwnPropertySymbols;
+
+var objectGetOwnPropertySymbols = {
+	f: f$4
+};
+
+var concat = functionUncurryThis([].concat);
+
+// all object keys, includes non-enumerable and symbols
+var ownKeys = getBuiltIn('Reflect', 'ownKeys') || function ownKeys(it) {
+  var keys = objectGetOwnPropertyNames.f(anObject(it));
+  var getOwnPropertySymbols = objectGetOwnPropertySymbols.f;
+  return getOwnPropertySymbols ? concat(keys, getOwnPropertySymbols(it)) : keys;
+};
+
+var copyConstructorProperties = function (target, source, exceptions) {
+  var keys = ownKeys(source);
+  var defineProperty = objectDefineProperty.f;
+  var getOwnPropertyDescriptor = objectGetOwnPropertyDescriptor.f;
+  for (var i = 0; i < keys.length; i++) {
+    var key = keys[i];
+    if (!hasOwnProperty_1(target, key) && !(exceptions && hasOwnProperty_1(exceptions, key))) {
+      defineProperty(target, key, getOwnPropertyDescriptor(source, key));
+    }
+  }
+};
+
+var replacement = /#|\.prototype\./;
+
+var isForced = function (feature, detection) {
+  var value = data[normalize(feature)];
+  return value === POLYFILL ? true
+    : value === NATIVE ? false
+    : isCallable(detection) ? fails(detection)
+    : !!detection;
+};
+
+var normalize = isForced.normalize = function (string) {
+  return String(string).replace(replacement, '.').toLowerCase();
+};
+
+var data = isForced.data = {};
+var NATIVE = isForced.NATIVE = 'N';
+var POLYFILL = isForced.POLYFILL = 'P';
+
+var isForced_1 = isForced;
+
+var getOwnPropertyDescriptor$1 = objectGetOwnPropertyDescriptor.f;
+
+
+
+
+
+
+/*
+  options.target         - name of the target object
+  options.global         - target is the global object
+  options.stat           - export as static methods of target
+  options.proto          - export as prototype methods of target
+  options.real           - real prototype method for the `pure` version
+  options.forced         - export even if the native feature is available
+  options.bind           - bind methods to the target, required for the `pure` version
+  options.wrap           - wrap constructors to preventing global pollution, required for the `pure` version
+  options.unsafe         - use the simple assignment of property instead of delete + defineProperty
+  options.sham           - add a flag to not completely full polyfills
+  options.enumerable     - export as enumerable property
+  options.dontCallGetSet - prevent calling a getter on target
+  options.name           - the .name of the function if it does not match the key
+*/
+var _export = function (options, source) {
+  var TARGET = options.target;
+  var GLOBAL = options.global;
+  var STATIC = options.stat;
+  var FORCED, target, key, targetProperty, sourceProperty, descriptor;
+  if (GLOBAL) {
+    target = globalThis_1;
+  } else if (STATIC) {
+    target = globalThis_1[TARGET] || defineGlobalProperty(TARGET, {});
+  } else {
+    target = globalThis_1[TARGET] && globalThis_1[TARGET].prototype;
+  }
+  if (target) for (key in source) {
+    sourceProperty = source[key];
+    if (options.dontCallGetSet) {
+      descriptor = getOwnPropertyDescriptor$1(target, key);
+      targetProperty = descriptor && descriptor.value;
+    } else targetProperty = target[key];
+    FORCED = isForced_1(GLOBAL ? key : TARGET + (STATIC ? '.' : '#') + key, options.forced);
+    // contained in target
+    if (!FORCED && targetProperty !== undefined) {
+      if (typeof sourceProperty == typeof targetProperty) continue;
+      copyConstructorProperties(sourceProperty, targetProperty);
+    }
+    // add a flag to not completely full polyfills
+    if (options.sham || (targetProperty && targetProperty.sham)) {
+      createNonEnumerableProperty(sourceProperty, 'sham', true);
+    }
+    defineBuiltIn(target, key, sourceProperty, options);
+  }
+};
+
+var TO_STRING_TAG = wellKnownSymbol('toStringTag');
+var test = {};
+// eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
+test[TO_STRING_TAG] = 'z';
+
+var toStringTagSupport = String(test) === '[object z]';
+
+var TO_STRING_TAG$1 = wellKnownSymbol('toStringTag');
+var $Object$3 = Object;
+
+// ES3 wrong here
+var CORRECT_ARGUMENTS = classofRaw(function () { return arguments; }()) === 'Arguments';
+
+// fallback for IE11 Script Access Denied error
+var tryGet = function (it, key) {
+  try {
+    return it[key];
+  } catch (error) { /* empty */ }
+};
+
+// getting tag from ES6+ `Object.prototype.toString`
+var classof = toStringTagSupport ? classofRaw : function (it) {
+  var O, tag, result;
+  return it === undefined ? 'Undefined' : it === null ? 'Null'
+    // @@toStringTag case
+    : typeof (tag = tryGet(O = $Object$3(it), TO_STRING_TAG$1)) == 'string' ? tag
+    // builtinTag case
+    : CORRECT_ARGUMENTS ? classofRaw(O)
+    // ES3 arguments fallback
+    : (result = classofRaw(O)) === 'Object' && isCallable(O.callee) ? 'Arguments' : result;
+};
+
+var $String$3 = String;
+
+var toString_1 = function (argument) {
+  if (classof(argument) === 'Symbol') throw new TypeError('Cannot convert a Symbol value to a string');
+  return $String$3(argument);
+};
+
+// `Object.keys` method
+// https://tc39.es/ecma262/#sec-object.keys
+// eslint-disable-next-line es/no-object-keys -- safe
+var objectKeys = Object.keys || function keys(O) {
+  return objectKeysInternal(O, enumBugKeys);
+};
+
+// `Object.defineProperties` method
+// https://tc39.es/ecma262/#sec-object.defineproperties
+// eslint-disable-next-line es/no-object-defineproperties -- safe
+var f$5 = descriptors && !v8PrototypeDefineBug ? Object.defineProperties : function defineProperties(O, Properties) {
+  anObject(O);
+  var props = toIndexedObject(Properties);
+  var keys = objectKeys(Properties);
+  var length = keys.length;
+  var index = 0;
+  var key;
+  while (length > index) objectDefineProperty.f(O, key = keys[index++], props[key]);
+  return O;
+};
+
+var objectDefineProperties = {
+	f: f$5
+};
+
+var html = getBuiltIn('document', 'documentElement');
+
+/* global ActiveXObject -- old IE, WSH */
+
+
+
+
+
+
+
+
+var GT = '>';
+var LT = '<';
+var PROTOTYPE = 'prototype';
+var SCRIPT = 'script';
+var IE_PROTO = sharedKey('IE_PROTO');
+
+var EmptyConstructor = function () { /* empty */ };
+
+var scriptTag = function (content) {
+  return LT + SCRIPT + GT + content + LT + '/' + SCRIPT + GT;
+};
+
+// Create object with fake `null` prototype: use ActiveX Object with cleared prototype
+var NullProtoObjectViaActiveX = function (activeXDocument) {
+  activeXDocument.write(scriptTag(''));
+  activeXDocument.close();
+  var temp = activeXDocument.parentWindow.Object;
+  // eslint-disable-next-line no-useless-assignment -- avoid memory leak
+  activeXDocument = null;
+  return temp;
+};
+
+// Create object with fake `null` prototype: use iframe Object with cleared prototype
+var NullProtoObjectViaIFrame = function () {
+  // Thrash, waste and sodomy: IE GC bug
+  var iframe = documentCreateElement('iframe');
+  var JS = 'java' + SCRIPT + ':';
+  var iframeDocument;
+  iframe.style.display = 'none';
+  html.appendChild(iframe);
+  // https://github.com/zloirock/core-js/issues/475
+  iframe.src = String(JS);
+  iframeDocument = iframe.contentWindow.document;
+  iframeDocument.open();
+  iframeDocument.write(scriptTag('document.F=Object'));
+  iframeDocument.close();
+  return iframeDocument.F;
+};
+
+// Check for document.domain and active x support
+// No need to use active x approach when document.domain is not set
+// see https://github.com/es-shims/es5-shim/issues/150
+// variation of https://github.com/kitcambridge/es5-shim/commit/4f738ac066346
+// avoid IE GC bug
+var activeXDocument;
+var NullProtoObject = function () {
+  try {
+    activeXDocument = new ActiveXObject('htmlfile');
+  } catch (error) { /* ignore */ }
+  NullProtoObject = typeof document != 'undefined'
+    ? document.domain && activeXDocument
+      ? NullProtoObjectViaActiveX(activeXDocument) // old IE
+      : NullProtoObjectViaIFrame()
+    : NullProtoObjectViaActiveX(activeXDocument); // WSH
+  var length = enumBugKeys.length;
+  while (length--) delete NullProtoObject[PROTOTYPE][enumBugKeys[length]];
+  return NullProtoObject();
+};
+
+hiddenKeys[IE_PROTO] = true;
+
+// `Object.create` method
+// https://tc39.es/ecma262/#sec-object.create
+// eslint-disable-next-line es/no-object-create -- safe
+var objectCreate = Object.create || function create(O, Properties) {
+  var result;
+  if (O !== null) {
+    EmptyConstructor[PROTOTYPE] = anObject(O);
+    result = new EmptyConstructor();
+    EmptyConstructor[PROTOTYPE] = null;
+    // add "__proto__" for Object.getPrototypeOf polyfill
+    result[IE_PROTO] = O;
+  } else result = NullProtoObject();
+  return Properties === undefined ? result : objectDefineProperties.f(result, Properties);
+};
+
+var arraySlice = functionUncurryThis([].slice);
+
+/* eslint-disable es/no-object-getownpropertynames -- safe */
+
+
+var $getOwnPropertyNames = objectGetOwnPropertyNames.f;
+
+
+var windowNames = typeof window == 'object' && window && Object.getOwnPropertyNames
+  ? Object.getOwnPropertyNames(window) : [];
+
+var getWindowNames = function (it) {
+  try {
+    return $getOwnPropertyNames(it);
+  } catch (error) {
+    return arraySlice(windowNames);
+  }
+};
+
+// fallback for IE11 buggy Object.getOwnPropertyNames with iframe and window
+var f$6 = function getOwnPropertyNames(it) {
+  return windowNames && classofRaw(it) === 'Window'
+    ? getWindowNames(it)
+    : $getOwnPropertyNames(toIndexedObject(it));
+};
+
+var objectGetOwnPropertyNamesExternal = {
+	f: f$6
+};
+
+var defineBuiltInAccessor = function (target, name, descriptor) {
+  if (descriptor.get) makeBuiltIn_1(descriptor.get, name, { getter: true });
+  if (descriptor.set) makeBuiltIn_1(descriptor.set, name, { setter: true });
+  return objectDefineProperty.f(target, name, descriptor);
+};
+
+var f$7 = wellKnownSymbol;
+
+var wellKnownSymbolWrapped = {
+	f: f$7
+};
+
+var path = globalThis_1;
+
+var defineProperty$1 = objectDefineProperty.f;
+
+var wellKnownSymbolDefine = function (NAME) {
+  var Symbol = path.Symbol || (path.Symbol = {});
+  if (!hasOwnProperty_1(Symbol, NAME)) defineProperty$1(Symbol, NAME, {
+    value: wellKnownSymbolWrapped.f(NAME)
+  });
+};
+
+var symbolDefineToPrimitive = function () {
+  var Symbol = getBuiltIn('Symbol');
+  var SymbolPrototype = Symbol && Symbol.prototype;
+  var valueOf = SymbolPrototype && SymbolPrototype.valueOf;
+  var TO_PRIMITIVE = wellKnownSymbol('toPrimitive');
+
+  if (SymbolPrototype && !SymbolPrototype[TO_PRIMITIVE]) {
+    // `Symbol.prototype[@@toPrimitive]` method
+    // https://tc39.es/ecma262/#sec-symbol.prototype-@@toprimitive
+    // eslint-disable-next-line no-unused-vars -- required for .length
+    defineBuiltIn(SymbolPrototype, TO_PRIMITIVE, function (hint) {
+      return functionCall(valueOf, this);
+    }, { arity: 1 });
+  }
+};
+
+var defineProperty$2 = objectDefineProperty.f;
+
+
+
+var TO_STRING_TAG$2 = wellKnownSymbol('toStringTag');
+
+var setToStringTag = function (target, TAG, STATIC) {
+  if (target && !STATIC) target = target.prototype;
+  if (target && !hasOwnProperty_1(target, TO_STRING_TAG$2)) {
+    defineProperty$2(target, TO_STRING_TAG$2, { configurable: true, value: TAG });
+  }
+};
+
+var functionUncurryThisClause = function (fn) {
+  // Nashorn bug:
+  //   https://github.com/zloirock/core-js/issues/1128
+  //   https://github.com/zloirock/core-js/issues/1130
+  if (classofRaw(fn) === 'Function') return functionUncurryThis(fn);
+};
+
+var bind = functionUncurryThisClause(functionUncurryThisClause.bind);
+
+// optional / simple context binding
+var functionBindContext = function (fn, that) {
+  aCallable(fn);
+  return that === undefined ? fn : functionBindNative ? bind(fn, that) : function (/* ...args */) {
+    return fn.apply(that, arguments);
+  };
+};
+
+// `IsArray` abstract operation
+// https://tc39.es/ecma262/#sec-isarray
+// eslint-disable-next-line es/no-array-isarray -- safe
+var isArray = Array.isArray || function isArray(argument) {
+  return classofRaw(argument) === 'Array';
+};
+
+var noop = function () { /* empty */ };
+var construct = getBuiltIn('Reflect', 'construct');
+var constructorRegExp = /^\s*(?:class|function)\b/;
+var exec = functionUncurryThis(constructorRegExp.exec);
+var INCORRECT_TO_STRING = !constructorRegExp.test(noop);
+
+var isConstructorModern = function isConstructor(argument) {
+  if (!isCallable(argument)) return false;
+  try {
+    construct(noop, [], argument);
+    return true;
+  } catch (error) {
+    return false;
+  }
+};
+
+var isConstructorLegacy = function isConstructor(argument) {
+  if (!isCallable(argument)) return false;
+  switch (classof(argument)) {
+    case 'AsyncFunction':
+    case 'GeneratorFunction':
+    case 'AsyncGeneratorFunction': return false;
+  }
+  try {
+    // we can't check .prototype since constructors produced by .bind haven't it
+    // `Function#toString` throws on some built-it function in some legacy engines
+    // (for example, `DOMQuad` and similar in FF41-)
+    return INCORRECT_TO_STRING || !!exec(constructorRegExp, inspectSource(argument));
+  } catch (error) {
+    return true;
+  }
+};
+
+isConstructorLegacy.sham = true;
+
+// `IsConstructor` abstract operation
+// https://tc39.es/ecma262/#sec-isconstructor
+var isConstructor = !construct || fails(function () {
+  var called;
+  return isConstructorModern(isConstructorModern.call)
+    || !isConstructorModern(Object)
+    || !isConstructorModern(function () { called = true; })
+    || called;
+}) ? isConstructorLegacy : isConstructorModern;
+
+var SPECIES = wellKnownSymbol('species');
+var $Array = Array;
+
+// a part of `ArraySpeciesCreate` abstract operation
+// https://tc39.es/ecma262/#sec-arrayspeciescreate
+var arraySpeciesConstructor = function (originalArray) {
+  var C;
+  if (isArray(originalArray)) {
+    C = originalArray.constructor;
+    // cross-realm fallback
+    if (isConstructor(C) && (C === $Array || isArray(C.prototype))) C = undefined;
+    else if (isObject(C)) {
+      C = C[SPECIES];
+      if (C === null) C = undefined;
+    }
+  } return C === undefined ? $Array : C;
+};
+
+// `ArraySpeciesCreate` abstract operation
+// https://tc39.es/ecma262/#sec-arrayspeciescreate
+var arraySpeciesCreate = function (originalArray, length) {
+  return new (arraySpeciesConstructor(originalArray))(length === 0 ? 0 : length);
+};
+
+var createProperty = function (object, key, value) {
+  if (descriptors) objectDefineProperty.f(object, key, createPropertyDescriptor(0, value));
+  else object[key] = value;
+};
+
+// `Array.prototype.{ forEach, map, filter, some, every, find, findIndex, filterReject }` methods implementation
+var createMethod$1 = function (TYPE) {
+  var IS_MAP = TYPE === 1;
+  var IS_FILTER = TYPE === 2;
+  var IS_SOME = TYPE === 3;
+  var IS_EVERY = TYPE === 4;
+  var IS_FIND_INDEX = TYPE === 6;
+  var IS_FILTER_REJECT = TYPE === 7;
+  var NO_HOLES = TYPE === 5 || IS_FIND_INDEX;
+  return function ($this, callbackfn, that) {
+    var O = toObject($this);
+    var self = indexedObject(O);
+    var length = lengthOfArrayLike(self);
+    var boundFunction = functionBindContext(callbackfn, that);
+    var index = 0;
+    var resIndex = 0;
+    var target = IS_MAP ? arraySpeciesCreate($this, length) : IS_FILTER || IS_FILTER_REJECT ? arraySpeciesCreate($this, 0) : undefined;
+    var value, result;
+    for (;length > index; index++) if (NO_HOLES || index in self) {
+      value = self[index];
+      result = boundFunction(value, index, O);
+      if (TYPE) {
+        if (IS_MAP) createProperty(target, index, result);    // map
+        else if (result) switch (TYPE) {
+          case 3: return true;                                // some
+          case 5: return value;                               // find
+          case 6: return index;                               // findIndex
+          case 2: createProperty(target, resIndex++, value);  // filter
+        } else switch (TYPE) {
+          case 4: return false;                               // every
+          case 7: createProperty(target, resIndex++, value);  // filterReject
+        }
+      }
+    }
+    return IS_FIND_INDEX ? -1 : IS_SOME || IS_EVERY ? IS_EVERY : target;
+  };
+};
+
+var arrayIteration = {
+  // `Array.prototype.forEach` method
+  // https://tc39.es/ecma262/#sec-array.prototype.foreach
+  forEach: createMethod$1(0),
+  // `Array.prototype.map` method
+  // https://tc39.es/ecma262/#sec-array.prototype.map
+  map: createMethod$1(1),
+  // `Array.prototype.filter` method
+  // https://tc39.es/ecma262/#sec-array.prototype.filter
+  filter: createMethod$1(2),
+  // `Array.prototype.some` method
+  // https://tc39.es/ecma262/#sec-array.prototype.some
+  some: createMethod$1(3),
+  // `Array.prototype.every` method
+  // https://tc39.es/ecma262/#sec-array.prototype.every
+  every: createMethod$1(4),
+  // `Array.prototype.find` method
+  // https://tc39.es/ecma262/#sec-array.prototype.find
+  find: createMethod$1(5),
+  // `Array.prototype.findIndex` method
+  // https://tc39.es/ecma262/#sec-array.prototype.findIndex
+  findIndex: createMethod$1(6),
+  // `Array.prototype.filterReject` method
+  // https://github.com/tc39/proposal-array-filtering
+  filterReject: createMethod$1(7)
+};
+
+var $forEach = arrayIteration.forEach;
+
+var HIDDEN = sharedKey('hidden');
+var SYMBOL = 'Symbol';
+var PROTOTYPE$1 = 'prototype';
+
+var setInternalState = internalState.set;
+var getInternalState = internalState.getterFor(SYMBOL);
+
+var ObjectPrototype = Object[PROTOTYPE$1];
+var $Symbol = globalThis_1.Symbol;
+var SymbolPrototype = $Symbol && $Symbol[PROTOTYPE$1];
+var RangeError$1 = globalThis_1.RangeError;
+var TypeError$2 = globalThis_1.TypeError;
+var QObject = globalThis_1.QObject;
+var nativeGetOwnPropertyDescriptor = objectGetOwnPropertyDescriptor.f;
+var nativeDefineProperty = objectDefineProperty.f;
+var nativeGetOwnPropertyNames = objectGetOwnPropertyNamesExternal.f;
+var nativePropertyIsEnumerable = objectPropertyIsEnumerable.f;
+var push$1 = functionUncurryThis([].push);
+
+var AllSymbols = shared('symbols');
+var ObjectPrototypeSymbols = shared('op-symbols');
+var WellKnownSymbolsStore$1 = shared('wks');
+
+// Don't use setters in Qt Script, https://github.com/zloirock/core-js/issues/173
+var USE_SETTER = !QObject || !QObject[PROTOTYPE$1] || !QObject[PROTOTYPE$1].findChild;
+
+// fallback for old Android, https://code.google.com/p/v8/issues/detail?id=687
+var fallbackDefineProperty = function (O, P, Attributes) {
+  var ObjectPrototypeDescriptor = nativeGetOwnPropertyDescriptor(ObjectPrototype, P);
+  if (ObjectPrototypeDescriptor) delete ObjectPrototype[P];
+  nativeDefineProperty(O, P, Attributes);
+  if (ObjectPrototypeDescriptor && O !== ObjectPrototype) {
+    nativeDefineProperty(ObjectPrototype, P, ObjectPrototypeDescriptor);
+  } return O;
+};
+
+var setSymbolDescriptor = descriptors && fails(function () {
+  return objectCreate(nativeDefineProperty({}, 'a', {
+    get: function () { return nativeDefineProperty(this, 'a', { value: 7 }).a; }
+  })).a !== 7;
+}) ? fallbackDefineProperty : nativeDefineProperty;
+
+var wrap = function (tag, description) {
+  var symbol = AllSymbols[tag] = objectCreate(SymbolPrototype);
+  setInternalState(symbol, {
+    type: SYMBOL,
+    tag: tag,
+    description: description
+  });
+  if (!descriptors) symbol.description = description;
+  return symbol;
+};
+
+var $defineProperty$1 = function defineProperty(O, P, Attributes) {
+  if (O === ObjectPrototype) $defineProperty$1(ObjectPrototypeSymbols, P, Attributes);
+  anObject(O);
+  var key = toPropertyKey(P);
+  anObject(Attributes);
+  if (hasOwnProperty_1(AllSymbols, key)) {
+    // first definition - default non-enumerable; redefinition - preserve existing state
+    if (!('enumerable' in Attributes) ? !hasOwnProperty_1(O, key) || (hasOwnProperty_1(O, HIDDEN) && O[HIDDEN][key]) : !Attributes.enumerable) {
+      if (!hasOwnProperty_1(O, HIDDEN)) nativeDefineProperty(O, HIDDEN, createPropertyDescriptor(1, objectCreate(null)));
+      O[HIDDEN][key] = true;
+    } else {
+      if (hasOwnProperty_1(O, HIDDEN) && O[HIDDEN][key]) O[HIDDEN][key] = false;
+      Attributes = objectCreate(Attributes, { enumerable: createPropertyDescriptor(0, false) });
+    } return setSymbolDescriptor(O, key, Attributes);
+  } return nativeDefineProperty(O, key, Attributes);
+};
+
+var $defineProperties = function defineProperties(O, Properties) {
+  anObject(O);
+  var properties = toIndexedObject(Properties);
+  var keys = objectKeys(properties).concat($getOwnPropertySymbols(properties));
+  $forEach(keys, function (key) {
+    if (!descriptors || functionCall($propertyIsEnumerable$1, properties, key)) $defineProperty$1(O, key, properties[key]);
+  });
+  return O;
+};
+
+var $create = function create(O, Properties) {
+  return Properties === undefined ? objectCreate(O) : $defineProperties(objectCreate(O), Properties);
+};
+
+var $propertyIsEnumerable$1 = function propertyIsEnumerable(V) {
+  var P = toPropertyKey(V);
+  var enumerable = functionCall(nativePropertyIsEnumerable, this, P);
+  if (this === ObjectPrototype && hasOwnProperty_1(AllSymbols, P) && !hasOwnProperty_1(ObjectPrototypeSymbols, P)) return false;
+  return enumerable || !hasOwnProperty_1(this, P) || !hasOwnProperty_1(AllSymbols, P) || hasOwnProperty_1(this, HIDDEN) && this[HIDDEN][P]
+    ? enumerable : true;
+};
+
+var $getOwnPropertyDescriptor$2 = function getOwnPropertyDescriptor(O, P) {
+  var it = toIndexedObject(O);
+  var key = toPropertyKey(P);
+  if (it === ObjectPrototype && hasOwnProperty_1(AllSymbols, key) && !hasOwnProperty_1(ObjectPrototypeSymbols, key)) return;
+  var descriptor = nativeGetOwnPropertyDescriptor(it, key);
+  if (descriptor && hasOwnProperty_1(AllSymbols, key) && !(hasOwnProperty_1(it, HIDDEN) && it[HIDDEN][key])) {
+    descriptor.enumerable = true;
+  }
+  return descriptor;
+};
+
+var $getOwnPropertyNames$1 = function getOwnPropertyNames(O) {
+  var names = nativeGetOwnPropertyNames(toIndexedObject(O));
+  var result = [];
+  $forEach(names, function (key) {
+    if (!hasOwnProperty_1(AllSymbols, key) && !hasOwnProperty_1(hiddenKeys, key)) push$1(result, key);
+  });
+  return result;
+};
+
+var $getOwnPropertySymbols = function (O) {
+  var IS_OBJECT_PROTOTYPE = O === ObjectPrototype;
+  var names = nativeGetOwnPropertyNames(IS_OBJECT_PROTOTYPE ? ObjectPrototypeSymbols : toIndexedObject(O));
+  var result = [];
+  $forEach(names, function (key) {
+    if (hasOwnProperty_1(AllSymbols, key) && (!IS_OBJECT_PROTOTYPE || hasOwnProperty_1(ObjectPrototype, key))) {
+      push$1(result, AllSymbols[key]);
+    }
+  });
+  return result;
+};
+
+// `Symbol` constructor
+// https://tc39.es/ecma262/#sec-symbol-constructor
+if (!symbolConstructorDetection) {
+  $Symbol = function Symbol() {
+    if (objectIsPrototypeOf(SymbolPrototype, this)) throw new TypeError$2('Symbol is not a constructor');
+    var description = !arguments.length || arguments[0] === undefined ? undefined : toString_1(arguments[0]);
+    var tag = uid(description);
+    var setter = function (value) {
+      var $this = this === undefined ? globalThis_1 : this;
+      if ($this === ObjectPrototype) functionCall(setter, ObjectPrototypeSymbols, value);
+      if (hasOwnProperty_1($this, HIDDEN) && hasOwnProperty_1($this[HIDDEN], tag)) $this[HIDDEN][tag] = false;
+      var descriptor = createPropertyDescriptor(1, value);
+      try {
+        setSymbolDescriptor($this, tag, descriptor);
+      } catch (error) {
+        if (!(error instanceof RangeError$1)) throw error;
+        fallbackDefineProperty($this, tag, descriptor);
+      }
+    };
+    if (descriptors && USE_SETTER) setSymbolDescriptor(ObjectPrototype, tag, { configurable: true, set: setter });
+    return wrap(tag, description);
+  };
+
+  SymbolPrototype = $Symbol[PROTOTYPE$1];
+
+  defineBuiltIn(SymbolPrototype, 'toString', function toString() {
+    return getInternalState(this).tag;
+  });
+
+  defineBuiltIn($Symbol, 'withoutSetter', function (description) {
+    return wrap(uid(description), description);
+  });
+
+  objectPropertyIsEnumerable.f = $propertyIsEnumerable$1;
+  objectDefineProperty.f = $defineProperty$1;
+  objectDefineProperties.f = $defineProperties;
+  objectGetOwnPropertyDescriptor.f = $getOwnPropertyDescriptor$2;
+  objectGetOwnPropertyNames.f = objectGetOwnPropertyNamesExternal.f = $getOwnPropertyNames$1;
+  objectGetOwnPropertySymbols.f = $getOwnPropertySymbols;
+
+  wellKnownSymbolWrapped.f = function (name) {
+    return wrap(wellKnownSymbol(name), name);
+  };
+
+  if (descriptors) {
+    // https://tc39.es/ecma262/#sec-symbol.prototype.description
+    defineBuiltInAccessor(SymbolPrototype, 'description', {
+      configurable: true,
+      get: function description() {
+        return getInternalState(this).description;
+      }
+    });
+    {
+      defineBuiltIn(ObjectPrototype, 'propertyIsEnumerable', $propertyIsEnumerable$1, { unsafe: true });
+    }
+  }
+}
+
+_export({ global: true, constructor: true, wrap: true, forced: !symbolConstructorDetection, sham: !symbolConstructorDetection }, {
+  Symbol: $Symbol
+});
+
+$forEach(objectKeys(WellKnownSymbolsStore$1), function (name) {
+  wellKnownSymbolDefine(name);
+});
+
+_export({ target: SYMBOL, stat: true, forced: !symbolConstructorDetection }, {
+  useSetter: function () { USE_SETTER = true; },
+  useSimple: function () { USE_SETTER = false; }
+});
+
+_export({ target: 'Object', stat: true, forced: !symbolConstructorDetection, sham: !descriptors }, {
+  // `Object.create` method
+  // https://tc39.es/ecma262/#sec-object.create
+  create: $create,
+  // `Object.defineProperty` method
+  // https://tc39.es/ecma262/#sec-object.defineproperty
+  defineProperty: $defineProperty$1,
+  // `Object.defineProperties` method
+  // https://tc39.es/ecma262/#sec-object.defineproperties
+  defineProperties: $defineProperties,
+  // `Object.getOwnPropertyDescriptor` method
+  // https://tc39.es/ecma262/#sec-object.getownpropertydescriptors
+  getOwnPropertyDescriptor: $getOwnPropertyDescriptor$2
+});
+
+_export({ target: 'Object', stat: true, forced: !symbolConstructorDetection }, {
+  // `Object.getOwnPropertyNames` method
+  // https://tc39.es/ecma262/#sec-object.getownpropertynames
+  getOwnPropertyNames: $getOwnPropertyNames$1
+});
+
+// `Symbol.prototype[@@toPrimitive]` method
+// https://tc39.es/ecma262/#sec-symbol.prototype-@@toprimitive
+symbolDefineToPrimitive();
+
+// `Symbol.prototype[@@toStringTag]` property
+// https://tc39.es/ecma262/#sec-symbol.prototype-@@tostringtag
+setToStringTag($Symbol, SYMBOL);
+
+hiddenKeys[HIDDEN] = true;
+
+/* eslint-disable es/no-symbol -- safe */
+var symbolRegistryDetection = symbolConstructorDetection && !!Symbol['for'] && !!Symbol.keyFor;
+
+var StringToSymbolRegistry = shared('string-to-symbol-registry');
+var SymbolToStringRegistry = shared('symbol-to-string-registry');
+
+// `Symbol.for` method
+// https://tc39.es/ecma262/#sec-symbol.for
+_export({ target: 'Symbol', stat: true, forced: !symbolRegistryDetection }, {
+  'for': function (key) {
+    var string = toString_1(key);
+    if (hasOwnProperty_1(StringToSymbolRegistry, string)) return StringToSymbolRegistry[string];
+    var symbol = getBuiltIn('Symbol')(string);
+    StringToSymbolRegistry[string] = symbol;
+    SymbolToStringRegistry[symbol] = string;
+    return symbol;
+  }
+});
+
+var SymbolToStringRegistry$1 = shared('symbol-to-string-registry');
+
+// `Symbol.keyFor` method
+// https://tc39.es/ecma262/#sec-symbol.keyfor
+_export({ target: 'Symbol', stat: true, forced: !symbolRegistryDetection }, {
+  keyFor: function keyFor(sym) {
+    if (!isSymbol(sym)) throw new TypeError(tryToString(sym) + ' is not a symbol');
+    if (hasOwnProperty_1(SymbolToStringRegistry$1, sym)) return SymbolToStringRegistry$1[sym];
+  }
+});
+
+var getInternalState$1 = internalState.get;
+
+var isRawJson = function isRawJSON(O) {
+  if (!isObject(O)) return false;
+  var state = getInternalState$1(O);
+  return !!state && state.type === 'RawJSON';
+};
+
+// `thisNumberValue` abstract operation
+// https://tc39.es/ecma262/#sec-thisnumbervalue
+var thisNumberValue = functionUncurryThis(1.1.valueOf);
+
+var $SyntaxError = SyntaxError;
+var $parseInt = parseInt;
+var fromCharCode = String.fromCharCode;
+var at = functionUncurryThis(''.charAt);
+var slice = functionUncurryThis(''.slice);
+var exec$1 = functionUncurryThis(/./.exec);
+
+var codePoints = {
+  '\\"': '"',
+  '\\\\': '\\',
+  '\\/': '/',
+  '\\b': '\b',
+  '\\f': '\f',
+  '\\n': '\n',
+  '\\r': '\r',
+  '\\t': '\t'
+};
+
+var IS_4_HEX_DIGITS = /^[\da-f]{4}$/i;
+// eslint-disable-next-line regexp/no-control-character -- safe
+var IS_C0_CONTROL_CODE = /^[\u0000-\u001F]$/;
+
+var parseJsonString = function (source, i) {
+  var unterminated = true;
+  var value = '';
+  while (i < source.length) {
+    var chr = at(source, i);
+    if (chr === '\\') {
+      var twoChars = slice(source, i, i + 2);
+      if (hasOwnProperty_1(codePoints, twoChars)) {
+        value += codePoints[twoChars];
+        i += 2;
+      } else if (twoChars === '\\u') {
+        i += 2;
+        var fourHexDigits = slice(source, i, i + 4);
+        if (!exec$1(IS_4_HEX_DIGITS, fourHexDigits)) throw new $SyntaxError('Bad Unicode escape at: ' + i);
+        value += fromCharCode($parseInt(fourHexDigits, 16));
+        i += 4;
+      } else throw new $SyntaxError('Unknown escape sequence: "' + twoChars + '"');
+    } else if (chr === '"') {
+      unterminated = false;
+      i++;
+      break;
+    } else {
+      if (exec$1(IS_C0_CONTROL_CODE, chr)) throw new $SyntaxError('Bad control character in string literal at: ' + i);
+      value += chr;
+      i++;
+    }
+  }
+  if (unterminated) throw new $SyntaxError('Unterminated string at: ' + i);
+  return { value: value, end: i };
+};
+
+/* eslint-disable es/no-json -- safe */
+
+
+var nativeRawJson = !fails(function () {
+  var unsafeInt = '9007199254740993';
+  // eslint-disable-next-line es/no-json-rawjson -- feature detection
+  var raw = JSON.rawJSON(unsafeInt);
+  // eslint-disable-next-line es/no-json-israwjson -- feature detection
+  return !JSON.isRawJSON(raw) || JSON.stringify(raw) !== unsafeInt;
+});
+
+var includes = arrayIncludes.includes;
+
+
+
+
+
+
+
+var $String$4 = String;
+var $TypeError$6 = TypeError;
+var $stringify = getBuiltIn('JSON', 'stringify');
+var $BigInt = getBuiltIn('BigInt');
+var stringValueOf = functionUncurryThis(''.valueOf);
+var booleanValueOf = functionUncurryThis(true.valueOf);
+var bigIntValueOf = $BigInt && functionUncurryThis($BigInt.prototype.valueOf);
+var exec$2 = functionUncurryThis(/./.exec);
+var charAt = functionUncurryThis(''.charAt);
+var charCodeAt = functionUncurryThis(''.charCodeAt);
+var replace = functionUncurryThis(''.replace);
+var slice$1 = functionUncurryThis(''.slice);
+var push$2 = functionUncurryThis([].push);
+var pop = functionUncurryThis([].pop);
+var numberToString = functionUncurryThis(1.1.toString);
+
+var surrogates = /[\uD800-\uDFFF]/g;
+var leadingSurrogates = /^[\uD800-\uDBFF]$/;
+var trailingSurrogates = /^[\uDC00-\uDFFF]$/;
+var digits = /^\d+$/;
+
+// a placeholder of a raw JSON value
+var RAW_MARK = uid();
+// a prefix of keys of a reordered object, see `createOrderedObject`
+var KEY_MARK = uid();
+// the last key of a reordered object, marks the end of its serialization
+var END_MARK = uid();
+var RAW_MARK_LENGTH = RAW_MARK.length;
+var KEY_MARK_LENGTH = KEY_MARK.length;
+
+var WRONG_SYMBOLS_CONVERSION = !symbolConstructorDetection || fails(function () {
+  var symbol = getBuiltIn('Symbol')('stringify detection');
+  // MS Edge converts symbol values to JSON as {}
+  return $stringify([symbol]) !== '[null]'
+    // WebKit converts symbol values to JSON as null
+    || $stringify({ a: symbol }) !== '{}'
+    // V8 throws on boxed symbols
+    || $stringify(Object(symbol)) !== '{}';
+});
+
+// https://github.com/tc39/proposal-well-formed-stringify
+var ILL_FORMED_UNICODE = fails(function () {
+  return $stringify('\uDF06\uD834') !== '"\\udf06\\ud834"'
+    || $stringify('\uDEAD') !== '"\\udead"';
+});
+
+var isRawJSONValue = nativeRawJson ? getBuiltIn('JSON', 'isRawJSON') : isRawJson;
+
+var stringifyWithProperSymbolsConversion = WRONG_SYMBOLS_CONVERSION ? function (it, replacer, space) {
+  return $stringify(it, function (key, value) {
+    var replaced = functionCall(replacer, this, key, value);
+    if (!isSymbol(replaced)) return replaced;
+  }, space);
+} : $stringify;
+
+var fixIllFormedJSON = function (match, offset, string) {
+  var prev = charAt(string, offset - 1);
+  var next = charAt(string, offset + 1);
+  if (
+    (exec$2(leadingSurrogates, match) && !exec$2(trailingSurrogates, next)) ||
+    (exec$2(trailingSurrogates, match) && !exec$2(leadingSurrogates, prev))
+  ) {
+    return '\\u' + numberToString(charCodeAt(match, 0), 16);
+  } return match;
+};
+
+// `PropertyList` of `JSON.stringify`
+// https://tc39.es/ecma262/#sec-json.stringify
+var getPropertyList = function (replacer) {
+  if (!isArray(replacer)) return;
+  var rawLength = replacer.length;
+  var propertyList = [];
+  // a null prototype object is used as a set of already added keys to keep the deduplication linear
+  var addedKeys = objectCreate(null);
+  for (var i = 0; i < rawLength; i++) {
+    var element = replacer[i];
+    var key;
+    if (typeof element == 'string') key = element;
+    else if (typeof element == 'number' || classofRaw(element) === 'Number' || classofRaw(element) === 'String') key = toString_1(element);
+    else continue;
+    if (!hasOwnProperty_1(addedKeys, key)) {
+      addedKeys[key] = true;
+      push$2(propertyList, key);
+    }
+  }
+  return propertyList;
+};
+
+// values with such an internal slot are unwrapped by `SerializeJSONProperty` instead of being serialized as objects
+var hasInternalSlot = function (valueOf, it) {
+  try {
+    valueOf(it);
+    return true;
+  } catch (error) {
+    return false;
+  }
+};
+
+// the slot check is expensive, so it's performed only for the kind reported by the value itself -
+// a value lying about its kind via `Symbol.toStringTag` is serialized as an ordinary object
+var isBoxedPrimitive = function (it) {
+  var kind = classofRaw(it);
+  return (kind === 'Number' && hasInternalSlot(thisNumberValue, it))
+    || (kind === 'String' && hasInternalSlot(stringValueOf, it))
+    || (kind === 'Boolean' && hasInternalSlot(booleanValueOf, it))
+    || (!!bigIntValueOf && kind === 'BigInt' && hasInternalSlot(bigIntValueOf, it));
+};
+
+// only objects serialized by `SerializeJSONObject` are affected by the property list
+var isSerializedAsObject = function (it) {
+  if (!isObject(it) || isCallable(it) || isArray(it)) return false;
+  try {
+    return !isBoxedPrimitive(it);
+  // `classof` reads `Symbol.toStringTag`, so a proxy could throw - it has no internal slots anyway
+  } catch (error) {
+    return true;
+  }
+};
+
+// the engine unwraps it in the same order as it would read the original property,
+// so the property is read lazily and `toJSON` is called once and with the original key
+var createElementHolder = function (holder, key) {
+  return {
+    toJSON: function () {
+      var element = holder[key];
+      if (isObject(element) || typeof element == 'bigint') {
+        var elementToJSON = element.toJSON;
+        if (isCallable(elementToJSON)) element = functionCall(elementToJSON, element, key);
+      } return element;
+    }
+  };
+};
+
+// own keys of objects are sorted - integer-like keys are moved to the beginning,
+// so such keys should be marked and restored in the serialized string
+var getKeyPrefix = function (propertyList) {
+  for (var i = 0, length = propertyList.length; i < length; i++) {
+    if (exec$2(digits, propertyList[i])) return KEY_MARK;
+  } return '';
+};
+
+// `SerializeJSONObject` iterates the property list, so the value is replaced with an object with keys in this order
+var createOrderedObject = function (value, propertyList, keyPrefix) {
+  // keys are not marked if the property list has no integer-like keys, so `Object.prototype`
+  // with a setter, a non-writable property or `__proto__` should not intercept the assignment
+  var ordered = objectCreate(null);
+  for (var i = 0, length = propertyList.length; i < length; i++) {
+    var key = propertyList[i];
+    ordered[keyPrefix + key] = createElementHolder(value, key);
+  }
+  ordered[END_MARK] = null;
+  return ordered;
+};
+
+// `JSON.stringify` method
+// https://tc39.es/ecma262/#sec-json.stringify
+// https://github.com/tc39/proposal-json-parse-with-source
+if ($stringify) _export({ target: 'JSON', stat: true, arity: 3, forced: WRONG_SYMBOLS_CONVERSION || ILL_FORMED_UNICODE || !nativeRawJson }, {
+  stringify: function stringify(text, replacer, space) {
+    var replacerFunction = isCallable(replacer) ? replacer : undefined;
+    var propertyList = replacerFunction ? undefined : getPropertyList(replacer);
+    var keyPrefix = propertyList && getKeyPrefix(propertyList);
+    var rawStrings = [];
+    var openObjects = [];
+    var parentOrdered = [];
+    var currentOrdered;
+    var marked = false;
+    var root = true;
+
+    var json = stringifyWithProperSymbolsConversion(text, function (key, value) {
+      // some old implementations (like WebKit) could pass numbers as keys
+      key = $String$4(key);
+
+      if (propertyList) {
+        if (key === END_MARK) {
+          pop(openObjects);
+          currentOrdered = pop(parentOrdered);
+          return;
+        }
+        if (root) root = false;
+        // the innermost reordered object already contains only keys of the property list and arrays are not
+        // affected by it, the rest of objects (like objects with a fake `Symbol.toStringTag`) are filtered here
+        else if (this !== currentOrdered && !isArray(this) && !includes(propertyList, key)) return;
+      } else if (replacerFunction) value = functionCall(replacerFunction, this, key, value);
+
+      if (isRawJSONValue(value)) {
+        if (nativeRawJson) return value;
+        marked = true;
+        return RAW_MARK + (push$2(rawStrings, value.rawJSON) - 1);
+      }
+
+      if (propertyList && isSerializedAsObject(value)) {
+        // reordered objects are new each time, so cycles should be detected before the engine does it
+        if (includes(openObjects, value)) throw new $TypeError$6('Converting circular structure to JSON');
+        var ordered = createOrderedObject(value, propertyList, keyPrefix);
+        push$2(openObjects, value);
+        push$2(parentOrdered, currentOrdered);
+        currentOrdered = ordered;
+        if (keyPrefix) marked = true;
+        return ordered;
+      }
+
+      return value;
+    }, space);
+
+    if (typeof json != 'string') return json;
+
+    if (ILL_FORMED_UNICODE) json = replace(json, surrogates, fixIllFormedJSON);
+
+    if (!marked) return json;
+
+    var result = '';
+    var length = json.length;
+
+    for (var i = 0; i < length; i++) {
+      var chr = charAt(json, i);
+      if (chr === '"') {
+        var end = parseJsonString(json, ++i).end - 1;
+        var string = slice$1(json, i, end);
+        if (slice$1(string, 0, RAW_MARK_LENGTH) === RAW_MARK) result += rawStrings[slice$1(string, RAW_MARK_LENGTH)];
+        else if (slice$1(string, 0, KEY_MARK_LENGTH) === KEY_MARK) result += '"' + slice$1(string, KEY_MARK_LENGTH) + '"';
+        else result += '"' + string + '"';
+        i = end;
+      } else result += chr;
+    }
+
+    return result;
+  }
+});
+
+// V8 ~ Chrome 38 and 39 `Object.getOwnPropertySymbols` fails on primitives
+// https://bugs.chromium.org/p/v8/issues/detail?id=3443
+var FORCED = !symbolConstructorDetection || fails(function () { objectGetOwnPropertySymbols.f(1); });
+
+// `Object.getOwnPropertySymbols` method
+// https://tc39.es/ecma262/#sec-object.getownpropertysymbols
+_export({ target: 'Object', stat: true, forced: FORCED }, {
+  getOwnPropertySymbols: function getOwnPropertySymbols(it) {
+    var $getOwnPropertySymbols = objectGetOwnPropertySymbols.f;
+    return $getOwnPropertySymbols ? $getOwnPropertySymbols(toObject(it)) : [];
+  }
+});
+
+var NativeSymbol = globalThis_1.Symbol;
+var SymbolPrototype$1 = NativeSymbol && NativeSymbol.prototype;
+
+if (descriptors && isCallable(NativeSymbol) && (!('description' in SymbolPrototype$1) ||
+  // Safari 12 bug
+  NativeSymbol().description !== undefined
+)) {
+  var EmptyStringDescriptionStore = {};
+  // wrap Symbol constructor for correct work with undefined description
+  var SymbolWrapper = function Symbol() {
+    var description = arguments.length < 1 || arguments[0] === undefined ? undefined : toString_1(arguments[0]);
+    var result = objectIsPrototypeOf(SymbolPrototype$1, this)
+      // eslint-disable-next-line sonarjs/inconsistent-function-call -- ok
+      ? new NativeSymbol(description)
+      // in Edge 13, String(Symbol(undefined)) === 'Symbol(undefined)'
+      : description === undefined ? NativeSymbol() : NativeSymbol(description);
+    if (description === '') EmptyStringDescriptionStore[result] = true;
+    return result;
+  };
+
+  copyConstructorProperties(SymbolWrapper, NativeSymbol);
+  // wrap Symbol.for for correct handling of empty string descriptions
+  var nativeFor = SymbolWrapper['for'];
+  SymbolWrapper['for'] = { 'for': function (key) {
+    var stringKey = toString_1(key);
+    var symbol = functionCall(nativeFor, this, stringKey);
+    if (stringKey === '') EmptyStringDescriptionStore[symbol] = true;
+    return symbol;
+  } }['for'];
+  SymbolWrapper.prototype = SymbolPrototype$1;
+  SymbolPrototype$1.constructor = SymbolWrapper;
+
+  var NATIVE_SYMBOL = String(NativeSymbol('description detection')) === 'Symbol(description detection)';
+  var thisSymbolValue = functionUncurryThis(SymbolPrototype$1.valueOf);
+  var symbolDescriptiveString = functionUncurryThis(SymbolPrototype$1.toString);
+  var regexp = /^Symbol\((.*)\)[^)]+$/;
+  var replace$1 = functionUncurryThis(''.replace);
+  var stringSlice$1 = functionUncurryThis(''.slice);
+
+  defineBuiltInAccessor(SymbolPrototype$1, 'description', {
+    configurable: true,
+    get: function description() {
+      var symbol = thisSymbolValue(this);
+      if (hasOwnProperty_1(EmptyStringDescriptionStore, symbol)) return '';
+      var string = symbolDescriptiveString(symbol);
+      var desc = NATIVE_SYMBOL ? stringSlice$1(string, 7, -1) : replace$1(string, regexp, '$1');
+      return desc === '' ? undefined : desc;
+    }
+  });
+
+  _export({ global: true, constructor: true, forced: true }, {
+    Symbol: SymbolWrapper
+  });
+}
+
+// `Symbol.iterator` well-known symbol
+// https://tc39.es/ecma262/#sec-symbol.iterator
+wellKnownSymbolDefine('iterator');
+
+var $TypeError$7 = TypeError;
+var MAX_SAFE_INTEGER = 0x1FFFFFFFFFFFFF; // 2 ** 53 - 1 == 9007199254740991
+
+var doesNotExceedSafeInteger = function (it) {
+  if (it > MAX_SAFE_INTEGER) throw new $TypeError$7('Maximum allowed index exceeded');
+  return it;
+};
+
+var $TypeError$8 = TypeError;
+// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+var getOwnPropertyDescriptor$2 = Object.getOwnPropertyDescriptor;
+
+// Safari < 13 does not throw an error in this case
+var SILENT_ON_NON_WRITABLE_LENGTH_SET = descriptors && !function () {
+  // makes no sense without proper strict mode support
+  if (this !== undefined) return true;
+  try {
+    // eslint-disable-next-line es/no-object-defineproperty -- safe
+    Object.defineProperty([], 'length', { writable: false }).length = 1;
+  } catch (error) {
+    return error instanceof TypeError;
+  }
+}();
+
+var arraySetLength = SILENT_ON_NON_WRITABLE_LENGTH_SET ? function (O, length) {
+  if (isArray(O) && !getOwnPropertyDescriptor$2(O, 'length').writable) {
+    throw new $TypeError$8('Cannot set read only .length');
+  } return O.length = length;
+} : function (O, length) {
+  return O.length = length;
+};
+
+var SPECIES$1 = wellKnownSymbol('species');
+
+var arrayMethodHasSpeciesSupport = function (METHOD_NAME) {
+  // We can't use this feature detection in V8 since it causes
+  // deoptimization and serious performance degradation
+  // https://github.com/zloirock/core-js/issues/677
+  return environmentV8Version >= 51 || !fails(function () {
+    var array = [];
+    var constructor = array.constructor = {};
+    constructor[SPECIES$1] = function () {
+      return { foo: 1 };
+    };
+    return array[METHOD_NAME](Boolean).foo !== 1;
+  });
+};
+
+var IS_CONCAT_SPREADABLE = wellKnownSymbol('isConcatSpreadable');
+
+// We can't use this feature detection in V8 since it causes
+// deoptimization and serious performance degradation
+// https://github.com/zloirock/core-js/issues/679
+var IS_CONCAT_SPREADABLE_SUPPORT = environmentV8Version >= 51 || !fails(function () {
+  var array = [];
+  array[IS_CONCAT_SPREADABLE] = false;
+  return array.concat()[0] !== array;
+});
+
+var isConcatSpreadable = function (O) {
+  if (!isObject(O)) return false;
+  var spreadable = O[IS_CONCAT_SPREADABLE];
+  return spreadable !== undefined ? !!spreadable : isArray(O);
+};
+
+var FORCED$1 = !IS_CONCAT_SPREADABLE_SUPPORT || !arrayMethodHasSpeciesSupport('concat');
+
+// `Array.prototype.concat` method
+// https://tc39.es/ecma262/#sec-array.prototype.concat
+// with adding support of @@isConcatSpreadable and @@species
+_export({ target: 'Array', proto: true, arity: 1, forced: FORCED$1 }, {
+  // eslint-disable-next-line no-unused-vars -- required for `.length`
+  concat: function concat(arg) {
+    var O = toObject(this);
+    var A = arraySpeciesCreate(O, 0);
+    var n = 0;
+    var i, k, length, len, E;
+    for (i = -1, length = arguments.length; i < length; i++) {
+      E = i === -1 ? O : arguments[i];
+      if (isConcatSpreadable(E)) {
+        len = lengthOfArrayLike(E);
+        doesNotExceedSafeInteger(n + len);
+        for (k = 0; k < len; k++, n++) if (k in E) createProperty(A, n, E[k]);
+      } else {
+        doesNotExceedSafeInteger(n + 1);
+        createProperty(A, n++, E);
+      }
+    }
+    arraySetLength(A, n);
+    return A;
+  }
+});
+
+// `FlattenIntoArray` abstract operation
+// https://tc39.es/ecma262/#sec-flattenintoarray
+var flattenIntoArray = function (target, original, source, sourceLen, start, depth, mapper, thisArg) {
+  var targetIndex = start;
+  var sourceIndex = 0;
+  var mapFn = mapper ? functionBindContext(mapper, thisArg) : false;
+  var element, elementLen;
+
+  while (sourceIndex < sourceLen) {
+    if (sourceIndex in source) {
+      element = mapFn ? mapFn(source[sourceIndex], sourceIndex, original) : source[sourceIndex];
+
+      if (depth > 0 && isArray(element)) {
+        elementLen = lengthOfArrayLike(element);
+        targetIndex = flattenIntoArray(target, original, element, elementLen, targetIndex, depth - 1) - 1;
+      } else {
+        doesNotExceedSafeInteger(targetIndex + 1);
+        createProperty(target, targetIndex, element);
+      }
+
+      targetIndex++;
+    }
+    sourceIndex++;
+  }
+  return targetIndex;
+};
+
+var flattenIntoArray_1 = flattenIntoArray;
+
+// `Array.prototype.flat` method
+// https://tc39.es/ecma262/#sec-array.prototype.flat
+_export({ target: 'Array', proto: true }, {
+  flat: function flat(/* depthArg = 1 */) {
+    var depthArg = arguments.length ? arguments[0] : undefined;
+    var O = toObject(this);
+    var sourceLen = lengthOfArrayLike(O);
+    var depthNum = depthArg === undefined ? 1 : toIntegerOrInfinity(depthArg);
+    var A = arraySpeciesCreate(O, 0);
+    flattenIntoArray_1(A, O, O, sourceLen, 0, depthNum);
+    return A;
+  }
+});
+
+// `Array.prototype.flatMap` method
+// https://tc39.es/ecma262/#sec-array.prototype.flatmap
+_export({ target: 'Array', proto: true }, {
+  flatMap: function flatMap(callbackfn /* , thisArg */) {
+    var O = toObject(this);
+    var sourceLen = lengthOfArrayLike(O);
+    var A;
+    aCallable(callbackfn);
+    A = arraySpeciesCreate(O, 0);
+    flattenIntoArray_1(A, O, O, sourceLen, 0, 1, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
+    return A;
+  }
+});
+
+var defineProperty$3 = objectDefineProperty.f;
+
+var UNSCOPABLES = wellKnownSymbol('unscopables');
+var ArrayPrototype = Array.prototype;
+
+// Array.prototype[@@unscopables]
+// https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
+if (ArrayPrototype[UNSCOPABLES] === undefined) {
+  defineProperty$3(ArrayPrototype, UNSCOPABLES, {
+    configurable: true,
+    value: objectCreate(null)
+  });
+}
+
+// add a key to Array.prototype[@@unscopables]
+var addToUnscopables = function (key) {
+  ArrayPrototype[UNSCOPABLES][key] = true;
+};
+
+var $includes = arrayIncludes.includes;
+
+
+
+// FF99+ bug
+var BROKEN_ON_SPARSE = fails(function () {
+  // eslint-disable-next-line es/no-array-prototype-includes -- detection
+  return !Array(1).includes();
+});
+
+// Safari 26.4- bug
+var BROKEN_ON_SPARSE_WITH_FROM_INDEX = fails(function () {
+  // eslint-disable-next-line no-sparse-arrays, es/no-array-prototype-includes -- detection
+  return [, 1].includes(undefined, 1);
+});
+
+// `Array.prototype.includes` method
+// https://tc39.es/ecma262/#sec-array.prototype.includes
+_export({ target: 'Array', proto: true, forced: BROKEN_ON_SPARSE || BROKEN_ON_SPARSE_WITH_FROM_INDEX }, {
+  includes: function includes(el /* , fromIndex = 0 */) {
+    return $includes(this, el, arguments.length > 1 ? arguments[1] : undefined);
+  }
+});
+
+// https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
+addToUnscopables('includes');
+
+var arrayMethodIsStrict = function (METHOD_NAME, argument) {
+  var method = [][METHOD_NAME];
+  return !!method && fails(function () {
+    // eslint-disable-next-line no-useless-call -- required for testing
+    method.call(null, argument || function () { return 1; }, 1);
+  });
+};
+
+/* eslint-disable es/no-array-prototype-indexof -- required for testing */
+
+
+var $indexOf = arrayIncludes.indexOf;
+
+
+var nativeIndexOf = functionUncurryThisClause([].indexOf);
+
+var NEGATIVE_ZERO = !!nativeIndexOf && 1 / nativeIndexOf([1], 1, -0) < 0;
+var FORCED$2 = NEGATIVE_ZERO || !arrayMethodIsStrict('indexOf');
+
+// `Array.prototype.indexOf` method
+// https://tc39.es/ecma262/#sec-array.prototype.indexof
+_export({ target: 'Array', proto: true, forced: FORCED$2 }, {
+  indexOf: function indexOf(searchElement /* , fromIndex = 0 */) {
+    var fromIndex = arguments.length > 1 ? arguments[1] : undefined;
+    return NEGATIVE_ZERO
+      // convert -0 to +0
+      ? nativeIndexOf(this, searchElement, fromIndex) || 0
+      : $indexOf(this, searchElement, fromIndex);
+  }
+});
+
+var iterators = Object.create ? Object.create(null) : {};
+
+var correctPrototypeGetter = !fails(function () {
+  function F() { /* empty */ }
+  F.prototype.constructor = null;
+  // eslint-disable-next-line es/no-object-getprototypeof -- required for testing
+  return Object.getPrototypeOf(new F()) !== F.prototype;
+});
+
+var IE_PROTO$1 = sharedKey('IE_PROTO');
+var $Object$4 = Object;
+var ObjectPrototype$1 = $Object$4.prototype;
+
+// `Object.getPrototypeOf` method
+// https://tc39.es/ecma262/#sec-object.getprototypeof
+// eslint-disable-next-line es/no-object-getprototypeof -- safe
+var objectGetPrototypeOf = correctPrototypeGetter ? $Object$4.getPrototypeOf : function (O) {
+  var object = toObject(O);
+  if (hasOwnProperty_1(object, IE_PROTO$1)) return object[IE_PROTO$1];
+  var constructor = object.constructor;
+  if (isCallable(constructor) && object instanceof constructor) {
+    return constructor.prototype;
+  } return object instanceof $Object$4 ? ObjectPrototype$1 : null;
+};
+
+var ITERATOR = wellKnownSymbol('iterator');
+var BUGGY_SAFARI_ITERATORS = false;
+
+// `%IteratorPrototype%` object
+// https://tc39.es/ecma262/#sec-%iteratorprototype%-object
+var IteratorPrototype, PrototypeOfArrayIteratorPrototype, arrayIterator;
+
+/* eslint-disable es/no-array-prototype-keys -- safe */
+if ([].keys) {
+  arrayIterator = [].keys();
+  // Safari 8 has buggy iterators w/o `next`
+  if (!('next' in arrayIterator)) BUGGY_SAFARI_ITERATORS = true;
+  else {
+    PrototypeOfArrayIteratorPrototype = objectGetPrototypeOf(objectGetPrototypeOf(arrayIterator));
+    if (PrototypeOfArrayIteratorPrototype !== Object.prototype) IteratorPrototype = PrototypeOfArrayIteratorPrototype;
+  }
+}
+
+var NEW_ITERATOR_PROTOTYPE = !isObject(IteratorPrototype) || fails(function () {
+  var test = {};
+  // FF44- legacy iterators case
+  return IteratorPrototype[ITERATOR].call(test) !== test;
+});
+
+if (NEW_ITERATOR_PROTOTYPE) IteratorPrototype = {};
+
+// `%IteratorPrototype%[@@iterator]()` method
+// https://tc39.es/ecma262/#sec-%iteratorprototype%-@@iterator
+if (!isCallable(IteratorPrototype[ITERATOR])) {
+  defineBuiltIn(IteratorPrototype, ITERATOR, function () {
+    return this;
+  });
+}
+
+var iteratorsCore = {
+  IteratorPrototype: IteratorPrototype,
+  BUGGY_SAFARI_ITERATORS: BUGGY_SAFARI_ITERATORS
+};
+
+var IteratorPrototype$1 = iteratorsCore.IteratorPrototype;
+
+
+
+
+
+var returnThis = function () { return this; };
+
+var iteratorCreateConstructor = function (IteratorConstructor, NAME, next, ENUMERABLE_NEXT) {
+  var TO_STRING_TAG = NAME + ' Iterator';
+  IteratorConstructor.prototype = objectCreate(IteratorPrototype$1, { next: createPropertyDescriptor(+!ENUMERABLE_NEXT, next) });
+  setToStringTag(IteratorConstructor, TO_STRING_TAG, false);
+  iterators[TO_STRING_TAG] = returnThis;
+  return IteratorConstructor;
+};
+
+var functionUncurryThisAccessor = function (object, key, method) {
+  try {
+    // eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+    return functionUncurryThis(aCallable(Object.getOwnPropertyDescriptor(object, key)[method]));
+  } catch (error) { /* empty */ }
+};
+
+var isPossiblePrototype = function (argument) {
+  return isObject(argument) || argument === null;
+};
+
+var $String$5 = String;
+var $TypeError$9 = TypeError;
+
+var aPossiblePrototype = function (argument) {
+  if (isPossiblePrototype(argument)) return argument;
+  throw new $TypeError$9("Can't set " + $String$5(argument) + ' as a prototype');
+};
+
+/* eslint-disable no-proto -- safe */
+
+
+
+
+
+// `Object.setPrototypeOf` method
+// https://tc39.es/ecma262/#sec-object.setprototypeof
+// Works with __proto__ only. Old v8 can't work with null proto objects.
+// eslint-disable-next-line es/no-object-setprototypeof -- safe
+var objectSetPrototypeOf = Object.setPrototypeOf || ('__proto__' in {} ? function () {
+  var CORRECT_SETTER = false;
+  var test = {};
+  var setter;
+  try {
+    setter = functionUncurryThisAccessor(Object.prototype, '__proto__', 'set');
+    setter(test, []);
+    CORRECT_SETTER = test instanceof Array;
+  } catch (error) { /* empty */ }
+  return function setPrototypeOf(O, proto) {
+    requireObjectCoercible(O);
+    aPossiblePrototype(proto);
+    if (!isObject(O)) return O;
+    if (CORRECT_SETTER) setter(O, proto);
+    else O.__proto__ = proto;
+    return O;
+  };
+}() : undefined);
+
+var PROPER_FUNCTION_NAME = functionName.PROPER;
+var CONFIGURABLE_FUNCTION_NAME = functionName.CONFIGURABLE;
+var IteratorPrototype$2 = iteratorsCore.IteratorPrototype;
+var BUGGY_SAFARI_ITERATORS$1 = iteratorsCore.BUGGY_SAFARI_ITERATORS;
+var ITERATOR$1 = wellKnownSymbol('iterator');
+var KEYS = 'keys';
+var VALUES = 'values';
+var ENTRIES = 'entries';
+
+var returnThis$1 = function () { return this; };
+
+var iteratorDefine = function (Iterable, NAME, IteratorConstructor, next, DEFAULT, IS_SET, FORCED) {
+  iteratorCreateConstructor(IteratorConstructor, NAME, next);
+
+  var getIterationMethod = function (KIND) {
+    if (KIND === DEFAULT && defaultIterator) return defaultIterator;
+    if (!BUGGY_SAFARI_ITERATORS$1 && KIND && KIND in IterablePrototype) return IterablePrototype[KIND];
+
+    switch (KIND) {
+      case KEYS: return function keys() { return new IteratorConstructor(this, KIND); };
+      case VALUES: return function values() { return new IteratorConstructor(this, KIND); };
+      case ENTRIES: return function entries() { return new IteratorConstructor(this, KIND); };
+    }
+
+    return function () { return new IteratorConstructor(this); };
+  };
+
+  var TO_STRING_TAG = NAME + ' Iterator';
+  var INCORRECT_VALUES_NAME = false;
+  var IterablePrototype = Iterable.prototype;
+  var nativeIterator = IterablePrototype[ITERATOR$1]
+    || IterablePrototype['@@iterator']
+    || DEFAULT && IterablePrototype[DEFAULT];
+  var defaultIterator = !BUGGY_SAFARI_ITERATORS$1 && nativeIterator || getIterationMethod(DEFAULT);
+  var anyNativeIterator = NAME === 'Array' ? IterablePrototype.entries || nativeIterator : nativeIterator;
+  var CurrentIteratorPrototype, methods, KEY;
+
+  // fix native
+  if (anyNativeIterator) {
+    CurrentIteratorPrototype = objectGetPrototypeOf(anyNativeIterator.call(new Iterable()));
+    if (CurrentIteratorPrototype !== Object.prototype && CurrentIteratorPrototype.next) {
+      if ( objectGetPrototypeOf(CurrentIteratorPrototype) !== IteratorPrototype$2) {
+        if (objectSetPrototypeOf) {
+          objectSetPrototypeOf(CurrentIteratorPrototype, IteratorPrototype$2);
+        } else if (!isCallable(CurrentIteratorPrototype[ITERATOR$1])) {
+          defineBuiltIn(CurrentIteratorPrototype, ITERATOR$1, returnThis$1);
+        }
+      }
+      // Set @@toStringTag to native iterators
+      setToStringTag(CurrentIteratorPrototype, TO_STRING_TAG, true);
+    }
+  }
+
+  // fix Array.prototype.{ values, @@iterator }.name in V8 / FF
+  if (PROPER_FUNCTION_NAME && DEFAULT === VALUES && nativeIterator && nativeIterator.name !== VALUES) {
+    if ( CONFIGURABLE_FUNCTION_NAME) {
+      createNonEnumerableProperty(IterablePrototype, 'name', VALUES);
+    } else {
+      INCORRECT_VALUES_NAME = true;
+      defaultIterator = function values() { return functionCall(nativeIterator, this); };
+    }
+  }
+
+  // export additional methods
+  if (DEFAULT) {
+    methods = {
+      values: getIterationMethod(VALUES),
+      keys: IS_SET ? defaultIterator : getIterationMethod(KEYS),
+      entries: getIterationMethod(ENTRIES)
+    };
+    if (FORCED) for (KEY in methods) {
+      if (BUGGY_SAFARI_ITERATORS$1 || INCORRECT_VALUES_NAME || !(KEY in IterablePrototype)) {
+        defineBuiltIn(IterablePrototype, KEY, methods[KEY]);
+      }
+    } else _export({ target: NAME, proto: true, forced: BUGGY_SAFARI_ITERATORS$1 || INCORRECT_VALUES_NAME }, methods);
+  }
+
+  // define iterator
+  if ( IterablePrototype[ITERATOR$1] !== defaultIterator) {
+    defineBuiltIn(IterablePrototype, ITERATOR$1, defaultIterator, { name: DEFAULT });
+  }
+  iterators[NAME] = defaultIterator;
+
+  return methods;
+};
+
+// `CreateIterResultObject` abstract operation
+// https://tc39.es/ecma262/#sec-createiterresultobject
+var createIterResultObject = function (value, done) {
+  return { value: value, done: done };
+};
+
+var defineProperty$4 = objectDefineProperty.f;
+
+
+
+
+
+var ARRAY_ITERATOR = 'Array Iterator';
+var setInternalState$1 = internalState.set;
+var getInternalState$2 = internalState.getterFor(ARRAY_ITERATOR);
+
+// `Array.prototype.entries` method
+// https://tc39.es/ecma262/#sec-array.prototype.entries
+// `Array.prototype.keys` method
+// https://tc39.es/ecma262/#sec-array.prototype.keys
+// `Array.prototype.values` method
+// https://tc39.es/ecma262/#sec-array.prototype.values
+// `Array.prototype[@@iterator]` method
+// https://tc39.es/ecma262/#sec-array.prototype-@@iterator
+// `CreateArrayIterator` internal method
+// https://tc39.es/ecma262/#sec-createarrayiterator
+var es_array_iterator = iteratorDefine(Array, 'Array', function (iterated, kind) {
+  setInternalState$1(this, {
+    type: ARRAY_ITERATOR,
+    target: toIndexedObject(iterated), // target
+    index: 0,                          // next index
+    kind: kind                         // kind
+  });
+// `%ArrayIteratorPrototype%.next` method
+// https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
+}, function () {
+  var state = getInternalState$2(this);
+  var target = state.target;
+  var index = state.index++;
+  if (!target || index >= target.length) {
+    state.target = null;
+    return createIterResultObject(undefined, true);
+  }
+  switch (state.kind) {
+    case 'keys': return createIterResultObject(index, false);
+    case 'values': return createIterResultObject(target[index], false);
+  } return createIterResultObject([index, target[index]], false);
+}, 'values');
+
+// argumentsList[@@iterator] is %ArrayProto_values%
+// https://tc39.es/ecma262/#sec-createunmappedargumentsobject
+// https://tc39.es/ecma262/#sec-createmappedargumentsobject
+var values = iterators.Arguments = iterators.Array;
+
+// https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
+addToUnscopables('keys');
+addToUnscopables('values');
+addToUnscopables('entries');
+
+// V8 ~ Chrome 45- bug
+if ( descriptors && values.name !== 'values') try {
+  defineProperty$4(values, 'name', { value: 'values' });
+} catch (error) { /* empty */ }
+
+var nativeJoin = functionUncurryThis([].join);
+
+var ES3_STRINGS = indexedObject !== Object;
+var FORCED$3 = ES3_STRINGS || !arrayMethodIsStrict('join', ',');
+
+// `Array.prototype.join` method
+// https://tc39.es/ecma262/#sec-array.prototype.join
+_export({ target: 'Array', proto: true, forced: FORCED$3 }, {
+  join: function join(separator) {
+    return nativeJoin(toIndexedObject(this), separator === undefined ? ',' : separator);
+  }
+});
+
+var $map = arrayIteration.map;
+
+
+var HAS_SPECIES_SUPPORT = arrayMethodHasSpeciesSupport('map');
+
+// `Array.prototype.map` method
+// https://tc39.es/ecma262/#sec-array.prototype.map
+// with adding support of @@species
+_export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT }, {
+  map: function map(callbackfn /* , thisArg */) {
+    return $map(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
+  }
+});
+
+var $TypeError$a = TypeError;
+
+var REDUCE_EMPTY = 'Reduce of empty array with no initial value';
+
+// `Array.prototype.{ reduce, reduceRight }` methods implementation
+var createMethod$2 = function (IS_RIGHT) {
+  return function (that, callbackfn, argumentsLength, memo) {
+    var O = toObject(that);
+    var self = indexedObject(O);
+    var length = lengthOfArrayLike(O);
+    aCallable(callbackfn);
+    if (length === 0 && argumentsLength < 2) throw new $TypeError$a(REDUCE_EMPTY);
+    var index = IS_RIGHT ? length - 1 : 0;
+    var i = IS_RIGHT ? -1 : 1;
+    if (argumentsLength < 2) while (true) {
+      if (index in self) {
+        memo = self[index];
+        index += i;
+        break;
+      }
+      index += i;
+      if (IS_RIGHT ? index < 0 : length <= index) {
+        throw new $TypeError$a(REDUCE_EMPTY);
+      }
+    }
+    for (;IS_RIGHT ? index >= 0 : length > index; index += i) if (index in self) {
+      memo = callbackfn(memo, self[index], index, O);
+    }
+    return memo;
+  };
+};
+
+var arrayReduce = {
+  // `Array.prototype.reduce` method
+  // https://tc39.es/ecma262/#sec-array.prototype.reduce
+  left: createMethod$2(false),
+  // `Array.prototype.reduceRight` method
+  // https://tc39.es/ecma262/#sec-array.prototype.reduceright
+  right: createMethod$2(true)
+};
+
+/* global Bun, Deno -- detection */
+
+
+
+
+var userAgentStartsWith = function (string) {
+  return environmentUserAgent.slice(0, string.length) === string;
+};
+
+var environment = (function () {
+  if (userAgentStartsWith('Bun/')) return 'BUN';
+  if (userAgentStartsWith('Cloudflare-Workers')) return 'CLOUDFLARE';
+  if (userAgentStartsWith('Deno/')) return 'DENO';
+  if (userAgentStartsWith('Node.js/')) return 'NODE';
+  if (globalThis_1.Bun && typeof Bun.version == 'string') return 'BUN';
+  if (globalThis_1.Deno && typeof Deno.version == 'object') return 'DENO';
+  if (classofRaw(globalThis_1.process) === 'process') return 'NODE';
+  if (globalThis_1.window && globalThis_1.document) return 'BROWSER';
+  return 'REST';
+})();
+
+var environmentIsNode = environment === 'NODE';
+
+var $reduce = arrayReduce.left;
+
+
+
+
+// Chrome 80-82 has a critical bug
+// https://bugs.chromium.org/p/chromium/issues/detail?id=1049982
+var CHROME_BUG = !environmentIsNode && environmentV8Version > 79 && environmentV8Version < 83;
+var FORCED$4 = CHROME_BUG || !arrayMethodIsStrict('reduce');
+
+// `Array.prototype.reduce` method
+// https://tc39.es/ecma262/#sec-array.prototype.reduce
+_export({ target: 'Array', proto: true, forced: FORCED$4 }, {
+  reduce: function reduce(callbackfn /* , initialValue */) {
+    var length = arguments.length;
+    return $reduce(this, callbackfn, length, length > 1 ? arguments[1] : undefined);
+  }
+});
+
+var HAS_SPECIES_SUPPORT$1 = arrayMethodHasSpeciesSupport('slice');
+
+var SPECIES$2 = wellKnownSymbol('species');
+var $Array$1 = Array;
+var max$1 = Math.max;
+
+// `Array.prototype.slice` method
+// https://tc39.es/ecma262/#sec-array.prototype.slice
+// fallback for not array-like ES3 strings and DOM objects
+_export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT$1 }, {
+  slice: function slice(start, end) {
+    var O = toIndexedObject(this);
+    var length = lengthOfArrayLike(O);
+    var k = toAbsoluteIndex(start, length);
+    var fin = toAbsoluteIndex(end === undefined ? length : end, length);
+    // inline `ArraySpeciesCreate` for usage native `Array#slice` where it's possible
+    var Constructor, result, n;
+    if (isArray(O)) {
+      Constructor = O.constructor;
+      // cross-realm fallback
+      if (isConstructor(Constructor) && (Constructor === $Array$1 || isArray(Constructor.prototype))) {
+        Constructor = undefined;
+      } else if (isObject(Constructor)) {
+        Constructor = Constructor[SPECIES$2];
+        if (Constructor === null) Constructor = undefined;
+      }
+      if (Constructor === $Array$1 || Constructor === undefined) {
+        return arraySlice(O, k, fin);
+      }
+    }
+    result = new (Constructor === undefined ? $Array$1 : Constructor)(max$1(fin - k, 0));
+    for (n = 0; k < fin; k++, n++) if (k in O) createProperty(result, n, O[k]);
+    arraySetLength(result, n);
+    return result;
+  }
+});
+
+// this method was added to unscopables after implementation
+// in popular engines, so it's moved to a separate module
+
+
+// https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
+addToUnscopables('flat');
+
+// this method was added to unscopables after implementation
+// in popular engines, so it's moved to a separate module
+
+
+// https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
+addToUnscopables('flatMap');
+
+var FUNCTION_NAME_EXISTS = functionName.EXISTS;
+
+
+
+var FunctionPrototype$2 = Function.prototype;
+var functionToString$1 = functionUncurryThis(FunctionPrototype$2.toString);
+var nameRE = /function\b(?:\s|\/\*[\S\s]*?\*\/|\/\/[^\n\r]*[\n\r]+)*([^\s(/]*)/;
+var regExpExec = functionUncurryThis(nameRE.exec);
+var NAME = 'name';
+
+// Function instances `.name` property
+// https://tc39.es/ecma262/#sec-function-instances-name
+if (descriptors && !FUNCTION_NAME_EXISTS) {
+  defineBuiltInAccessor(FunctionPrototype$2, NAME, {
+    configurable: true,
+    get: function () {
+      try {
+        return regExpExec(nameRE, functionToString$1(this))[1];
+      } catch (error) {
+        return '';
+      }
+    }
+  });
+}
+
+// makes subclassing work correct for wrapped built-ins
+var inheritIfRequired = function ($this, dummy, Wrapper) {
+  var NewTarget, NewTargetPrototype;
+  if (
+    // it can work only with native `setPrototypeOf`
+    objectSetPrototypeOf &&
+    // we haven't completely correct pre-ES6 way for getting `new.target`, so use this
+    isCallable(NewTarget = dummy.constructor) &&
+    NewTarget !== Wrapper &&
+    isObject(NewTargetPrototype = NewTarget.prototype) &&
+    NewTargetPrototype !== Wrapper.prototype
+  ) objectSetPrototypeOf($this, NewTargetPrototype);
+  return $this;
+};
+
+// a string of all valid unicode whitespaces
+var whitespaces = '\u0009\u000A\u000B\u000C\u000D\u0020\u00A0\u1680\u2000\u2001\u2002' +
+  '\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000\u2028\u2029\uFEFF';
+
+var replace$2 = functionUncurryThis(''.replace);
+var ltrim = RegExp('^[' + whitespaces + ']+');
+var rtrim = RegExp('(^|[^' + whitespaces + '])[' + whitespaces + ']+$');
+
+// `String.prototype.{ trim, trimStart, trimEnd, trimLeft, trimRight }` methods implementation
+var createMethod$3 = function (TYPE) {
+  return function ($this) {
+    var string = toString_1(requireObjectCoercible($this));
+    if (TYPE & 1) string = replace$2(string, ltrim, '');
+    if (TYPE & 2) string = replace$2(string, rtrim, '$1');
+    return string;
+  };
+};
+
+var stringTrim = {
+  // `String.prototype.{ trimLeft, trimStart }` methods
+  // https://tc39.es/ecma262/#sec-string.prototype.trimstart
+  start: createMethod$3(1),
+  // `String.prototype.{ trimRight, trimEnd }` methods
+  // https://tc39.es/ecma262/#sec-string.prototype.trimend
+  end: createMethod$3(2),
+  // `String.prototype.trim` method
+  // https://tc39.es/ecma262/#sec-string.prototype.trim
+  trim: createMethod$3(3)
+};
+
+var getOwnPropertyNames = objectGetOwnPropertyNames.f;
+var getOwnPropertyDescriptor$3 = objectGetOwnPropertyDescriptor.f;
+var defineProperty$5 = objectDefineProperty.f;
+
+var trim = stringTrim.trim;
+
+var NUMBER = 'Number';
+var NativeNumber = globalThis_1[NUMBER];
+var PureNumberNamespace = path[NUMBER];
+var NumberPrototype = NativeNumber.prototype;
+var TypeError$3 = globalThis_1.TypeError;
+var stringSlice$2 = functionUncurryThis(''.slice);
+var charCodeAt$1 = functionUncurryThis(''.charCodeAt);
+
+// `ToNumeric` abstract operation
+// https://tc39.es/ecma262/#sec-tonumeric
+var toNumeric = function (value) {
+  var primValue = toPrimitive(value, 'number');
+  return typeof primValue == 'bigint' ? primValue : toNumber(primValue);
+};
+
+// `ToNumber` abstract operation
+// https://tc39.es/ecma262/#sec-tonumber
+var toNumber = function (argument) {
+  var it = toPrimitive(argument, 'number');
+  var first, third, radix, maxCode, digits, length, index, code;
+  if (isSymbol(it)) throw new TypeError$3('Cannot convert a Symbol value to a number');
+  if (typeof it == 'string' && it.length > 2) {
+    it = trim(it);
+    first = charCodeAt$1(it, 0);
+    if (first === 43 || first === 45) {
+      third = charCodeAt$1(it, 2);
+      if (third === 88 || third === 120) return NaN; // Number('+0x1') should be NaN, old V8 fix
+    } else if (first === 48) {
+      switch (charCodeAt$1(it, 1)) {
+        // fast equal of /^0b[01]+$/i
+        case 66:
+        case 98:
+          radix = 2;
+          maxCode = 49;
+          break;
+        // fast equal of /^0o[0-7]+$/i
+        case 79:
+        case 111:
+          radix = 8;
+          maxCode = 55;
+          break;
+        default:
+          return +it;
+      }
+      digits = stringSlice$2(it, 2);
+      length = digits.length;
+      for (index = 0; index < length; index++) {
+        code = charCodeAt$1(digits, index);
+        // parseInt parses a string to a first unavailable symbol
+        // but ToNumber should return NaN if a string contains unavailable symbols
+        if (code < 48 || code > maxCode) return NaN;
+      } return parseInt(digits, radix);
+    }
+  } return +it;
+};
+
+var FORCED$5 = isForced_1(NUMBER, !NativeNumber(' 0o1') || !NativeNumber('0b1') || NativeNumber('+0x1'));
+
+var calledWithNew = function (dummy) {
+  // includes check on 1..constructor(foo) case
+  return objectIsPrototypeOf(NumberPrototype, dummy) && fails(function () { thisNumberValue(dummy); });
+};
+
+// `Number` constructor
+// https://tc39.es/ecma262/#sec-number-constructor
+var NumberWrapper = function Number(value) {
+  var n = arguments.length < 1 ? 0 : NativeNumber(toNumeric(value));
+  return calledWithNew(this) ? inheritIfRequired(Object(n), this, NumberWrapper) : n;
+};
+
+NumberWrapper.prototype = NumberPrototype;
+if (FORCED$5 && !isPure) NumberPrototype.constructor = NumberWrapper;
+
+_export({ global: true, constructor: true, wrap: true, forced: FORCED$5 }, {
+  Number: NumberWrapper
+});
+
+// Use `internal/copy-constructor-properties` helper in `core-js@4`
+var copyConstructorProperties$1 = function (target, source) {
+  for (var keys = descriptors ? getOwnPropertyNames(source) : (
+    // ES3:
+    'MAX_VALUE,MIN_VALUE,NaN,NEGATIVE_INFINITY,POSITIVE_INFINITY,' +
+    // ES2015 (in case, if modules with ES2015 Number statics required before):
+    'EPSILON,MAX_SAFE_INTEGER,MIN_SAFE_INTEGER,isFinite,isInteger,isNaN,isSafeInteger,parseFloat,parseInt,' +
+    // ESNext
+    'fromString,range'
+  ).split(','), j = 0, key; keys.length > j; j++) {
+    if (hasOwnProperty_1(source, key = keys[j]) && !hasOwnProperty_1(target, key)) {
+      defineProperty$5(target, key, getOwnPropertyDescriptor$3(source, key));
+    }
+  }
+};
+if (FORCED$5 || isPure) copyConstructorProperties$1(path[NUMBER], NativeNumber);
+
+// eslint-disable-next-line es/no-object-assign -- safe
+var $assign = Object.assign;
+// eslint-disable-next-line es/no-object-defineproperty -- required for testing
+var defineProperty$6 = Object.defineProperty;
+var concat$1 = functionUncurryThis([].concat);
+
+// `Object.assign` method
+// https://tc39.es/ecma262/#sec-object.assign
+var objectAssign = !$assign || fails(function () {
+  // should have correct order of operations (Edge bug)
+  if (descriptors && $assign({ b: 1 }, $assign(defineProperty$6({}, 'a', {
+    enumerable: true,
+    get: function () {
+      defineProperty$6(this, 'b', {
+        value: 3,
+        enumerable: false
+      });
+    }
+  }), { b: 2 })).b !== 1) return true;
+  // should work with symbols and should have deterministic property order (V8 bug)
+  var A = {};
+  var B = {};
+  // eslint-disable-next-line es/no-symbol -- safe
+  var symbol = Symbol('assign detection');
+  var alphabet = 'abcdefghijklmnopqrst';
+  A[symbol] = 7;
+  // eslint-disable-next-line es/no-array-prototype-foreach -- safe
+  alphabet.split('').forEach(function (chr) { B[chr] = chr; });
+  return $assign({}, A)[symbol] !== 7 || objectKeys($assign({}, B)).join('') !== alphabet;
+}) ? function assign(target, source) { // eslint-disable-line no-unused-vars -- required for `.length`
+  var T = toObject(target);
+  var argumentsLength = arguments.length;
+  var index = 1;
+  var getOwnPropertySymbols = objectGetOwnPropertySymbols.f;
+  var propertyIsEnumerable = objectPropertyIsEnumerable.f;
+  while (argumentsLength > index) {
+    var S = indexedObject(arguments[index++]);
+    var keys = getOwnPropertySymbols ? concat$1(objectKeys(S), getOwnPropertySymbols(S)) : objectKeys(S);
+    var length = keys.length;
+    var j = 0;
+    var key;
+    while (length > j) {
+      key = keys[j++];
+      if (!descriptors || functionCall(propertyIsEnumerable, S, key)) T[key] = S[key];
+    }
+  } return T;
+} : $assign;
+
+// `Object.assign` method
+// https://tc39.es/ecma262/#sec-object.assign
+// eslint-disable-next-line es/no-object-assign -- required for testing
+_export({ target: 'Object', stat: true, arity: 2, forced: Object.assign !== objectAssign }, {
+  assign: objectAssign
+});
+
+var nativeGetOwnPropertyDescriptor$1 = objectGetOwnPropertyDescriptor.f;
+
+
+var FORCED$6 = !descriptors || fails(function () { nativeGetOwnPropertyDescriptor$1(1); });
+
+// `Object.getOwnPropertyDescriptor` method
+// https://tc39.es/ecma262/#sec-object.getownpropertydescriptor
+_export({ target: 'Object', stat: true, forced: FORCED$6, sham: !descriptors }, {
+  getOwnPropertyDescriptor: function getOwnPropertyDescriptor(it, key) {
+    return nativeGetOwnPropertyDescriptor$1(toIndexedObject(it), key);
+  }
+});
+
+var FAILS_ON_PRIMITIVES = fails(function () { objectGetPrototypeOf(1); });
+
+// `Object.getPrototypeOf` method
+// https://tc39.es/ecma262/#sec-object.getprototypeof
+_export({ target: 'Object', stat: true, forced: FAILS_ON_PRIMITIVES, sham: !correctPrototypeGetter }, {
+  getPrototypeOf: function getPrototypeOf(it) {
+    return objectGetPrototypeOf(toObject(it));
+  }
+});
+
+var FAILS_ON_PRIMITIVES$1 = fails(function () { objectKeys(1); });
+
+// `Object.keys` method
+// https://tc39.es/ecma262/#sec-object.keys
+_export({ target: 'Object', stat: true, forced: FAILS_ON_PRIMITIVES$1 }, {
+  keys: function keys(it) {
+    return objectKeys(toObject(it));
+  }
+});
+
+// `Object.setPrototypeOf` method
+// https://tc39.es/ecma262/#sec-object.setprototypeof
+_export({ target: 'Object', stat: true }, {
+  setPrototypeOf: objectSetPrototypeOf
+});
+
+// `Object.prototype.toString` method implementation
+// https://tc39.es/ecma262/#sec-object.prototype.tostring
+var objectToString = toStringTagSupport ? {}.toString : function toString() {
+  return '[object ' + classof(this) + ']';
+};
+
+// `Object.prototype.toString` method
+// https://tc39.es/ecma262/#sec-object.prototype.tostring
+if (!toStringTagSupport) {
+  defineBuiltIn(Object.prototype, 'toString', objectToString, { unsafe: true });
+}
+
+var MATCH = wellKnownSymbol('match');
+
+// `IsRegExp` abstract operation
+// https://tc39.es/ecma262/#sec-isregexp
+var isRegexp = function (it) {
+  var isRegExp;
+  return isObject(it) && ((isRegExp = it[MATCH]) !== undefined ? !!isRegExp : classofRaw(it) === 'RegExp');
+};
+
+// babel-minify and Closure Compiler transpiles RegExp('.', 'd') -> /./d and it causes SyntaxError
+var RegExp$1 = globalThis_1.RegExp;
+
+var FLAGS_GETTER_IS_CORRECT = !fails(function () {
+  var INDICES_SUPPORT = true;
+  try {
+    RegExp$1('.', 'd');
+  } catch (error) {
+    INDICES_SUPPORT = false;
+  }
+
+  var O = {};
+  // modern V8 bug
+  var calls = '';
+  var expected = INDICES_SUPPORT ? 'dgimsy' : 'gimsy';
+
+  var addGetter = function (key, chr) {
+    // eslint-disable-next-line es/no-object-defineproperty -- safe
+    Object.defineProperty(O, key, { get: function () {
+      calls += chr;
+      return true;
+    } });
+  };
+
+  var pairs = {
+    dotAll: 's',
+    global: 'g',
+    ignoreCase: 'i',
+    multiline: 'm',
+    sticky: 'y'
+  };
+
+  if (INDICES_SUPPORT) pairs.hasIndices = 'd';
+
+  for (var key in pairs) addGetter(key, pairs[key]);
+
+  // eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+  var result = Object.getOwnPropertyDescriptor(RegExp$1.prototype, 'flags').get.call(O);
+
+  return result !== expected || calls !== expected;
+});
+
+var regexpFlagsDetection = { correct: FLAGS_GETTER_IS_CORRECT };
+
+// `RegExp.prototype.flags` getter implementation
+// https://tc39.es/ecma262/#sec-get-regexp.prototype.flags
+var regexpFlags = function () {
+  var that = anObject(this);
+  var result = '';
+  if (that.hasIndices) result += 'd';
+  if (that.global) result += 'g';
+  if (that.ignoreCase) result += 'i';
+  if (that.multiline) result += 'm';
+  if (that.dotAll) result += 's';
+  if (that.unicode) result += 'u';
+  if (that.unicodeSets) result += 'v';
+  if (that.sticky) result += 'y';
+  return result;
+};
+
+var RegExpPrototype = RegExp.prototype;
+
+var regexpGetFlags = regexpFlagsDetection.correct ? function (it) {
+  return it.flags;
+} : function (it) {
+  return (!regexpFlagsDetection.correct && objectIsPrototypeOf(RegExpPrototype, it) && !hasOwnProperty_1(it, 'flags'))
+    ? functionCall(regexpFlags, it)
+    : it.flags;
+};
+
+// babel-minify and Closure Compiler transpiles RegExp('a', 'y') -> /a/y and it causes SyntaxError
+var $RegExp = globalThis_1.RegExp;
+
+var UNSUPPORTED_Y = fails(function () {
+  var re = $RegExp('a', 'y');
+  re.lastIndex = 2;
+  return re.exec('abcd') !== null;
+});
+
+// UC Browser bug
+// https://github.com/zloirock/core-js/issues/1008
+var MISSED_STICKY = UNSUPPORTED_Y || fails(function () {
+  return !$RegExp('a', 'y').sticky;
+});
+
+var BROKEN_CARET = UNSUPPORTED_Y || fails(function () {
+  // https://bugzilla.mozilla.org/show_bug.cgi?id=773687
+  var re = $RegExp('^r', 'gy');
+  re.lastIndex = 2;
+  return re.exec('str') !== null;
+});
+
+var regexpStickyHelpers = {
+  BROKEN_CARET: BROKEN_CARET,
+  MISSED_STICKY: MISSED_STICKY,
+  UNSUPPORTED_Y: UNSUPPORTED_Y
+};
+
+var defineProperty$7 = objectDefineProperty.f;
+
+var proxyAccessor = function (Target, Source, key) {
+  key in Target || defineProperty$7(Target, key, {
+    configurable: true,
+    get: function () { return Source[key]; },
+    set: function (it) { Source[key] = it; }
+  });
+};
+
+var SPECIES$3 = wellKnownSymbol('species');
+
+var setSpecies = function (CONSTRUCTOR_NAME) {
+  var Constructor = getBuiltIn(CONSTRUCTOR_NAME);
+
+  if (descriptors && Constructor && !Constructor[SPECIES$3]) {
+    defineBuiltInAccessor(Constructor, SPECIES$3, {
+      configurable: true,
+      get: function () { return this; }
+    });
+  }
+};
+
+// babel-minify and Closure Compiler transpiles RegExp('.', 's') -> /./s and it causes SyntaxError
+var $RegExp$1 = globalThis_1.RegExp;
+
+var regexpUnsupportedDotAll = fails(function () {
+  var re = $RegExp$1('.', 's');
+  return !(re.dotAll && re.test('\n') && re.flags === 's');
+});
+
+// babel-minify and Closure Compiler transpiles RegExp('(?<a>b)', 'g') -> /(?<a>b)/g and it causes SyntaxError
+var $RegExp$2 = globalThis_1.RegExp;
+
+var regexpUnsupportedNcg = fails(function () {
+  var re = $RegExp$2('(?<a>b)', 'g');
+  return re.exec('b').groups.a !== 'b' ||
+    'b'.replace(re, '$<a>c') !== 'bc';
+});
+
+var getOwnPropertyNames$1 = objectGetOwnPropertyNames.f;
+
+
+
+
+
+
+
+
+
+var enforceInternalState = internalState.enforce;
+
+
+
+
+
+var MATCH$1 = wellKnownSymbol('match');
+var NativeRegExp = globalThis_1.RegExp;
+var RegExpPrototype$1 = NativeRegExp.prototype;
+var SyntaxError$1 = globalThis_1.SyntaxError;
+var exec$3 = functionUncurryThis(RegExpPrototype$1.exec);
+var charAt$1 = functionUncurryThis(''.charAt);
+var replace$3 = functionUncurryThis(''.replace);
+var stringIndexOf = functionUncurryThis(''.indexOf);
+var stringSlice$3 = functionUncurryThis(''.slice);
+// TODO: Use only proper RegExpIdentifierName
+var IS_NCG = /^\?<[^\s\d!#%&*+<=>@^][^\s!#%&*+<=>@^]*>/;
+var re1 = /a/g;
+var re2 = /a/g;
+
+// "new" should create a new object, old webkit bug
+var CORRECT_NEW = new NativeRegExp(re1) !== re1;
+
+var MISSED_STICKY$1 = regexpStickyHelpers.MISSED_STICKY;
+var UNSUPPORTED_Y$1 = regexpStickyHelpers.UNSUPPORTED_Y;
+
+var BASE_FORCED = descriptors &&
+  (!CORRECT_NEW || MISSED_STICKY$1 || regexpUnsupportedDotAll || regexpUnsupportedNcg || fails(function () {
+    re2[MATCH$1] = false;
+    // RegExp constructor can alter flags and IsRegExp works correct with @@match
+    // eslint-disable-next-line sonarjs/inconsistent-function-call -- required for testing
+    return NativeRegExp(re1) !== re1 || NativeRegExp(re2) === re2 || String(NativeRegExp(re1, 'i')) !== '/a/i';
+  }));
+
+var handleDotAll = function (string) {
+  var length = string.length;
+  var index = 0;
+  var result = '';
+  var brackets = false;
+  var chr;
+  for (; index < length; index++) {
+    chr = charAt$1(string, index);
+    if (chr === '\\') {
+      result += chr + charAt$1(string, ++index);
+      continue;
+    }
+    if (!brackets && chr === '.') {
+      result += '[\\s\\S]';
+    } else {
+      if (chr === '[') {
+        brackets = true;
+      } else if (chr === ']') {
+        brackets = false;
+      } result += chr;
+    }
+  } return result;
+};
+
+var handleNCG = function (string) {
+  var length = string.length;
+  var index = 0;
+  var result = '';
+  var named = [];
+  var names = objectCreate(null);
+  var brackets = false;
+  var ncg = false;
+  var groupid = 0;
+  var groupname = '';
+  var chr;
+  for (; index < length; index++) {
+    chr = charAt$1(string, index);
+    if (chr === '\\') {
+      chr += charAt$1(string, ++index);
+      // use `\x5c` for escaped backslash to avoid corruption by `\k<name>` to `\N` replacement below
+      if (!ncg && charAt$1(chr, 1) === '\\') {
+        result += '\\x5c';
+        continue;
+      }
+    } else if (chr === ']') {
+      brackets = false;
+    } else if (!brackets) switch (true) {
+      case chr === '[':
+        brackets = true;
+        break;
+      case chr === '(':
+        result += chr;
+        if (exec$3(IS_NCG, stringSlice$3(string, index + 1))) {
+          index += 2;
+          ncg = true;
+          groupid++;
+        } else if (charAt$1(string, index + 1) !== '?') {
+          groupid++;
+        }
+        continue;
+      case chr === '>' && ncg:
+        if (groupname === '' || hasOwnProperty_1(names, groupname)) {
+          throw new SyntaxError$1('Invalid capture group name');
+        }
+        names[groupname] = true;
+        named[named.length] = [groupname, groupid];
+        ncg = false;
+        groupname = '';
+        continue;
+    }
+    if (ncg) groupname += chr;
+    else result += chr;
+  }
+  // convert `\k<name>` backreferences to numbered backreferences
+  for (var ni = 0; ni < named.length; ni++) {
+    var backref = '\\k<' + named[ni][0] + '>';
+    var numRef = '\\' + named[ni][1];
+    while (stringIndexOf(result, backref) > -1) {
+      result = replace$3(result, backref, numRef);
+    }
+  } return [result, named];
+};
+
+// `RegExp` constructor
+// https://tc39.es/ecma262/#sec-regexp-constructor
+if (isForced_1('RegExp', BASE_FORCED)) {
+  var RegExpWrapper = function RegExp(pattern, flags) {
+    var thisIsRegExp = objectIsPrototypeOf(RegExpPrototype$1, this);
+    var patternIsRegExp = isRegexp(pattern);
+    var flagsAreUndefined = flags === undefined;
+    var groups = [];
+    var rawPattern = pattern;
+    var rawFlags, dotAll, sticky, handled, result, state;
+
+    if (!thisIsRegExp && patternIsRegExp && flagsAreUndefined && pattern.constructor === RegExpWrapper) {
+      return pattern;
+    }
+
+    if (patternIsRegExp || objectIsPrototypeOf(RegExpPrototype$1, pattern)) {
+      pattern = pattern.source;
+      if (flagsAreUndefined) flags = regexpGetFlags(rawPattern);
+    }
+
+    pattern = pattern === undefined ? '' : toString_1(pattern);
+    flags = flags === undefined ? '' : toString_1(flags);
+    rawPattern = pattern;
+
+    if (regexpUnsupportedDotAll && 'dotAll' in re1) {
+      dotAll = !!flags && stringIndexOf(flags, 's') > -1;
+      if (dotAll) flags = replace$3(flags, /s/g, '');
+    }
+
+    rawFlags = flags;
+
+    if (MISSED_STICKY$1 && 'sticky' in re1) {
+      sticky = !!flags && stringIndexOf(flags, 'y') > -1;
+      if (sticky && UNSUPPORTED_Y$1) flags = replace$3(flags, /y/g, '');
+    }
+
+    if (regexpUnsupportedNcg) {
+      handled = handleNCG(pattern);
+      pattern = handled[0];
+      groups = handled[1];
+    }
+
+    result = inheritIfRequired(NativeRegExp(pattern, flags), thisIsRegExp ? this : RegExpPrototype$1, RegExpWrapper);
+
+    if (dotAll || sticky || groups.length) {
+      state = enforceInternalState(result);
+      if (dotAll) {
+        state.dotAll = true;
+        state.raw = RegExpWrapper(handleDotAll(pattern), rawFlags);
+      }
+      if (sticky) state.sticky = true;
+      if (groups.length) state.groups = groups;
+    }
+
+    if (pattern !== rawPattern) try {
+      // fails in old engines, but we have no alternatives for unsupported regex syntax
+      createNonEnumerableProperty(result, 'source', rawPattern === '' ? '(?:)' : rawPattern);
+    } catch (error) { /* empty */ }
+
+    return result;
+  };
+
+  for (var keys$1 = getOwnPropertyNames$1(NativeRegExp), index = 0; keys$1.length > index;) {
+    proxyAccessor(RegExpWrapper, NativeRegExp, keys$1[index++]);
+  }
+
+  RegExpPrototype$1.constructor = RegExpWrapper;
+  RegExpWrapper.prototype = RegExpPrototype$1;
+  defineBuiltIn(globalThis_1, 'RegExp', RegExpWrapper, { constructor: true });
+}
+
+// https://tc39.es/ecma262/#sec-get-regexp-@@species
+setSpecies('RegExp');
+
+/* eslint-disable regexp/no-empty-capturing-group, regexp/no-empty-group, regexp/no-lazy-ends -- testing */
+/* eslint-disable regexp/no-useless-quantifier -- testing */
+
+
+
+
+
+
+
+var getInternalState$3 = internalState.get;
+
+
+
+var nativeReplace = shared('native-string-replace', String.prototype.replace);
+var nativeExec = RegExp.prototype.exec;
+var patchedExec = nativeExec;
+var charAt$2 = functionUncurryThis(''.charAt);
+var indexOf$1 = functionUncurryThis(''.indexOf);
+var replace$4 = functionUncurryThis(''.replace);
+var stringSlice$4 = functionUncurryThis(''.slice);
+
+var UPDATES_LAST_INDEX_WRONG = (function () {
+  var re1 = /a/;
+  var re2 = /b*/g;
+  functionCall(nativeExec, re1, 'a');
+  functionCall(nativeExec, re2, 'a');
+  return re1.lastIndex !== 0 || re2.lastIndex !== 0;
+})();
+
+var UNSUPPORTED_Y$2 = regexpStickyHelpers.BROKEN_CARET;
+
+// nonparticipating capturing group, copied from es5-shim's String#split patch.
+var NPCG_INCLUDED = /()??/.exec('')[1] !== undefined;
+
+var PATCH = UPDATES_LAST_INDEX_WRONG || NPCG_INCLUDED || UNSUPPORTED_Y$2 || regexpUnsupportedDotAll || regexpUnsupportedNcg;
+
+var setGroups = function (re, groups) {
+  var object = re.groups = objectCreate(null);
+  for (var i = 0; i < groups.length; i++) {
+    var group = groups[i];
+    object[group[0]] = re[group[1]];
+  }
+};
+
+if (PATCH) {
+  patchedExec = function exec(string) {
+    var re = this;
+    var state = getInternalState$3(re);
+    var str = toString_1(string);
+    var raw = state.raw;
+    var result, reCopy, lastIndex;
+
+    if (raw) {
+      raw.lastIndex = re.lastIndex;
+      result = functionCall(patchedExec, raw, str);
+      re.lastIndex = raw.lastIndex;
+
+      if (result && state.groups) setGroups(result, state.groups);
+
+      return result;
+    }
+
+    var groups = state.groups;
+    var sticky = UNSUPPORTED_Y$2 && re.sticky;
+    var flags = functionCall(regexpFlags, re);
+    var source = re.source;
+    var charsAdded = 0;
+    var strCopy = str;
+
+    if (sticky) {
+      flags = replace$4(flags, 'y', '');
+      if (indexOf$1(flags, 'g') === -1) {
+        flags += 'g';
+      }
+
+      strCopy = stringSlice$4(str, re.lastIndex);
+      // Support anchored sticky behavior.
+      var prevChar = re.lastIndex > 0 && charAt$2(str, re.lastIndex - 1);
+      if (re.lastIndex > 0 &&
+        (!re.multiline || re.multiline && prevChar !== '\n' && prevChar !== '\r' && prevChar !== '\u2028' && prevChar !== '\u2029')) {
+        source = '(?: (?:' + source + '))';
+        strCopy = ' ' + strCopy;
+        charsAdded++;
+      }
+      // ^(? + rx + ) is needed, in combination with some str slicing, to
+      // simulate the 'y' flag.
+      reCopy = new RegExp('^(?:' + source + ')', flags);
+    }
+
+    if (NPCG_INCLUDED) {
+      reCopy = new RegExp('^' + source + '$(?!\\s)', flags);
+    }
+    if (UPDATES_LAST_INDEX_WRONG) lastIndex = re.lastIndex;
+
+    var match = functionCall(nativeExec, sticky ? reCopy : re, strCopy);
+
+    if (sticky) {
+      if (match) {
+        match.input = str;
+        match[0] = stringSlice$4(match[0], charsAdded);
+        match.index = re.lastIndex;
+        re.lastIndex += match[0].length;
+      } else re.lastIndex = 0;
+    } else if (UPDATES_LAST_INDEX_WRONG && match) {
+      re.lastIndex = re.global ? match.index + match[0].length : lastIndex;
+    }
+    if (NPCG_INCLUDED && match && match.length > 1) {
+      // Fix browsers whose `exec` methods don't consistently return `undefined`
+      // for NPCG, like IE8. NOTE: This doesn't work for /(.?)?/
+      functionCall(nativeReplace, match[0], reCopy, function () {
+        for (var i = 1; i < arguments.length - 2; i++) {
+          if (arguments[i] === undefined) match[i] = undefined;
+        }
+      });
+    }
+
+    if (match && groups) setGroups(match, groups);
+
+    return match;
+  };
+}
+
+var regexpExec = patchedExec;
+
+// `RegExp.prototype.exec` method
+// https://tc39.es/ecma262/#sec-regexp.prototype.exec
+_export({ target: 'RegExp', proto: true, forced: /./.exec !== regexpExec }, {
+  exec: regexpExec
+});
+
+var PROPER_FUNCTION_NAME$1 = functionName.PROPER;
+
+
+
+
+
+
+var TO_STRING = 'toString';
+var RegExpPrototype$2 = RegExp.prototype;
+var nativeToString = RegExpPrototype$2[TO_STRING];
+
+var NOT_GENERIC = fails(function () { return nativeToString.call({ source: 'a', flags: 'b' }) !== '/a/b'; });
+// FF44- RegExp#toString has a wrong name
+var INCORRECT_NAME = PROPER_FUNCTION_NAME$1 && nativeToString.name !== TO_STRING;
+
+// `RegExp.prototype.toString` method
+// https://tc39.es/ecma262/#sec-regexp.prototype.tostring
+if (NOT_GENERIC || INCORRECT_NAME) {
+  defineBuiltIn(RegExpPrototype$2, TO_STRING, function toString() {
+    var R = anObject(this);
+    var pattern = toString_1(R.source);
+    var flags = toString_1(regexpGetFlags(R));
+    return '/' + pattern + '/' + flags;
+  }, { unsafe: true });
+}
+
+var $TypeError$b = TypeError;
+
+var notARegexp = function (it) {
+  if (isRegexp(it)) {
+    throw new $TypeError$b("The method doesn't accept regular expressions");
+  } return it;
+};
+
+var MATCH$2 = wellKnownSymbol('match');
+
+var correctIsRegexpLogic = function (METHOD_NAME) {
+  var regexp = /./;
+  try {
+    '/./'[METHOD_NAME](regexp);
+  } catch (error1) {
+    try {
+      regexp[MATCH$2] = false;
+      return '/./'[METHOD_NAME](regexp);
+    } catch (error2) { /* empty */ }
+  } return false;
+};
+
+var stringIndexOf$1 = functionUncurryThis(''.indexOf);
+
+// `String.prototype.includes` method
+// https://tc39.es/ecma262/#sec-string.prototype.includes
+_export({ target: 'String', proto: true, forced: !correctIsRegexpLogic('includes') }, {
+  includes: function includes(searchString /* , position = 0 */) {
+    return !!~stringIndexOf$1(
+      toString_1(requireObjectCoercible(this)),
+      toString_1(notARegexp(searchString)),
+      arguments.length > 1 ? arguments[1] : undefined
+    );
+  }
+});
+
+var charAt$3 = functionUncurryThis(''.charAt);
+var charCodeAt$2 = functionUncurryThis(''.charCodeAt);
+var stringSlice$5 = functionUncurryThis(''.slice);
+
+var createMethod$4 = function (CONVERT_TO_STRING) {
+  return function ($this, pos) {
+    var S = toString_1(requireObjectCoercible($this));
+    var position = toIntegerOrInfinity(pos);
+    var size = S.length;
+    var first, second;
+    if (position < 0 || position >= size) return CONVERT_TO_STRING ? '' : undefined;
+    first = charCodeAt$2(S, position);
+    return first < 0xD800 || first > 0xDBFF || position + 1 === size
+      || (second = charCodeAt$2(S, position + 1)) < 0xDC00 || second > 0xDFFF
+        ? CONVERT_TO_STRING
+          ? charAt$3(S, position)
+          : first
+        : CONVERT_TO_STRING
+          ? stringSlice$5(S, position, position + 2)
+          : (first - 0xD800 << 10) + (second - 0xDC00) + 0x10000;
+  };
+};
+
+var stringMultibyte = {
+  // `String.prototype.codePointAt` method
+  // https://tc39.es/ecma262/#sec-string.prototype.codepointat
+  codeAt: createMethod$4(false),
+  // `String.prototype.at` method
+  // https://github.com/mathiasbynens/String.prototype.at
+  charAt: createMethod$4(true)
+};
+
+var charAt$4 = stringMultibyte.charAt;
+
+
+
+
+
+var STRING_ITERATOR = 'String Iterator';
+var setInternalState$2 = internalState.set;
+var getInternalState$4 = internalState.getterFor(STRING_ITERATOR);
+
+// `String.prototype[@@iterator]` method
+// https://tc39.es/ecma262/#sec-string.prototype-@@iterator
+iteratorDefine(String, 'String', function (iterated) {
+  setInternalState$2(this, {
+    type: STRING_ITERATOR,
+    string: toString_1(iterated),
+    index: 0
+  });
+// `%StringIteratorPrototype%.next` method
+// https://tc39.es/ecma262/#sec-%stringiteratorprototype%.next
+}, function next() {
+  var state = getInternalState$4(this);
+  var string = state.string;
+  var index = state.index;
+  var point;
+  if (index >= string.length) return createIterResultObject(undefined, true);
+  point = charAt$4(string, index);
+  state.index += point.length;
+  return createIterResultObject(point, false);
+});
+
+// TODO: Remove from `core-js@4` since it's moved to entry points
+
+
+
+
+
+
+
+
+var SPECIES$4 = wellKnownSymbol('species');
+var RegExpPrototype$3 = RegExp.prototype;
+
+var fixRegexpWellKnownSymbolLogic = function (KEY, exec, FORCED, SHAM) {
+  var SYMBOL = wellKnownSymbol(KEY);
+
+  var DELEGATES_TO_SYMBOL = !fails(function () {
+    // String methods call symbol-named RegExp methods
+    var O = {};
+    // eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
+    O[SYMBOL] = function () { return 7; };
+    return ''[KEY](O) !== 7;
+  });
+
+  var DELEGATES_TO_EXEC = DELEGATES_TO_SYMBOL && !fails(function () {
+    // Symbol-named RegExp methods call .exec
+    var execCalled = false;
+    var re = /a/;
+
+    if (KEY === 'split') {
+      // We can't use real regex here since it causes deoptimization
+      // and serious performance degradation in V8
+      // https://github.com/zloirock/core-js/issues/306
+      // RegExp[@@split] doesn't call the regex's exec method, but first creates
+      // a new one. We need to return the patched regex when creating the new one.
+      var constructor = {};
+      // eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
+      constructor[SPECIES$4] = function () { return re; };
+      re = { constructor: constructor, flags: '' };
+      // eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
+      re[SYMBOL] = /./[SYMBOL];
+    }
+
+    re.exec = function () {
+      execCalled = true;
+      return null;
+    };
+
+    re[SYMBOL]('');
+    return !execCalled;
+  });
+
+  if (
+    !DELEGATES_TO_SYMBOL ||
+    !DELEGATES_TO_EXEC ||
+    FORCED
+  ) {
+    var nativeRegExpMethod = /./[SYMBOL];
+    var methods = exec(SYMBOL, ''[KEY], function (nativeMethod, regexp, str, arg2, forceStringMethod) {
+      var $exec = regexp.exec;
+      if ($exec === regexpExec || $exec === RegExpPrototype$3.exec) {
+        if (DELEGATES_TO_SYMBOL && !forceStringMethod) {
+          // The native String method already delegates to @@method (this
+          // polyfilled function), leasing to infinite recursion.
+          // We avoid it by directly calling the native @@method method.
+          return { done: true, value: functionCall(nativeRegExpMethod, regexp, str, arg2) };
+        }
+        return { done: true, value: functionCall(nativeMethod, str, regexp, arg2) };
+      }
+      return { done: false };
+    });
+
+    defineBuiltIn(String.prototype, KEY, methods[0]);
+    defineBuiltIn(RegExpPrototype$3, SYMBOL, methods[1]);
+  }
+
+  if (SHAM) createNonEnumerableProperty(RegExpPrototype$3[SYMBOL], 'sham', true);
+};
+
+var charAt$5 = stringMultibyte.charAt;
+
+// `AdvanceStringIndex` abstract operation
+// https://tc39.es/ecma262/#sec-advancestringindex
+var advanceStringIndex = function (S, index, unicode) {
+  return index + (unicode ? charAt$5(S, index).length || 1 : 1);
+};
+
+var $TypeError$c = TypeError;
+
+// `RegExpExec` abstract operation
+// https://tc39.es/ecma262/#sec-regexpexec
+var regexpExecAbstract = function (R, S) {
+  var exec = R.exec;
+  if (isCallable(exec)) {
+    var result = functionCall(exec, R, S);
+    if (result !== null) anObject(result);
+    return result;
+  }
+  if (classofRaw(R) === 'RegExp') return functionCall(regexpExec, R, S);
+  throw new $TypeError$c('RegExp#exec called on incompatible receiver');
+};
+
+var stringIndexOf$2 = functionUncurryThis(''.indexOf);
+
+// @@match logic
+fixRegexpWellKnownSymbolLogic('match', function (MATCH, nativeMatch, maybeCallNative) {
+  return [
+    // `String.prototype.match` method
+    // https://tc39.es/ecma262/#sec-string.prototype.match
+    function match(regexp) {
+      var O = requireObjectCoercible(this);
+      var matcher = isObject(regexp) ? getMethod(regexp, MATCH) : undefined;
+      if (matcher) return functionCall(matcher, regexp, O);
+      var S = toString_1(O);
+      return new RegExp(regexp)[MATCH](S);
+    },
+    // `RegExp.prototype[@@match]` method
+    // https://tc39.es/ecma262/#sec-regexp.prototype-@@match
+    function (string) {
+      var rx = anObject(this);
+      var S = toString_1(string);
+      var res = maybeCallNative(nativeMatch, rx, S);
+
+      if (res.done) return res.value;
+
+      var flags = toString_1(regexpGetFlags(rx));
+
+      if (!~stringIndexOf$2(flags, 'g')) return regexpExecAbstract(rx, S);
+
+      var fullUnicode = !!~stringIndexOf$2(flags, 'u') || !!~stringIndexOf$2(flags, 'v');
+      rx.lastIndex = 0;
+      var A = [];
+      var n = 0;
+      var result;
+      while ((result = regexpExecAbstract(rx, S)) !== null) {
+        var matchStr = toString_1(result[0]);
+        A[n] = matchStr;
+        if (matchStr === '') rx.lastIndex = advanceStringIndex(S, toLength(rx.lastIndex), fullUnicode);
+        n++;
+      }
+      return n === 0 ? null : A;
+    }
+  ];
+});
+
+var FunctionPrototype$3 = Function.prototype;
+var apply = FunctionPrototype$3.apply;
+var call$2 = FunctionPrototype$3.call;
+
+// eslint-disable-next-line es/no-function-prototype-bind, es/no-reflect -- safe
+var functionApply = typeof Reflect == 'object' && Reflect.apply || (functionBindNative ? call$2.bind(apply) : function () {
+  return call$2.apply(apply, arguments);
+});
+
+var floor$1 = Math.floor;
+var charAt$6 = functionUncurryThis(''.charAt);
+var replace$5 = functionUncurryThis(''.replace);
+var stringSlice$6 = functionUncurryThis(''.slice);
+// eslint-disable-next-line redos/no-vulnerable -- safe
+var SUBSTITUTION_SYMBOLS = /\$([$&'`]|\d{1,2}|<[^>]*>)/g;
+var SUBSTITUTION_SYMBOLS_NO_NAMED = /\$([$&'`]|\d{1,2})/g;
+
+// `GetSubstitution` abstract operation
+// https://tc39.es/ecma262/#sec-getsubstitution
+var getSubstitution = function (matched, str, position, captures, namedCaptures, replacement) {
+  var tailPos = position + matched.length;
+  var m = captures.length;
+  var symbols = SUBSTITUTION_SYMBOLS_NO_NAMED;
+  if (namedCaptures !== undefined) {
+    namedCaptures = toObject(namedCaptures);
+    symbols = SUBSTITUTION_SYMBOLS;
+  }
+  return replace$5(replacement, symbols, function (match, ch) {
+    var capture;
+    switch (charAt$6(ch, 0)) {
+      case '$': return '$';
+      case '&': return matched;
+      case '`': return stringSlice$6(str, 0, position);
+      case "'": return stringSlice$6(str, tailPos);
+      case '<':
+        capture = namedCaptures[stringSlice$6(ch, 1, -1)];
+        break;
+      default: // \d\d?
+        var n = +ch;
+        if (n === 0) return match;
+        if (n > m) {
+          var f = floor$1(n / 10);
+          if (f === 0) return match;
+          if (f <= m) return captures[f - 1] === undefined ? charAt$6(ch, 1) : captures[f - 1] + charAt$6(ch, 1);
+          return match;
+        }
+        capture = captures[n - 1];
+    }
+    return capture === undefined ? '' : capture;
+  });
+};
+
+var REPLACE = wellKnownSymbol('replace');
+var max$2 = Math.max;
+var min$2 = Math.min;
+var concat$2 = functionUncurryThis([].concat);
+var push$3 = functionUncurryThis([].push);
+var stringIndexOf$3 = functionUncurryThis(''.indexOf);
+var stringSlice$7 = functionUncurryThis(''.slice);
+
+var maybeToString = function (it) {
+  return it === undefined ? it : String(it);
+};
+
+// IE <= 11 replaces $0 with the whole match, as if it was $&
+// https://stackoverflow.com/questions/6024666/getting-ie-to-replace-a-regex-with-the-literal-string-0
+var REPLACE_KEEPS_$0 = (function () {
+  // eslint-disable-next-line regexp/prefer-escape-replacement-dollar-char -- required for testing
+  return 'a'.replace(/./, '$0') === '$0';
+})();
+
+// Safari <= 13.0.3(?) substitutes nth capture where n>m with an empty string
+var REGEXP_REPLACE_SUBSTITUTES_UNDEFINED_CAPTURE = (function () {
+  if (/./[REPLACE]) {
+    return /./[REPLACE]('a', '$0') === '';
+  }
+  return false;
+})();
+
+var REPLACE_SUPPORTS_NAMED_GROUPS = !fails(function () {
+  var re = /./;
+  re.exec = function () {
+    var result = [];
+    result.groups = { a: '7' };
+    return result;
+  };
+  // eslint-disable-next-line regexp/no-useless-dollar-replacements -- false positive
+  return ''.replace(re, '$<a>') !== '7';
+});
+
+// @@replace logic
+fixRegexpWellKnownSymbolLogic('replace', function (_, nativeReplace, maybeCallNative) {
+  var UNSAFE_SUBSTITUTE = REGEXP_REPLACE_SUBSTITUTES_UNDEFINED_CAPTURE ? '$' : '$0';
+
+  return [
+    // `String.prototype.replace` method
+    // https://tc39.es/ecma262/#sec-string.prototype.replace
+    function replace(searchValue, replaceValue) {
+      var O = requireObjectCoercible(this);
+      var replacer = isObject(searchValue) ? getMethod(searchValue, REPLACE) : undefined;
+      return replacer
+        ? functionCall(replacer, searchValue, O, replaceValue)
+        : functionCall(nativeReplace, toString_1(O), searchValue, replaceValue);
+    },
+    // `RegExp.prototype[@@replace]` method
+    // https://tc39.es/ecma262/#sec-regexp.prototype-@@replace
+    function (string, replaceValue) {
+      var rx = anObject(this);
+      var S = toString_1(string);
+
+      var functionalReplace = isCallable(replaceValue);
+      if (!functionalReplace) replaceValue = toString_1(replaceValue);
+      var flags = toString_1(regexpGetFlags(rx));
+
+      if (
+        typeof replaceValue == 'string' &&
+        !~stringIndexOf$3(replaceValue, UNSAFE_SUBSTITUTE) &&
+        !~stringIndexOf$3(replaceValue, '$<') &&
+        !~stringIndexOf$3(flags, 'y')
+      ) {
+        var res = maybeCallNative(nativeReplace, rx, S, replaceValue);
+        if (res.done) return res.value;
+      }
+
+      var global = !!~stringIndexOf$3(flags, 'g');
+      var fullUnicode;
+      if (global) {
+        fullUnicode = !!~stringIndexOf$3(flags, 'u') || !!~stringIndexOf$3(flags, 'v');
+        rx.lastIndex = 0;
+      }
+
+      var results = [];
+      var result;
+      while (true) {
+        result = regexpExecAbstract(rx, S);
+        if (result === null) break;
+
+        push$3(results, result);
+        if (!global) break;
+
+        var matchStr = toString_1(result[0]);
+        if (matchStr === '') rx.lastIndex = advanceStringIndex(S, toLength(rx.lastIndex), fullUnicode);
+      }
+
+      var accumulatedResult = '';
+      var nextSourcePosition = 0;
+      for (var i = 0; i < results.length; i++) {
+        result = results[i];
+
+        var matched = toString_1(result[0]);
+        var position = max$2(min$2(toIntegerOrInfinity(result.index), S.length), 0);
+        var captures = [];
+        var replacement;
+        // NOTE: This is equivalent to
+        //   captures = result.slice(1).map(maybeToString)
+        // but for some reason `nativeSlice.call(result, 1, result.length)` (called in
+        // the slice polyfill when slicing native arrays) "doesn't work" in safari 9 and
+        // causes a crash (https://pastebin.com/N21QzeQA) when trying to debug it.
+        for (var j = 1; j < result.length; j++) push$3(captures, maybeToString(result[j]));
+        var namedCaptures = result.groups;
+        if (functionalReplace) {
+          var replacerArgs = concat$2([matched], captures, position, S);
+          if (namedCaptures !== undefined) push$3(replacerArgs, namedCaptures);
+          replacement = toString_1(functionApply(replaceValue, undefined, replacerArgs));
+        } else {
+          replacement = getSubstitution(matched, S, position, captures, namedCaptures, replaceValue);
+        }
+        if (position >= nextSourcePosition) {
+          accumulatedResult += stringSlice$7(S, nextSourcePosition, position) + replacement;
+          nextSourcePosition = position + matched.length;
+        }
+      }
+
+      return accumulatedResult + stringSlice$7(S, nextSourcePosition);
+    }
+  ];
+}, !REPLACE_SUPPORTS_NAMED_GROUPS || !REPLACE_KEEPS_$0 || REGEXP_REPLACE_SUBSTITUTES_UNDEFINED_CAPTURE);
+
+// `SameValue` abstract operation
+// https://tc39.es/ecma262/#sec-samevalue
+// eslint-disable-next-line es/no-object-is -- safe
+var sameValue = Object.is || function is(x, y) {
+  // eslint-disable-next-line no-self-compare -- NaN check
+  return x === y ? x !== 0 || 1 / x === 1 / y : x !== x && y !== y;
+};
+
+// @@search logic
+fixRegexpWellKnownSymbolLogic('search', function (SEARCH, nativeSearch, maybeCallNative) {
+  return [
+    // `String.prototype.search` method
+    // https://tc39.es/ecma262/#sec-string.prototype.search
+    function search(regexp) {
+      var O = requireObjectCoercible(this);
+      var searcher = isObject(regexp) ? getMethod(regexp, SEARCH) : undefined;
+      if (searcher) return functionCall(searcher, regexp, O);
+      var S = toString_1(O);
+      return new RegExp(regexp)[SEARCH](S);
+    },
+    // `RegExp.prototype[@@search]` method
+    // https://tc39.es/ecma262/#sec-regexp.prototype-@@search
+    function (string) {
+      var rx = anObject(this);
+      var S = toString_1(string);
+      var res = maybeCallNative(nativeSearch, rx, S);
+
+      if (res.done) return res.value;
+
+      var previousLastIndex = rx.lastIndex;
+      if (!sameValue(previousLastIndex, 0)) rx.lastIndex = 0;
+      var result = regexpExecAbstract(rx, S);
+      if (!sameValue(rx.lastIndex, previousLastIndex)) rx.lastIndex = previousLastIndex;
+      return result === null ? -1 : result.index;
+    }
+  ];
+});
+
+// iterable DOM collections
+// flag - `iterable` interface - 'entries', 'keys', 'values', 'forEach' methods
+var domIterables = {
+  CSSRuleList: 0,
+  CSSStyleDeclaration: 0,
+  CSSValueList: 0,
+  ClientRectList: 0,
+  DOMRectList: 0,
+  DOMStringList: 0,
+  DOMTokenList: 1,
+  DataTransferItemList: 0,
+  FileList: 0,
+  HTMLAllCollection: 0,
+  HTMLCollection: 0,
+  HTMLFormElement: 0,
+  HTMLSelectElement: 0,
+  MediaList: 0,
+  MimeTypeArray: 0,
+  NamedNodeMap: 0,
+  NodeList: 1,
+  PaintRequestList: 0,
+  Plugin: 0,
+  PluginArray: 0,
+  SVGLengthList: 0,
+  SVGNumberList: 0,
+  SVGPathSegList: 0,
+  SVGPointList: 0,
+  SVGStringList: 0,
+  SVGTransformList: 0,
+  SourceBufferList: 0,
+  StyleSheetList: 0,
+  TextTrackCueList: 0,
+  TextTrackList: 0,
+  TouchList: 0
+};
+
+// in old WebKit versions, `element.classList` is not an instance of global `DOMTokenList`
+
+
+var classList = documentCreateElement('span').classList;
+var DOMTokenListPrototype = classList && classList.constructor && classList.constructor.prototype;
+
+var domTokenListPrototype = DOMTokenListPrototype === Object.prototype ? undefined : DOMTokenListPrototype;
+
+var ITERATOR$2 = wellKnownSymbol('iterator');
+var ArrayValues = es_array_iterator.values;
+
+var handlePrototype = function (CollectionPrototype, COLLECTION_NAME) {
+  if (CollectionPrototype) {
+    // some Chrome versions have non-configurable methods on DOMTokenList
+    if (CollectionPrototype[ITERATOR$2] !== ArrayValues) try {
+      createNonEnumerableProperty(CollectionPrototype, ITERATOR$2, ArrayValues);
+    } catch (error) {
+      CollectionPrototype[ITERATOR$2] = ArrayValues;
+    }
+    setToStringTag(CollectionPrototype, COLLECTION_NAME, true);
+    if (domIterables[COLLECTION_NAME]) for (var METHOD_NAME in es_array_iterator) {
+      // some Chrome versions have non-configurable methods on DOMTokenList
+      if (CollectionPrototype[METHOD_NAME] !== es_array_iterator[METHOD_NAME]) try {
+        createNonEnumerableProperty(CollectionPrototype, METHOD_NAME, es_array_iterator[METHOD_NAME]);
+      } catch (error) {
+        CollectionPrototype[METHOD_NAME] = es_array_iterator[METHOD_NAME];
+      }
+    }
+  }
+};
+
+for (var COLLECTION_NAME in domIterables) {
+  handlePrototype(globalThis_1[COLLECTION_NAME] && globalThis_1[COLLECTION_NAME].prototype, COLLECTION_NAME);
+}
+
+handlePrototype(domTokenListPrototype, 'DOMTokenList');
+
+(window["webpackJsonp"]=window["webpackJsonp"]||[]).push([["vendors~barcode~detail_product~index_purchase_return~index_purchases~index_sale_return~index_sales~pos"],{
+
+/***/"./node_modules/jsbarcode/bin/JsBarcode.js":(
+/*!*************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/JsBarcode.js ***!
+  \*************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_JsBarcodeJs(module,exports,__webpack_require__){
+
+
+var _barcodes=__webpack_require__(/*! ./barcodes/ */"./node_modules/jsbarcode/bin/barcodes/index.js");
+
+var _barcodes2=_interopRequireDefault(_barcodes);
+
+var _merge=__webpack_require__(/*! ./help/merge.js */"./node_modules/jsbarcode/bin/help/merge.js");
+
+var _merge2=_interopRequireDefault(_merge);
+
+var _linearizeEncodings=__webpack_require__(/*! ./help/linearizeEncodings.js */"./node_modules/jsbarcode/bin/help/linearizeEncodings.js");
+
+var _linearizeEncodings2=_interopRequireDefault(_linearizeEncodings);
+
+var _fixOptions=__webpack_require__(/*! ./help/fixOptions.js */"./node_modules/jsbarcode/bin/help/fixOptions.js");
+
+var _fixOptions2=_interopRequireDefault(_fixOptions);
+
+var _getRenderProperties=__webpack_require__(/*! ./help/getRenderProperties.js */"./node_modules/jsbarcode/bin/help/getRenderProperties.js");
+
+var _getRenderProperties2=_interopRequireDefault(_getRenderProperties);
+
+var _optionsFromStrings=__webpack_require__(/*! ./help/optionsFromStrings.js */"./node_modules/jsbarcode/bin/help/optionsFromStrings.js");
+
+var _optionsFromStrings2=_interopRequireDefault(_optionsFromStrings);
+
+var _ErrorHandler=__webpack_require__(/*! ./exceptions/ErrorHandler.js */"./node_modules/jsbarcode/bin/exceptions/ErrorHandler.js");
+
+var _ErrorHandler2=_interopRequireDefault(_ErrorHandler);
+
+var _exceptions=__webpack_require__(/*! ./exceptions/exceptions.js */"./node_modules/jsbarcode/bin/exceptions/exceptions.js");
+
+var _defaults=__webpack_require__(/*! ./options/defaults.js */"./node_modules/jsbarcode/bin/options/defaults.js");
+
+var _defaults2=_interopRequireDefault(_defaults);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+// The protype of the object returned from the JsBarcode() call
+
+
+// Help functions
+var API=function API(){};
+
+// The first call of the library API
+// Will return an object with all barcodes calls and the data that is used
+// by the renderers
+
+
+// Default values
+
+
+// Exceptions
+// Import all the barcodes
+var JsBarcode=function JsBarcode(element,text,options){
+var api=new API();
+
+if(typeof element==="undefined"){
+throw Error("No element to render on was provided.");
+}
+
+// Variables that will be pased through the API calls
+api._renderProperties=(0, _getRenderProperties2.default)(element);
+api._encodings=[];
+api._options=_defaults2.default;
+api._errorHandler=new _ErrorHandler2.default(api);
+
+// If text is set, use the simple syntax (render the barcode directly)
+if(typeof text!=="undefined"){
+options=options||{};
+
+if(!options.format){
+options.format=autoSelectBarcode();
+}
+
+api.options(options)[options.format](text,options).render();
+}
+
+return api;
+};
+
+// To make tests work TODO: remove
+JsBarcode.getModule=function(name){
+return _barcodes2.default[name];
+};
+
+// Register all barcodes
+for(var name in _barcodes2.default){
+if(_barcodes2.default.hasOwnProperty(name)){
+// Security check if the propery is a prototype property
+registerBarcode(_barcodes2.default,name);
+}
+}
+function registerBarcode(barcodes,name){
+API.prototype[name]=API.prototype[name.toUpperCase()]=API.prototype[name.toLowerCase()]=function(text,options){
+var api=this;
+return api._errorHandler.wrapBarcodeCall(function(){
+// Ensure text is options.text
+options.text=typeof options.text==='undefined'?undefined:''+options.text;
+
+var newOptions=(0, _merge2.default)(api._options,options);
+newOptions=(0, _optionsFromStrings2.default)(newOptions);
+var Encoder=barcodes[name];
+var encoded=encode(text,Encoder,newOptions);
+api._encodings.push(encoded);
+
+return api;
+});
+};
+}
+
+// encode() handles the Encoder call and builds the binary string to be rendered
+function encode(text,Encoder,options){
+// Ensure that text is a string
+text=""+text;
+
+var encoder=new Encoder(text,options);
+
+// If the input is not valid for the encoder, throw error.
+// If the valid callback option is set, call it instead of throwing error
+if(!encoder.valid()){
+throw new _exceptions.InvalidInputException(encoder.constructor.name,text);
+}
+
+// Make a request for the binary data (and other infromation) that should be rendered
+var encoded=encoder.encode();
+
+// Encodings can be nestled like [[1-1, 1-2], 2, [3-1, 3-2]
+// Convert to [1-1, 1-2, 2, 3-1, 3-2]
+encoded=(0, _linearizeEncodings2.default)(encoded);
+
+// Merge
+for(var i=0;i<encoded.length;i++){
+encoded[i].options=(0, _merge2.default)(options,encoded[i].options);
+}
+
+return encoded;
+}
+
+function autoSelectBarcode(){
+// If CODE128 exists. Use it
+if(_barcodes2.default["CODE128"]){
+return "CODE128";
+}
+
+// Else, take the first (probably only) barcode
+return Object.keys(_barcodes2.default)[0];
+}
+
+// Sets global encoder options
+// Added to the api by the JsBarcode function
+API.prototype.options=function(options){
+this._options=(0, _merge2.default)(this._options,options);
+return this;
+};
+
+// Will create a blank space (usually in between barcodes)
+API.prototype.blank=function(size){
+var zeroes=new Array(size+1).join("0");
+this._encodings.push({data:zeroes});
+return this;
+};
+
+// Initialize JsBarcode on all HTML elements defined.
+API.prototype.init=function(){
+// Should do nothing if no elements where found
+if(!this._renderProperties){
+return;
+}
+
+// Make sure renderProperies is an array
+if(!Array.isArray(this._renderProperties)){
+this._renderProperties=[this._renderProperties];
+}
+
+var renderProperty;
+for(var i in this._renderProperties){
+renderProperty=this._renderProperties[i];
+var options=(0, _merge2.default)(this._options,renderProperty.options);
+
+if(options.format=="auto"){
+options.format=autoSelectBarcode();
+}
+
+this._errorHandler.wrapBarcodeCall(function(){
+var text=options.value;
+var Encoder=_barcodes2.default[options.format.toUpperCase()];
+var encoded=encode(text,Encoder,options);
+
+render(renderProperty,encoded,options);
+});
+}
+};
+
+// The render API call. Calls the real render function.
+API.prototype.render=function(){
+if(!this._renderProperties){
+throw new _exceptions.NoElementException();
+}
+
+if(Array.isArray(this._renderProperties)){
+for(var i=0;i<this._renderProperties.length;i++){
+render(this._renderProperties[i],this._encodings,this._options);
+}
+}else {
+render(this._renderProperties,this._encodings,this._options);
+}
+
+return this;
+};
+
+API.prototype._defaults=_defaults2.default;
+
+// Prepares the encodings and calls the renderer
+function render(renderProperties,encodings,options){
+encodings=(0, _linearizeEncodings2.default)(encodings);
+
+for(var i=0;i<encodings.length;i++){
+encodings[i].options=(0, _merge2.default)(options,encodings[i].options);
+(0, _fixOptions2.default)(encodings[i].options);
+}
+
+(0, _fixOptions2.default)(options);
+
+var Renderer=renderProperties.renderer;
+var renderer=new Renderer(renderProperties.element,encodings,options);
+renderer.render();
+
+if(renderProperties.afterRender){
+renderProperties.afterRender();
+}
+}
+
+// Export to browser
+if(typeof window!=="undefined"){
+window.JsBarcode=JsBarcode;
+}
+
+// Export to jQuery
+/*global jQuery */
+if(typeof jQuery!=='undefined'){
+jQuery.fn.JsBarcode=function(content,options){
+var elementArray=[];
+jQuery(this).each(function(){
+elementArray.push(this);
+});
+return JsBarcode(elementArray,content,options);
+};
+}
+
+// Export to commonJS
+module.exports=JsBarcode;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/Barcode.js":(
+/*!********************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/Barcode.js ***!
+  \********************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_BarcodeJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+var Barcode=function Barcode(data,options){
+_classCallCheck(this,Barcode);
+
+this.data=data;
+this.text=options.text||data;
+this.options=options;
+};
+
+exports.default=Barcode;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128.js":(
+/*!****************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128.js ***!
+  \****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_CODE128_CODE128Js(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _Barcode2=__webpack_require__(/*! ../Barcode.js */"./node_modules/jsbarcode/bin/barcodes/Barcode.js");
+
+var _Barcode3=_interopRequireDefault(_Barcode2);
+
+var _constants=__webpack_require__(/*! ./constants */"./node_modules/jsbarcode/bin/barcodes/CODE128/constants.js");
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}
+
+// This is the master class,
+// it does require the start code to be included in the string
+var CODE128=function(_Barcode){
+_inherits(CODE128,_Barcode);
+
+function CODE128(data,options){
+_classCallCheck(this,CODE128);
+
+// Get array of ascii codes from data
+var _this=_possibleConstructorReturn(this,(CODE128.__proto__||Object.getPrototypeOf(CODE128)).call(this,data.substring(1),options));
+
+_this.bytes=data.split('').map(function(char){
+return char.charCodeAt(0);
+});
+return _this;
+}
+
+_createClass(CODE128,[{
+key:'valid',
+value:function valid(){
+// ASCII value ranges 0-127, 200-211
+return /^[\x00-\x7F\xC8-\xD3]+$/.test(this.data);
+
+}
+
+// The public encoding function
+
+},{
+key:'encode',
+value:function encode(){
+var bytes=this.bytes;
+// Remove the start code from the bytes and set its index
+var startIndex=bytes.shift()-105;
+// Get start set by index
+var startSet=_constants.SET_BY_CODE[startIndex];
+
+if(startSet===undefined){
+throw new RangeError('The encoding does not start with a start character.');
+}
+
+if(this.shouldEncodeAsEan128()===true){
+bytes.unshift(_constants.FNC1);
+}
+
+// Start encode with the right type
+var encodingResult=CODE128.next(bytes,1,startSet);
+
+return {
+text:this.text===this.data?this.text.replace(/[^\x20-\x7E]/g,''):this.text,
+data:
+// Add the start bits
+CODE128.getBar(startIndex)+
+// Add the encoded bits
+encodingResult.result+
+// Add the checksum
+CODE128.getBar((encodingResult.checksum+startIndex)%_constants.MODULO)+
+// Add the end bits
+CODE128.getBar(_constants.STOP)
+};
+}
+
+// GS1-128/EAN-128
+
+},{
+key:'shouldEncodeAsEan128',
+value:function shouldEncodeAsEan128(){
+var isEAN128=this.options.ean128||false;
+if(typeof isEAN128==='string'){
+isEAN128=isEAN128.toLowerCase()==='true';
+}
+return isEAN128;
+}
+
+// Get a bar symbol by index
+
+}],[{
+key:'getBar',
+value:function getBar(index){
+return _constants.BARS[index]?_constants.BARS[index].toString():'';
+}
+
+// Correct an index by a set and shift it from the bytes array
+
+},{
+key:'correctIndex',
+value:function correctIndex(bytes,set){
+if(set===_constants.SET_A){
+var charCode=bytes.shift();
+return charCode<32?charCode+64:charCode-32;
+}else if(set===_constants.SET_B){
+return bytes.shift()-32;
+}else {
+return (bytes.shift()-48)*10+bytes.shift()-48;
+}
+}
+},{
+key:'next',
+value:function next(bytes,pos,set){
+if(!bytes.length){
+return {result:'',checksum:0};
+}
+
+var nextCode=void 0,
+index=void 0;
+
+// Special characters
+if(bytes[0]>=200){
+index=bytes.shift()-105;
+var nextSet=_constants.SWAP[index];
+
+// Swap to other set
+if(nextSet!==undefined){
+nextCode=CODE128.next(bytes,pos+1,nextSet);
+}
+// Continue on current set but encode a special character
+else {
+// Shift
+if((set===_constants.SET_A||set===_constants.SET_B)&&index===_constants.SHIFT){
+// Convert the next character so that is encoded correctly
+bytes[0]=set===_constants.SET_A?bytes[0]>95?bytes[0]-96:bytes[0]:bytes[0]<32?bytes[0]+96:bytes[0];
+}
+nextCode=CODE128.next(bytes,pos+1,set);
+}
+}
+// Continue encoding
+else {
+index=CODE128.correctIndex(bytes,set);
+nextCode=CODE128.next(bytes,pos+1,set);
+}
+
+// Get the correct binary encoding and calculate the weight
+var enc=CODE128.getBar(index);
+var weight=index*pos;
+
+return {
+result:enc+nextCode.result,
+checksum:weight+nextCode.checksum
+};
+}
+}]);
+
+return CODE128;
+}(_Barcode3.default);
+
+exports.default=CODE128;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128A.js":(
+/*!*****************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128A.js ***!
+  \*****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_CODE128_CODE128AJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _CODE2=__webpack_require__(/*! ./CODE128.js */"./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128.js");
+
+var _CODE3=_interopRequireDefault(_CODE2);
+
+var _constants=__webpack_require__(/*! ./constants */"./node_modules/jsbarcode/bin/barcodes/CODE128/constants.js");
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}
+
+var CODE128A=function(_CODE){
+_inherits(CODE128A,_CODE);
+
+function CODE128A(string,options){
+_classCallCheck(this,CODE128A);
+
+return _possibleConstructorReturn(this,(CODE128A.__proto__||Object.getPrototypeOf(CODE128A)).call(this,_constants.A_START_CHAR+string,options));
+}
+
+_createClass(CODE128A,[{
+key:'valid',
+value:function valid(){
+return new RegExp('^'+_constants.A_CHARS+'+$').test(this.data);
+}
+}]);
+
+return CODE128A;
+}(_CODE3.default);
+
+exports.default=CODE128A;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128B.js":(
+/*!*****************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128B.js ***!
+  \*****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_CODE128_CODE128BJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _CODE2=__webpack_require__(/*! ./CODE128.js */"./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128.js");
+
+var _CODE3=_interopRequireDefault(_CODE2);
+
+var _constants=__webpack_require__(/*! ./constants */"./node_modules/jsbarcode/bin/barcodes/CODE128/constants.js");
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}
+
+var CODE128B=function(_CODE){
+_inherits(CODE128B,_CODE);
+
+function CODE128B(string,options){
+_classCallCheck(this,CODE128B);
+
+return _possibleConstructorReturn(this,(CODE128B.__proto__||Object.getPrototypeOf(CODE128B)).call(this,_constants.B_START_CHAR+string,options));
+}
+
+_createClass(CODE128B,[{
+key:'valid',
+value:function valid(){
+return new RegExp('^'+_constants.B_CHARS+'+$').test(this.data);
+}
+}]);
+
+return CODE128B;
+}(_CODE3.default);
+
+exports.default=CODE128B;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128C.js":(
+/*!*****************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128C.js ***!
+  \*****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_CODE128_CODE128CJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _CODE2=__webpack_require__(/*! ./CODE128.js */"./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128.js");
+
+var _CODE3=_interopRequireDefault(_CODE2);
+
+var _constants=__webpack_require__(/*! ./constants */"./node_modules/jsbarcode/bin/barcodes/CODE128/constants.js");
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}
+
+var CODE128C=function(_CODE){
+_inherits(CODE128C,_CODE);
+
+function CODE128C(string,options){
+_classCallCheck(this,CODE128C);
+
+return _possibleConstructorReturn(this,(CODE128C.__proto__||Object.getPrototypeOf(CODE128C)).call(this,_constants.C_START_CHAR+string,options));
+}
+
+_createClass(CODE128C,[{
+key:'valid',
+value:function valid(){
+return new RegExp('^'+_constants.C_CHARS+'+$').test(this.data);
+}
+}]);
+
+return CODE128C;
+}(_CODE3.default);
+
+exports.default=CODE128C;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128_AUTO.js":(
+/*!*********************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128_AUTO.js ***!
+  \*********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_CODE128_CODE128_AUTOJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _CODE2=__webpack_require__(/*! ./CODE128 */"./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128.js");
+
+var _CODE3=_interopRequireDefault(_CODE2);
+
+var _auto=__webpack_require__(/*! ./auto */"./node_modules/jsbarcode/bin/barcodes/CODE128/auto.js");
+
+var _auto2=_interopRequireDefault(_auto);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}
+
+var CODE128AUTO=function(_CODE){
+_inherits(CODE128AUTO,_CODE);
+
+function CODE128AUTO(data,options){
+_classCallCheck(this,CODE128AUTO);
+
+// ASCII value ranges 0-127, 200-211
+if(/^[\x00-\x7F\xC8-\xD3]+$/.test(data)){
+var _this=_possibleConstructorReturn(this,(CODE128AUTO.__proto__||Object.getPrototypeOf(CODE128AUTO)).call(this,(0, _auto2.default)(data),options));
+}else {
+var _this=_possibleConstructorReturn(this,(CODE128AUTO.__proto__||Object.getPrototypeOf(CODE128AUTO)).call(this,data,options));
+}
+return _possibleConstructorReturn(_this);
+}
+
+return CODE128AUTO;
+}(_CODE3.default);
+
+exports.default=CODE128AUTO;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/CODE128/auto.js":(
+/*!*************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/CODE128/auto.js ***!
+  \*************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_CODE128_autoJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _constants=__webpack_require__(/*! ./constants */"./node_modules/jsbarcode/bin/barcodes/CODE128/constants.js");
+
+// Match Set functions
+var matchSetALength=function matchSetALength(string){
+return string.match(new RegExp('^'+_constants.A_CHARS+'*'))[0].length;
+};
+var matchSetBLength=function matchSetBLength(string){
+return string.match(new RegExp('^'+_constants.B_CHARS+'*'))[0].length;
+};
+var matchSetC=function matchSetC(string){
+return string.match(new RegExp('^'+_constants.C_CHARS+'*'))[0];
+};
+
+// CODE128A or CODE128B
+function autoSelectFromAB(string,isA){
+var ranges=isA?_constants.A_CHARS:_constants.B_CHARS;
+var untilC=string.match(new RegExp('^('+ranges+'+?)(([0-9]{2}){2,})([^0-9]|$)'));
+
+if(untilC){
+return untilC[1]+String.fromCharCode(204)+autoSelectFromC(string.substring(untilC[1].length));
+}
+
+var chars=string.match(new RegExp('^'+ranges+'+'))[0];
+
+if(chars.length===string.length){
+return string;
+}
+
+return chars+String.fromCharCode(isA?205:206)+autoSelectFromAB(string.substring(chars.length),!isA);
+}
+
+// CODE128C
+function autoSelectFromC(string){
+var cMatch=matchSetC(string);
+var length=cMatch.length;
+
+if(length===string.length){
+return string;
+}
+
+string=string.substring(length);
+
+// Select A/B depending on the longest match
+var isA=matchSetALength(string)>=matchSetBLength(string);
+return cMatch+String.fromCharCode(isA?206:205)+autoSelectFromAB(string,isA);
+}
+
+// Detect Code Set (A, B or C) and format the string
+
+exports.default=function(string){
+var newString=void 0;
+var cLength=matchSetC(string).length;
+
+// Select 128C if the string start with enough digits
+if(cLength>=2){
+newString=_constants.C_START_CHAR+autoSelectFromC(string);
+}else {
+// Select A/B depending on the longest match
+var isA=matchSetALength(string)>matchSetBLength(string);
+newString=(isA?_constants.A_START_CHAR:_constants.B_START_CHAR)+autoSelectFromAB(string,isA);
+}
+
+return newString.replace(/[\xCD\xCE]([^])[\xCD\xCE]/,// Any sequence between 205 and 206 characters
+function(match,char){
+return String.fromCharCode(203)+char;
+});
+};
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/CODE128/constants.js":(
+/*!******************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/CODE128/constants.js ***!
+  \******************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_CODE128_constantsJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _SET_BY_CODE;
+
+function _defineProperty(obj,key,value){if(key in obj){Object.defineProperty(obj,key,{value:value,enumerable:true,configurable:true,writable:true});}else {obj[key]=value;}return obj;}
+
+// constants for internal usage
+var SET_A=exports.SET_A=0;
+var SET_B=exports.SET_B=1;
+var SET_C=exports.SET_C=2;
+
+// Special characters
+var SHIFT=exports.SHIFT=98;
+var START_A=exports.START_A=103;
+var START_B=exports.START_B=104;
+var START_C=exports.START_C=105;
+var MODULO=exports.MODULO=103;
+var STOP=exports.STOP=106;
+var FNC1=exports.FNC1=207;
+
+// Get set by start code
+var SET_BY_CODE=exports.SET_BY_CODE=(_SET_BY_CODE={},_defineProperty(_SET_BY_CODE,START_A,SET_A),_defineProperty(_SET_BY_CODE,START_B,SET_B),_defineProperty(_SET_BY_CODE,START_C,SET_C),_SET_BY_CODE);
+
+// Get next set by code
+var SWAP=exports.SWAP={
+101:SET_A,
+100:SET_B,
+99:SET_C
+};
+
+var A_START_CHAR=exports.A_START_CHAR=String.fromCharCode(208);// START_A + 105
+var B_START_CHAR=exports.B_START_CHAR=String.fromCharCode(209);// START_B + 105
+var C_START_CHAR=exports.C_START_CHAR=String.fromCharCode(210);// START_C + 105
+
+// 128A (Code Set A)
+// ASCII characters 00 to 95 (0–9, A–Z and control codes), special characters, and FNC 1–4
+var A_CHARS=exports.A_CHARS="[\x00-\x5F\xC8-\xCF]";
+
+// 128B (Code Set B)
+// ASCII characters 32 to 127 (0–9, A–Z, a–z), special characters, and FNC 1–4
+var B_CHARS=exports.B_CHARS="[\x20-\x7F\xC8-\xCF]";
+
+// 128C (Code Set C)
+// 00–99 (encodes two digits with a single code point) and FNC1
+var C_CHARS=exports.C_CHARS="(\xCF*[0-9]{2}\xCF*)";
+
+// CODE128 includes 107 symbols:
+// 103 data symbols, 3 start symbols (A, B and C), and 1 stop symbol (the last one)
+// Each symbol consist of three black bars (1) and three white spaces (0).
+var BARS=exports.BARS=[11011001100,11001101100,11001100110,10010011000,10010001100,10001001100,10011001000,10011000100,10001100100,11001001000,11001000100,11000100100,10110011100,10011011100,10011001110,10111001100,10011101100,10011100110,11001110010,11001011100,11001001110,11011100100,11001110100,11101101110,11101001100,11100101100,11100100110,11101100100,11100110100,11100110010,11011011000,11011000110,11000110110,10100011000,10001011000,10001000110,10110001000,10001101000,10001100010,11010001000,11000101000,11000100010,10110111000,10110001110,10001101110,10111011000,10111000110,10001110110,11101110110,11010001110,11000101110,11011101000,11011100010,11011101110,11101011000,11101000110,11100010110,11101101000,11101100010,11100011010,11101111010,11001000010,11110001010,10100110000,10100001100,10010110000,10010000110,10000101100,10000100110,10110010000,10110000100,10011010000,10011000010,10000110100,10000110010,11000010010,11001010000,11110111010,11000010100,10001111010,10100111100,10010111100,10010011110,10111100100,10011110100,10011110010,11110100100,11110010100,11110010010,11011011110,11011110110,11110110110,10101111000,10100011110,10001011110,10111101000,10111100010,11110101000,11110100010,10111011110,10111101110,11101011110,11110101110,11010000100,11010010000,11010011100,1100011101011];
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/CODE128/index.js":(
+/*!**************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/CODE128/index.js ***!
+  \**************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_CODE128_indexJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+exports.CODE128C=exports.CODE128B=exports.CODE128A=exports.CODE128=undefined;
+
+var _CODE128_AUTO=__webpack_require__(/*! ./CODE128_AUTO.js */"./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128_AUTO.js");
+
+var _CODE128_AUTO2=_interopRequireDefault(_CODE128_AUTO);
+
+var _CODE128A=__webpack_require__(/*! ./CODE128A.js */"./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128A.js");
+
+var _CODE128A2=_interopRequireDefault(_CODE128A);
+
+var _CODE128B=__webpack_require__(/*! ./CODE128B.js */"./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128B.js");
+
+var _CODE128B2=_interopRequireDefault(_CODE128B);
+
+var _CODE128C=__webpack_require__(/*! ./CODE128C.js */"./node_modules/jsbarcode/bin/barcodes/CODE128/CODE128C.js");
+
+var _CODE128C2=_interopRequireDefault(_CODE128C);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+exports.CODE128=_CODE128_AUTO2.default;
+exports.CODE128A=_CODE128A2.default;
+exports.CODE128B=_CODE128B2.default;
+exports.CODE128C=_CODE128C2.default;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/CODE39/index.js":(
+/*!*************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/CODE39/index.js ***!
+  \*************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_CODE39_indexJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+exports.CODE39=undefined;
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _Barcode2=__webpack_require__(/*! ../Barcode.js */"./node_modules/jsbarcode/bin/barcodes/Barcode.js");
+
+var _Barcode3=_interopRequireDefault(_Barcode2);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}// Encoding documentation:
+// https://en.wikipedia.org/wiki/Code_39#Encoding
+
+var CODE39=function(_Barcode){
+_inherits(CODE39,_Barcode);
+
+function CODE39(data,options){
+_classCallCheck(this,CODE39);
+
+data=data.toUpperCase();
+
+// Calculate mod43 checksum if enabled
+if(options.mod43){
+data+=getCharacter(mod43checksum(data));
+}
+
+return _possibleConstructorReturn(this,(CODE39.__proto__||Object.getPrototypeOf(CODE39)).call(this,data,options));
+}
+
+_createClass(CODE39,[{
+key:"encode",
+value:function encode(){
+// First character is always a *
+var result=getEncoding("*");
+
+// Take every character and add the binary representation to the result
+for(var i=0;i<this.data.length;i++){
+result+=getEncoding(this.data[i])+"0";
+}
+
+// Last character is always a *
+result+=getEncoding("*");
+
+return {
+data:result,
+text:this.text
+};
+}
+},{
+key:"valid",
+value:function valid(){
+return this.data.search(/^[0-9A-Z\-\.\ \$\/\+\%]+$/)!==-1;
+}
+}]);
+
+return CODE39;
+}(_Barcode3.default);
+
+// All characters. The position in the array is the (checksum) value
+
+
+var characters=["0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","-","."," ","$","/","+","%","*"];
+
+// The decimal representation of the characters, is converted to the
+// corresponding binary with the getEncoding function
+var encodings=[20957,29783,23639,30485,20951,29813,23669,20855,29789,23645,29975,23831,30533,22295,30149,24005,21623,29981,23837,22301,30023,23879,30545,22343,30161,24017,21959,30065,23921,22385,29015,18263,29141,17879,29045,18293,17783,29021,18269,17477,17489,17681,20753,35770];
+
+// Get the binary representation of a character by converting the encodings
+// from decimal to binary
+function getEncoding(character){
+return getBinary(characterValue(character));
+}
+
+function getBinary(characterValue){
+return encodings[characterValue].toString(2);
+}
+
+function getCharacter(characterValue){
+return characters[characterValue];
+}
+
+function characterValue(character){
+return characters.indexOf(character);
+}
+
+function mod43checksum(data){
+var checksum=0;
+for(var i=0;i<data.length;i++){
+checksum+=characterValue(data[i]);
+}
+
+checksum=checksum%43;
+return checksum;
+}
+
+exports.CODE39=CODE39;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/CODE93/CODE93.js":(
+/*!**************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/CODE93/CODE93.js ***!
+  \**************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_CODE93_CODE93Js(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _constants=__webpack_require__(/*! ./constants */"./node_modules/jsbarcode/bin/barcodes/CODE93/constants.js");
+
+var _Barcode2=__webpack_require__(/*! ../Barcode.js */"./node_modules/jsbarcode/bin/barcodes/Barcode.js");
+
+var _Barcode3=_interopRequireDefault(_Barcode2);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}// Encoding documentation:
+// https://en.wikipedia.org/wiki/Code_93#Detailed_outline
+
+var CODE93=function(_Barcode){
+_inherits(CODE93,_Barcode);
+
+function CODE93(data,options){
+_classCallCheck(this,CODE93);
+
+return _possibleConstructorReturn(this,(CODE93.__proto__||Object.getPrototypeOf(CODE93)).call(this,data,options));
+}
+
+_createClass(CODE93,[{
+key:'valid',
+value:function valid(){
+return /^[0-9A-Z\-. $/+%]+$/.test(this.data);
+
+}
+},{
+key:'encode',
+value:function encode(){
+var symbols=this.data.split('').flatMap(function(c){
+return _constants.MULTI_SYMBOLS[c]||c;
+});
+var encoded=symbols.map(function(s){
+return CODE93.getEncoding(s);
+}).join('');
+
+// Compute checksum symbols
+var csumC=CODE93.checksum(symbols,20);
+var csumK=CODE93.checksum(symbols.concat(csumC),15);
+
+return {
+text:this.text,
+data:
+// Add the start bits
+CODE93.getEncoding('\xff')+
+// Add the encoded bits
+encoded+
+// Add the checksum
+CODE93.getEncoding(csumC)+CODE93.getEncoding(csumK)+
+// Add the stop bits
+CODE93.getEncoding('\xff')+
+// Add the termination bit
+'1'
+};
+}
+
+// Get the binary encoding of a symbol
+
+}],[{
+key:'getEncoding',
+value:function getEncoding(symbol){
+return _constants.BINARIES[CODE93.symbolValue(symbol)];
+}
+
+// Get the symbol for a symbol value
+
+},{
+key:'getSymbol',
+value:function getSymbol(symbolValue){
+return _constants.SYMBOLS[symbolValue];
+}
+
+// Get the symbol value of a symbol
+
+},{
+key:'symbolValue',
+value:function symbolValue(symbol){
+return _constants.SYMBOLS.indexOf(symbol);
+}
+
+// Calculate a checksum symbol
+
+},{
+key:'checksum',
+value:function checksum(symbols,maxWeight){
+var csum=symbols.slice().reverse().reduce(function(sum,symbol,idx){
+var weight=idx%maxWeight+1;
+return sum+CODE93.symbolValue(symbol)*weight;
+},0);
+
+return CODE93.getSymbol(csum%47);
+}
+}]);
+
+return CODE93;
+}(_Barcode3.default);
+
+exports.default=CODE93;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/CODE93/CODE93FullASCII.js":(
+/*!***********************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/CODE93/CODE93FullASCII.js ***!
+  \***********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_CODE93_CODE93FullASCIIJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _CODE2=__webpack_require__(/*! ./CODE93.js */"./node_modules/jsbarcode/bin/barcodes/CODE93/CODE93.js");
+
+var _CODE3=_interopRequireDefault(_CODE2);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}// Encoding documentation
+// https://en.wikipedia.org/wiki/Code_93#Full_ASCII_Code_93
+
+var CODE93FullASCII=function(_CODE){
+_inherits(CODE93FullASCII,_CODE);
+
+function CODE93FullASCII(data,options){
+_classCallCheck(this,CODE93FullASCII);
+
+return _possibleConstructorReturn(this,(CODE93FullASCII.__proto__||Object.getPrototypeOf(CODE93FullASCII)).call(this,data,options));
+}
+
+_createClass(CODE93FullASCII,[{
+key:'valid',
+value:function valid(){
+return /^[\x00-\x7f]+$/.test(this.data);
+
+}
+}]);
+
+return CODE93FullASCII;
+}(_CODE3.default);
+
+exports.default=CODE93FullASCII;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/CODE93/constants.js":(
+/*!*****************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/CODE93/constants.js ***!
+  \*****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_CODE93_constantsJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+// The position in the array is the (checksum) value
+var SYMBOLS=exports.SYMBOLS=['0','1','2','3','4','5','6','7','8','9','A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','-','.',' ','$','/','+','%',
+// Only used for csum and multi-symbols character encodings
+'($)','(%)','(/)','(+)',
+// Start/Stop
+'\xff'];
+
+// Order matches SYMBOLS array
+var BINARIES=exports.BINARIES=['100010100','101001000','101000100','101000010','100101000','100100100','100100010','101010000','100010010','100001010','110101000','110100100','110100010','110010100','110010010','110001010','101101000','101100100','101100010','100110100','100011010','101011000','101001100','101000110','100101100','100010110','110110100','110110010','110101100','110100110','110010110','110011010','101101100','101100110','100110110','100111010','100101110','111010100','111010010','111001010','101101110','101110110','110101110','100100110','111011010','111010110','100110010','101011110'];
+
+// Multi-symbol characters (Full ASCII Code 93)
+var MULTI_SYMBOLS=exports.MULTI_SYMBOLS={
+'\x00':['(%)','U'],
+'\x01':['($)','A'],
+'\x02':['($)','B'],
+'\x03':['($)','C'],
+'\x04':['($)','D'],
+'\x05':['($)','E'],
+'\x06':['($)','F'],
+'\x07':['($)','G'],
+'\x08':['($)','H'],
+'\x09':['($)','I'],
+'\x0a':['($)','J'],
+'\x0b':['($)','K'],
+'\x0c':['($)','L'],
+'\x0d':['($)','M'],
+'\x0e':['($)','N'],
+'\x0f':['($)','O'],
+'\x10':['($)','P'],
+'\x11':['($)','Q'],
+'\x12':['($)','R'],
+'\x13':['($)','S'],
+'\x14':['($)','T'],
+'\x15':['($)','U'],
+'\x16':['($)','V'],
+'\x17':['($)','W'],
+'\x18':['($)','X'],
+'\x19':['($)','Y'],
+'\x1a':['($)','Z'],
+'\x1b':['(%)','A'],
+'\x1c':['(%)','B'],
+'\x1d':['(%)','C'],
+'\x1e':['(%)','D'],
+'\x1f':['(%)','E'],
+'!':['(/)','A'],
+'"':['(/)','B'],
+'#':['(/)','C'],
+'&':['(/)','F'],
+'\'':['(/)','G'],
+'(':['(/)','H'],
+')':['(/)','I'],
+'*':['(/)','J'],
+',':['(/)','L'],
+':':['(/)','Z'],
+';':['(%)','F'],
+'<':['(%)','G'],
+'=':['(%)','H'],
+'>':['(%)','I'],
+'?':['(%)','J'],
+'@':['(%)','V'],
+'[':['(%)','K'],
+'\\':['(%)','L'],
+']':['(%)','M'],
+'^':['(%)','N'],
+'_':['(%)','O'],
+'`':['(%)','W'],
+'a':['(+)','A'],
+'b':['(+)','B'],
+'c':['(+)','C'],
+'d':['(+)','D'],
+'e':['(+)','E'],
+'f':['(+)','F'],
+'g':['(+)','G'],
+'h':['(+)','H'],
+'i':['(+)','I'],
+'j':['(+)','J'],
+'k':['(+)','K'],
+'l':['(+)','L'],
+'m':['(+)','M'],
+'n':['(+)','N'],
+'o':['(+)','O'],
+'p':['(+)','P'],
+'q':['(+)','Q'],
+'r':['(+)','R'],
+'s':['(+)','S'],
+'t':['(+)','T'],
+'u':['(+)','U'],
+'v':['(+)','V'],
+'w':['(+)','W'],
+'x':['(+)','X'],
+'y':['(+)','Y'],
+'z':['(+)','Z'],
+'{':['(%)','P'],
+'|':['(%)','Q'],
+'}':['(%)','R'],
+'~':['(%)','S'],
+'\x7f':['(%)','T']
+};
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/CODE93/index.js":(
+/*!*************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/CODE93/index.js ***!
+  \*************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_CODE93_indexJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+exports.CODE93FullASCII=exports.CODE93=undefined;
+
+var _CODE=__webpack_require__(/*! ./CODE93.js */"./node_modules/jsbarcode/bin/barcodes/CODE93/CODE93.js");
+
+var _CODE2=_interopRequireDefault(_CODE);
+
+var _CODE93FullASCII=__webpack_require__(/*! ./CODE93FullASCII.js */"./node_modules/jsbarcode/bin/barcodes/CODE93/CODE93FullASCII.js");
+
+var _CODE93FullASCII2=_interopRequireDefault(_CODE93FullASCII);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+exports.CODE93=_CODE2.default;
+exports.CODE93FullASCII=_CODE93FullASCII2.default;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/EAN.js":(
+/*!************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/EAN_UPC/EAN.js ***!
+  \************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_EAN_UPC_EANJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _constants=__webpack_require__(/*! ./constants */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/constants.js");
+
+var _encoder=__webpack_require__(/*! ./encoder */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/encoder.js");
+
+var _encoder2=_interopRequireDefault(_encoder);
+
+var _Barcode2=__webpack_require__(/*! ../Barcode */"./node_modules/jsbarcode/bin/barcodes/Barcode.js");
+
+var _Barcode3=_interopRequireDefault(_Barcode2);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}
+
+// Base class for EAN8 & EAN13
+var EAN=function(_Barcode){
+_inherits(EAN,_Barcode);
+
+function EAN(data,options){
+_classCallCheck(this,EAN);
+
+// Make sure the font is not bigger than the space between the guard bars
+var _this=_possibleConstructorReturn(this,(EAN.__proto__||Object.getPrototypeOf(EAN)).call(this,data,options));
+
+_this.fontSize=!options.flat&&options.fontSize>options.width*10?options.width*10:options.fontSize;
+
+// Make the guard bars go down half the way of the text
+_this.guardHeight=options.height+_this.fontSize/2+options.textMargin;
+return _this;
+}
+
+_createClass(EAN,[{
+key:'encode',
+value:function encode(){
+return this.options.flat?this.encodeFlat():this.encodeGuarded();
+}
+},{
+key:'leftText',
+value:function leftText(from,to){
+return this.text.substr(from,to);
+}
+},{
+key:'leftEncode',
+value:function leftEncode(data,structure){
+return (0, _encoder2.default)(data,structure);
+}
+},{
+key:'rightText',
+value:function rightText(from,to){
+return this.text.substr(from,to);
+}
+},{
+key:'rightEncode',
+value:function rightEncode(data,structure){
+return (0, _encoder2.default)(data,structure);
+}
+},{
+key:'encodeGuarded',
+value:function encodeGuarded(){
+var textOptions={fontSize:this.fontSize};
+var guardOptions={height:this.guardHeight};
+
+return [{data:_constants.SIDE_BIN,options:guardOptions},{data:this.leftEncode(),text:this.leftText(),options:textOptions},{data:_constants.MIDDLE_BIN,options:guardOptions},{data:this.rightEncode(),text:this.rightText(),options:textOptions},{data:_constants.SIDE_BIN,options:guardOptions}];
+}
+},{
+key:'encodeFlat',
+value:function encodeFlat(){
+var data=[_constants.SIDE_BIN,this.leftEncode(),_constants.MIDDLE_BIN,this.rightEncode(),_constants.SIDE_BIN];
+
+return {
+data:data.join(''),
+text:this.text
+};
+}
+}]);
+
+return EAN;
+}(_Barcode3.default);
+
+exports.default=EAN;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/EAN13.js":(
+/*!**************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/EAN_UPC/EAN13.js ***!
+  \**************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_EAN_UPC_EAN13Js(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _get=function get(object,property,receiver){if(object===null)object=Function.prototype;var desc=Object.getOwnPropertyDescriptor(object,property);if(desc===undefined){var parent=Object.getPrototypeOf(object);if(parent===null){return undefined;}else {return get(parent,property,receiver);}}else if("value"in desc){return desc.value;}else {var getter=desc.get;if(getter===undefined){return undefined;}return getter.call(receiver);}};
+
+var _constants=__webpack_require__(/*! ./constants */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/constants.js");
+
+var _EAN2=__webpack_require__(/*! ./EAN */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/EAN.js");
+
+var _EAN3=_interopRequireDefault(_EAN2);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}// Encoding documentation:
+// https://en.wikipedia.org/wiki/International_Article_Number_(EAN)#Binary_encoding_of_data_digits_into_EAN-13_barcode
+
+// Calculate the checksum digit
+// https://en.wikipedia.org/wiki/International_Article_Number_(EAN)#Calculation_of_checksum_digit
+var checksum=function checksum(number){
+var res=number.substr(0,12).split('').map(function(n){
+return +n;
+}).reduce(function(sum,a,idx){
+return idx%2?sum+a*3:sum+a;
+},0);
+
+return (10-res%10)%10;
+};
+
+var EAN13=function(_EAN){
+_inherits(EAN13,_EAN);
+
+function EAN13(data,options){
+_classCallCheck(this,EAN13);
+
+// Add checksum if it does not exist
+if(data.search(/^[0-9]{12}$/)!==-1){
+data+=checksum(data);
+}
+
+// Adds a last character to the end of the barcode
+var _this=_possibleConstructorReturn(this,(EAN13.__proto__||Object.getPrototypeOf(EAN13)).call(this,data,options));
+
+_this.lastChar=options.lastChar;
+return _this;
+}
+
+_createClass(EAN13,[{
+key:'valid',
+value:function valid(){
+return this.data.search(/^[0-9]{13}$/)!==-1&&+this.data[12]===checksum(this.data);
+}
+},{
+key:'leftText',
+value:function leftText(){
+return _get(EAN13.prototype.__proto__||Object.getPrototypeOf(EAN13.prototype),'leftText',this).call(this,1,6);
+}
+},{
+key:'leftEncode',
+value:function leftEncode(){
+var data=this.data.substr(1,6);
+var structure=_constants.EAN13_STRUCTURE[this.data[0]];
+return _get(EAN13.prototype.__proto__||Object.getPrototypeOf(EAN13.prototype),'leftEncode',this).call(this,data,structure);
+}
+},{
+key:'rightText',
+value:function rightText(){
+return _get(EAN13.prototype.__proto__||Object.getPrototypeOf(EAN13.prototype),'rightText',this).call(this,7,6);
+}
+},{
+key:'rightEncode',
+value:function rightEncode(){
+var data=this.data.substr(7,6);
+return _get(EAN13.prototype.__proto__||Object.getPrototypeOf(EAN13.prototype),'rightEncode',this).call(this,data,'RRRRRR');
+}
+
+// The "standard" way of printing EAN13 barcodes with guard bars
+
+},{
+key:'encodeGuarded',
+value:function encodeGuarded(){
+var data=_get(EAN13.prototype.__proto__||Object.getPrototypeOf(EAN13.prototype),'encodeGuarded',this).call(this);
+
+// Extend data with left digit & last character
+if(this.options.displayValue){
+data.unshift({
+data:'000000000000',
+text:this.text.substr(0,1),
+options:{textAlign:'left',fontSize:this.fontSize}
+});
+
+if(this.options.lastChar){
+data.push({
+data:'00'
+});
+data.push({
+data:'00000',
+text:this.options.lastChar,
+options:{fontSize:this.fontSize}
+});
+}
+}
+
+return data;
+}
+}]);
+
+return EAN13;
+}(_EAN3.default);
+
+exports.default=EAN13;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/EAN2.js":(
+/*!*************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/EAN_UPC/EAN2.js ***!
+  \*************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_EAN_UPC_EAN2Js(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _constants=__webpack_require__(/*! ./constants */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/constants.js");
+
+var _encoder=__webpack_require__(/*! ./encoder */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/encoder.js");
+
+var _encoder2=_interopRequireDefault(_encoder);
+
+var _Barcode2=__webpack_require__(/*! ../Barcode */"./node_modules/jsbarcode/bin/barcodes/Barcode.js");
+
+var _Barcode3=_interopRequireDefault(_Barcode2);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}// Encoding documentation:
+// https://en.wikipedia.org/wiki/EAN_2#Encoding
+
+var EAN2=function(_Barcode){
+_inherits(EAN2,_Barcode);
+
+function EAN2(data,options){
+_classCallCheck(this,EAN2);
+
+return _possibleConstructorReturn(this,(EAN2.__proto__||Object.getPrototypeOf(EAN2)).call(this,data,options));
+}
+
+_createClass(EAN2,[{
+key:'valid',
+value:function valid(){
+return this.data.search(/^[0-9]{2}$/)!==-1;
+}
+},{
+key:'encode',
+value:function encode(){
+// Choose the structure based on the number mod 4
+var structure=_constants.EAN2_STRUCTURE[parseInt(this.data)%4];
+return {
+// Start bits + Encode the two digits with 01 in between
+data:'1011'+(0, _encoder2.default)(this.data,structure,'01'),
+text:this.text
+};
+}
+}]);
+
+return EAN2;
+}(_Barcode3.default);
+
+exports.default=EAN2;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/EAN5.js":(
+/*!*************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/EAN_UPC/EAN5.js ***!
+  \*************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_EAN_UPC_EAN5Js(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _constants=__webpack_require__(/*! ./constants */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/constants.js");
+
+var _encoder=__webpack_require__(/*! ./encoder */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/encoder.js");
+
+var _encoder2=_interopRequireDefault(_encoder);
+
+var _Barcode2=__webpack_require__(/*! ../Barcode */"./node_modules/jsbarcode/bin/barcodes/Barcode.js");
+
+var _Barcode3=_interopRequireDefault(_Barcode2);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}// Encoding documentation:
+// https://en.wikipedia.org/wiki/EAN_5#Encoding
+
+var checksum=function checksum(data){
+var result=data.split('').map(function(n){
+return +n;
+}).reduce(function(sum,a,idx){
+return idx%2?sum+a*9:sum+a*3;
+},0);
+return result%10;
+};
+
+var EAN5=function(_Barcode){
+_inherits(EAN5,_Barcode);
+
+function EAN5(data,options){
+_classCallCheck(this,EAN5);
+
+return _possibleConstructorReturn(this,(EAN5.__proto__||Object.getPrototypeOf(EAN5)).call(this,data,options));
+}
+
+_createClass(EAN5,[{
+key:'valid',
+value:function valid(){
+return this.data.search(/^[0-9]{5}$/)!==-1;
+}
+},{
+key:'encode',
+value:function encode(){
+var structure=_constants.EAN5_STRUCTURE[checksum(this.data)];
+return {
+data:'1011'+(0, _encoder2.default)(this.data,structure,'01'),
+text:this.text
+};
+}
+}]);
+
+return EAN5;
+}(_Barcode3.default);
+
+exports.default=EAN5;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/EAN8.js":(
+/*!*************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/EAN_UPC/EAN8.js ***!
+  \*************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_EAN_UPC_EAN8Js(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _get=function get(object,property,receiver){if(object===null)object=Function.prototype;var desc=Object.getOwnPropertyDescriptor(object,property);if(desc===undefined){var parent=Object.getPrototypeOf(object);if(parent===null){return undefined;}else {return get(parent,property,receiver);}}else if("value"in desc){return desc.value;}else {var getter=desc.get;if(getter===undefined){return undefined;}return getter.call(receiver);}};
+
+var _EAN2=__webpack_require__(/*! ./EAN */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/EAN.js");
+
+var _EAN3=_interopRequireDefault(_EAN2);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}// Encoding documentation:
+// http://www.barcodeisland.com/ean8.phtml
+
+// Calculate the checksum digit
+var checksum=function checksum(number){
+var res=number.substr(0,7).split('').map(function(n){
+return +n;
+}).reduce(function(sum,a,idx){
+return idx%2?sum+a:sum+a*3;
+},0);
+
+return (10-res%10)%10;
+};
+
+var EAN8=function(_EAN){
+_inherits(EAN8,_EAN);
+
+function EAN8(data,options){
+_classCallCheck(this,EAN8);
+
+// Add checksum if it does not exist
+if(data.search(/^[0-9]{7}$/)!==-1){
+data+=checksum(data);
+}
+
+return _possibleConstructorReturn(this,(EAN8.__proto__||Object.getPrototypeOf(EAN8)).call(this,data,options));
+}
+
+_createClass(EAN8,[{
+key:'valid',
+value:function valid(){
+return this.data.search(/^[0-9]{8}$/)!==-1&&+this.data[7]===checksum(this.data);
+}
+},{
+key:'leftText',
+value:function leftText(){
+return _get(EAN8.prototype.__proto__||Object.getPrototypeOf(EAN8.prototype),'leftText',this).call(this,0,4);
+}
+},{
+key:'leftEncode',
+value:function leftEncode(){
+var data=this.data.substr(0,4);
+return _get(EAN8.prototype.__proto__||Object.getPrototypeOf(EAN8.prototype),'leftEncode',this).call(this,data,'LLLL');
+}
+},{
+key:'rightText',
+value:function rightText(){
+return _get(EAN8.prototype.__proto__||Object.getPrototypeOf(EAN8.prototype),'rightText',this).call(this,4,4);
+}
+},{
+key:'rightEncode',
+value:function rightEncode(){
+var data=this.data.substr(4,4);
+return _get(EAN8.prototype.__proto__||Object.getPrototypeOf(EAN8.prototype),'rightEncode',this).call(this,data,'RRRR');
+}
+}]);
+
+return EAN8;
+}(_EAN3.default);
+
+exports.default=EAN8;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/UPC.js":(
+/*!************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/EAN_UPC/UPC.js ***!
+  \************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_EAN_UPC_UPCJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+exports.checksum=checksum;
+
+var _encoder=__webpack_require__(/*! ./encoder */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/encoder.js");
+
+var _encoder2=_interopRequireDefault(_encoder);
+
+var _Barcode2=__webpack_require__(/*! ../Barcode.js */"./node_modules/jsbarcode/bin/barcodes/Barcode.js");
+
+var _Barcode3=_interopRequireDefault(_Barcode2);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}// Encoding documentation:
+// https://en.wikipedia.org/wiki/Universal_Product_Code#Encoding
+
+var UPC=function(_Barcode){
+_inherits(UPC,_Barcode);
+
+function UPC(data,options){
+_classCallCheck(this,UPC);
+
+// Add checksum if it does not exist
+if(data.search(/^[0-9]{11}$/)!==-1){
+data+=checksum(data);
+}
+
+var _this=_possibleConstructorReturn(this,(UPC.__proto__||Object.getPrototypeOf(UPC)).call(this,data,options));
+
+_this.displayValue=options.displayValue;
+
+// Make sure the font is not bigger than the space between the guard bars
+if(options.fontSize>options.width*10){
+_this.fontSize=options.width*10;
+}else {
+_this.fontSize=options.fontSize;
+}
+
+// Make the guard bars go down half the way of the text
+_this.guardHeight=options.height+_this.fontSize/2+options.textMargin;
+return _this;
+}
+
+_createClass(UPC,[{
+key:"valid",
+value:function valid(){
+return this.data.search(/^[0-9]{12}$/)!==-1&&this.data[11]==checksum(this.data);
+}
+},{
+key:"encode",
+value:function encode(){
+if(this.options.flat){
+return this.flatEncoding();
+}else {
+return this.guardedEncoding();
+}
+}
+},{
+key:"flatEncoding",
+value:function flatEncoding(){
+var result="";
+
+result+="101";
+result+=(0, _encoder2.default)(this.data.substr(0,6),"LLLLLL");
+result+="01010";
+result+=(0, _encoder2.default)(this.data.substr(6,6),"RRRRRR");
+result+="101";
+
+return {
+data:result,
+text:this.text
+};
+}
+},{
+key:"guardedEncoding",
+value:function guardedEncoding(){
+var result=[];
+
+// Add the first digit
+if(this.displayValue){
+result.push({
+data:"00000000",
+text:this.text.substr(0,1),
+options:{textAlign:"left",fontSize:this.fontSize}
+});
+}
+
+// Add the guard bars
+result.push({
+data:"101"+(0, _encoder2.default)(this.data[0],"L"),
+options:{height:this.guardHeight}
+});
+
+// Add the left side
+result.push({
+data:(0, _encoder2.default)(this.data.substr(1,5),"LLLLL"),
+text:this.text.substr(1,5),
+options:{fontSize:this.fontSize}
+});
+
+// Add the middle bits
+result.push({
+data:"01010",
+options:{height:this.guardHeight}
+});
+
+// Add the right side
+result.push({
+data:(0, _encoder2.default)(this.data.substr(6,5),"RRRRR"),
+text:this.text.substr(6,5),
+options:{fontSize:this.fontSize}
+});
+
+// Add the end bits
+result.push({
+data:(0, _encoder2.default)(this.data[11],"R")+"101",
+options:{height:this.guardHeight}
+});
+
+// Add the last digit
+if(this.displayValue){
+result.push({
+data:"00000000",
+text:this.text.substr(11,1),
+options:{textAlign:"right",fontSize:this.fontSize}
+});
+}
+
+return result;
+}
+}]);
+
+return UPC;
+}(_Barcode3.default);
+
+// Calulate the checksum digit
+// https://en.wikipedia.org/wiki/International_Article_Number_(EAN)#Calculation_of_checksum_digit
+
+
+function checksum(number){
+var result=0;
+
+var i;
+for(i=1;i<11;i+=2){
+result+=parseInt(number[i]);
+}
+for(i=0;i<11;i+=2){
+result+=parseInt(number[i])*3;
+}
+
+return (10-result%10)%10;
+}
+
+exports.default=UPC;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/UPCE.js":(
+/*!*************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/EAN_UPC/UPCE.js ***!
+  \*************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_EAN_UPC_UPCEJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _encoder=__webpack_require__(/*! ./encoder */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/encoder.js");
+
+var _encoder2=_interopRequireDefault(_encoder);
+
+var _Barcode2=__webpack_require__(/*! ../Barcode.js */"./node_modules/jsbarcode/bin/barcodes/Barcode.js");
+
+var _Barcode3=_interopRequireDefault(_Barcode2);
+
+var _UPC=__webpack_require__(/*! ./UPC.js */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/UPC.js");
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}// Encoding documentation:
+// https://en.wikipedia.org/wiki/Universal_Product_Code#Encoding
+//
+// UPC-E documentation:
+// https://en.wikipedia.org/wiki/Universal_Product_Code#UPC-E
+
+var EXPANSIONS=["XX00000XXX","XX10000XXX","XX20000XXX","XXX00000XX","XXXX00000X","XXXXX00005","XXXXX00006","XXXXX00007","XXXXX00008","XXXXX00009"];
+
+var PARITIES=[["EEEOOO","OOOEEE"],["EEOEOO","OOEOEE"],["EEOOEO","OOEEOE"],["EEOOOE","OOEEEO"],["EOEEOO","OEOOEE"],["EOOEEO","OEEOOE"],["EOOOEE","OEEEOO"],["EOEOEO","OEOEOE"],["EOEOOE","OEOEEO"],["EOOEOE","OEEOEO"]];
+
+var UPCE=function(_Barcode){
+_inherits(UPCE,_Barcode);
+
+function UPCE(data,options){
+_classCallCheck(this,UPCE);
+
+var _this=_possibleConstructorReturn(this,(UPCE.__proto__||Object.getPrototypeOf(UPCE)).call(this,data,options));
+// Code may be 6 or 8 digits;
+// A 7 digit code is ambiguous as to whether the extra digit
+// is a UPC-A check or number system digit.
+
+
+_this.isValid=false;
+if(data.search(/^[0-9]{6}$/)!==-1){
+_this.middleDigits=data;
+_this.upcA=expandToUPCA(data,"0");
+_this.text=options.text||''+_this.upcA[0]+data+_this.upcA[_this.upcA.length-1];
+_this.isValid=true;
+}else if(data.search(/^[01][0-9]{7}$/)!==-1){
+_this.middleDigits=data.substring(1,data.length-1);
+_this.upcA=expandToUPCA(_this.middleDigits,data[0]);
+
+if(_this.upcA[_this.upcA.length-1]===data[data.length-1]){
+_this.isValid=true;
+}else {
+// checksum mismatch
+return _possibleConstructorReturn(_this);
+}
+}else {
+return _possibleConstructorReturn(_this);
+}
+
+_this.displayValue=options.displayValue;
+
+// Make sure the font is not bigger than the space between the guard bars
+if(options.fontSize>options.width*10){
+_this.fontSize=options.width*10;
+}else {
+_this.fontSize=options.fontSize;
+}
+
+// Make the guard bars go down half the way of the text
+_this.guardHeight=options.height+_this.fontSize/2+options.textMargin;
+return _this;
+}
+
+_createClass(UPCE,[{
+key:'valid',
+value:function valid(){
+return this.isValid;
+}
+},{
+key:'encode',
+value:function encode(){
+if(this.options.flat){
+return this.flatEncoding();
+}else {
+return this.guardedEncoding();
+}
+}
+},{
+key:'flatEncoding',
+value:function flatEncoding(){
+var result="";
+
+result+="101";
+result+=this.encodeMiddleDigits();
+result+="010101";
+
+return {
+data:result,
+text:this.text
+};
+}
+},{
+key:'guardedEncoding',
+value:function guardedEncoding(){
+var result=[];
+
+// Add the UPC-A number system digit beneath the quiet zone
+if(this.displayValue){
+result.push({
+data:"00000000",
+text:this.text[0],
+options:{textAlign:"left",fontSize:this.fontSize}
+});
+}
+
+// Add the guard bars
+result.push({
+data:"101",
+options:{height:this.guardHeight}
+});
+
+// Add the 6 UPC-E digits
+result.push({
+data:this.encodeMiddleDigits(),
+text:this.text.substring(1,7),
+options:{fontSize:this.fontSize}
+});
+
+// Add the end bits
+result.push({
+data:"010101",
+options:{height:this.guardHeight}
+});
+
+// Add the UPC-A check digit beneath the quiet zone
+if(this.displayValue){
+result.push({
+data:"00000000",
+text:this.text[7],
+options:{textAlign:"right",fontSize:this.fontSize}
+});
+}
+
+return result;
+}
+},{
+key:'encodeMiddleDigits',
+value:function encodeMiddleDigits(){
+var numberSystem=this.upcA[0];
+var checkDigit=this.upcA[this.upcA.length-1];
+var parity=PARITIES[parseInt(checkDigit)][parseInt(numberSystem)];
+return (0, _encoder2.default)(this.middleDigits,parity);
+}
+}]);
+
+return UPCE;
+}(_Barcode3.default);
+
+function expandToUPCA(middleDigits,numberSystem){
+var lastUpcE=parseInt(middleDigits[middleDigits.length-1]);
+var expansion=EXPANSIONS[lastUpcE];
+
+var result="";
+var digitIndex=0;
+for(var i=0;i<expansion.length;i++){
+var c=expansion[i];
+if(c==='X'){
+result+=middleDigits[digitIndex++];
+}else {
+result+=c;
+}
+}
+
+result=''+numberSystem+result;
+return ''+result+(0, _UPC.checksum)(result);
+}
+
+exports.default=UPCE;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/constants.js":(
+/*!******************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/EAN_UPC/constants.js ***!
+  \******************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_EAN_UPC_constantsJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+// Standard start end and middle bits
+var SIDE_BIN=exports.SIDE_BIN='101';
+var MIDDLE_BIN=exports.MIDDLE_BIN='01010';
+
+var BINARIES=exports.BINARIES={
+'L':[// The L (left) type of encoding
+'0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'],
+'G':[// The G type of encoding
+'0100111','0110011','0011011','0100001','0011101','0111001','0000101','0010001','0001001','0010111'],
+'R':[// The R (right) type of encoding
+'1110010','1100110','1101100','1000010','1011100','1001110','1010000','1000100','1001000','1110100'],
+'O':[// The O (odd) encoding for UPC-E
+'0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'],
+'E':[// The E (even) encoding for UPC-E
+'0100111','0110011','0011011','0100001','0011101','0111001','0000101','0010001','0001001','0010111']
+};
+
+// Define the EAN-2 structure
+var EAN2_STRUCTURE=exports.EAN2_STRUCTURE=['LL','LG','GL','GG'];
+
+// Define the EAN-5 structure
+var EAN5_STRUCTURE=exports.EAN5_STRUCTURE=['GGLLL','GLGLL','GLLGL','GLLLG','LGGLL','LLGGL','LLLGG','LGLGL','LGLLG','LLGLG'];
+
+// Define the EAN-13 structure
+var EAN13_STRUCTURE=exports.EAN13_STRUCTURE=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/encoder.js":(
+/*!****************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/EAN_UPC/encoder.js ***!
+  \****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_EAN_UPC_encoderJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _constants=__webpack_require__(/*! ./constants */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/constants.js");
+
+// Encode data string
+var encode=function encode(data,structure,separator){
+var encoded=data.split('').map(function(val,idx){
+return _constants.BINARIES[structure[idx]];
+}).map(function(val,idx){
+return val?val[data[idx]]:'';
+});
+
+if(separator){
+var last=data.length-1;
+encoded=encoded.map(function(val,idx){
+return idx<last?val+separator:val;
+});
+}
+
+return encoded.join('');
+};
+
+exports.default=encode;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/index.js":(
+/*!**************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/EAN_UPC/index.js ***!
+  \**************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_EAN_UPC_indexJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+exports.UPCE=exports.UPC=exports.EAN2=exports.EAN5=exports.EAN8=exports.EAN13=undefined;
+
+var _EAN=__webpack_require__(/*! ./EAN13.js */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/EAN13.js");
+
+var _EAN2=_interopRequireDefault(_EAN);
+
+var _EAN3=__webpack_require__(/*! ./EAN8.js */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/EAN8.js");
+
+var _EAN4=_interopRequireDefault(_EAN3);
+
+var _EAN5=__webpack_require__(/*! ./EAN5.js */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/EAN5.js");
+
+var _EAN6=_interopRequireDefault(_EAN5);
+
+var _EAN7=__webpack_require__(/*! ./EAN2.js */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/EAN2.js");
+
+var _EAN8=_interopRequireDefault(_EAN7);
+
+var _UPC=__webpack_require__(/*! ./UPC.js */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/UPC.js");
+
+var _UPC2=_interopRequireDefault(_UPC);
+
+var _UPCE=__webpack_require__(/*! ./UPCE.js */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/UPCE.js");
+
+var _UPCE2=_interopRequireDefault(_UPCE);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+exports.EAN13=_EAN2.default;
+exports.EAN8=_EAN4.default;
+exports.EAN5=_EAN6.default;
+exports.EAN2=_EAN8.default;
+exports.UPC=_UPC2.default;
+exports.UPCE=_UPCE2.default;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/GenericBarcode/index.js":(
+/*!*********************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/GenericBarcode/index.js ***!
+  \*********************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_GenericBarcode_indexJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+exports.GenericBarcode=undefined;
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _Barcode2=__webpack_require__(/*! ../Barcode.js */"./node_modules/jsbarcode/bin/barcodes/Barcode.js");
+
+var _Barcode3=_interopRequireDefault(_Barcode2);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}
+
+var GenericBarcode=function(_Barcode){
+_inherits(GenericBarcode,_Barcode);
+
+function GenericBarcode(data,options){
+_classCallCheck(this,GenericBarcode);
+
+return _possibleConstructorReturn(this,(GenericBarcode.__proto__||Object.getPrototypeOf(GenericBarcode)).call(this,data,options));// Sets this.data and this.text
+}
+
+// Return the corresponding binary numbers for the data provided
+
+
+_createClass(GenericBarcode,[{
+key:"encode",
+value:function encode(){
+return {
+data:"10101010101010101010101010101010101010101",
+text:this.text
+};
+}
+
+// Resturn true/false if the string provided is valid for this encoder
+
+},{
+key:"valid",
+value:function valid(){
+return true;
+}
+}]);
+
+return GenericBarcode;
+}(_Barcode3.default);
+
+exports.GenericBarcode=GenericBarcode;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/ITF/ITF.js":(
+/*!********************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/ITF/ITF.js ***!
+  \********************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_ITF_ITFJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _constants=__webpack_require__(/*! ./constants */"./node_modules/jsbarcode/bin/barcodes/ITF/constants.js");
+
+var _Barcode2=__webpack_require__(/*! ../Barcode */"./node_modules/jsbarcode/bin/barcodes/Barcode.js");
+
+var _Barcode3=_interopRequireDefault(_Barcode2);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}
+
+var ITF=function(_Barcode){
+_inherits(ITF,_Barcode);
+
+function ITF(){
+_classCallCheck(this,ITF);
+
+return _possibleConstructorReturn(this,(ITF.__proto__||Object.getPrototypeOf(ITF)).apply(this,arguments));
+}
+
+_createClass(ITF,[{
+key:'valid',
+value:function valid(){
+return this.data.search(/^([0-9]{2})+$/)!==-1;
+}
+},{
+key:'encode',
+value:function encode(){
+var _this2=this;
+
+// Calculate all the digit pairs
+var encoded=this.data.match(/.{2}/g).map(function(pair){
+return _this2.encodePair(pair);
+}).join('');
+
+return {
+data:_constants.START_BIN+encoded+_constants.END_BIN,
+text:this.text
+};
+}
+
+// Calculate the data of a number pair
+
+},{
+key:'encodePair',
+value:function encodePair(pair){
+var second=_constants.BINARIES[pair[1]];
+
+return _constants.BINARIES[pair[0]].split('').map(function(first,idx){
+return (first==='1'?'111':'1')+(second[idx]==='1'?'000':'0');
+}).join('');
+}
+}]);
+
+return ITF;
+}(_Barcode3.default);
+
+exports.default=ITF;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/ITF/ITF14.js":(
+/*!**********************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/ITF/ITF14.js ***!
+  \**********************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_ITF_ITF14Js(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _ITF2=__webpack_require__(/*! ./ITF */"./node_modules/jsbarcode/bin/barcodes/ITF/ITF.js");
+
+var _ITF3=_interopRequireDefault(_ITF2);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}
+
+// Calculate the checksum digit
+var checksum=function checksum(data){
+var res=data.substr(0,13).split('').map(function(num){
+return parseInt(num,10);
+}).reduce(function(sum,n,idx){
+return sum+n*(3-idx%2*2);
+},0);
+
+return Math.ceil(res/10)*10-res;
+};
+
+var ITF14=function(_ITF){
+_inherits(ITF14,_ITF);
+
+function ITF14(data,options){
+_classCallCheck(this,ITF14);
+
+// Add checksum if it does not exist
+if(data.search(/^[0-9]{13}$/)!==-1){
+data+=checksum(data);
+}
+return _possibleConstructorReturn(this,(ITF14.__proto__||Object.getPrototypeOf(ITF14)).call(this,data,options));
+}
+
+_createClass(ITF14,[{
+key:'valid',
+value:function valid(){
+return this.data.search(/^[0-9]{14}$/)!==-1&&+this.data[13]===checksum(this.data);
+}
+}]);
+
+return ITF14;
+}(_ITF3.default);
+
+exports.default=ITF14;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/ITF/constants.js":(
+/*!**************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/ITF/constants.js ***!
+  \**************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_ITF_constantsJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+var START_BIN=exports.START_BIN='1010';
+var END_BIN=exports.END_BIN='11101';
+
+var BINARIES=exports.BINARIES=['00110','10001','01001','11000','00101','10100','01100','00011','10010','01010'];
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/ITF/index.js":(
+/*!**********************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/ITF/index.js ***!
+  \**********************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_ITF_indexJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+exports.ITF14=exports.ITF=undefined;
+
+var _ITF=__webpack_require__(/*! ./ITF */"./node_modules/jsbarcode/bin/barcodes/ITF/ITF.js");
+
+var _ITF2=_interopRequireDefault(_ITF);
+
+var _ITF3=__webpack_require__(/*! ./ITF14 */"./node_modules/jsbarcode/bin/barcodes/ITF/ITF14.js");
+
+var _ITF4=_interopRequireDefault(_ITF3);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+exports.ITF=_ITF2.default;
+exports.ITF14=_ITF4.default;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/MSI/MSI.js":(
+/*!********************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/MSI/MSI.js ***!
+  \********************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_MSI_MSIJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _Barcode2=__webpack_require__(/*! ../Barcode.js */"./node_modules/jsbarcode/bin/barcodes/Barcode.js");
+
+var _Barcode3=_interopRequireDefault(_Barcode2);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}// Encoding documentation
+// https://en.wikipedia.org/wiki/MSI_Barcode#Character_set_and_binary_lookup
+
+var MSI=function(_Barcode){
+_inherits(MSI,_Barcode);
+
+function MSI(data,options){
+_classCallCheck(this,MSI);
+
+return _possibleConstructorReturn(this,(MSI.__proto__||Object.getPrototypeOf(MSI)).call(this,data,options));
+}
+
+_createClass(MSI,[{
+key:"encode",
+value:function encode(){
+// Start bits
+var ret="110";
+
+for(var i=0;i<this.data.length;i++){
+// Convert the character to binary (always 4 binary digits)
+var digit=parseInt(this.data[i]);
+var bin=digit.toString(2);
+bin=addZeroes(bin,4-bin.length);
+
+// Add 100 for every zero and 110 for every 1
+for(var b=0;b<bin.length;b++){
+ret+=bin[b]=="0"?"100":"110";
+}
+}
+
+// End bits
+ret+="1001";
+
+return {
+data:ret,
+text:this.text
+};
+}
+},{
+key:"valid",
+value:function valid(){
+return this.data.search(/^[0-9]+$/)!==-1;
+}
+}]);
+
+return MSI;
+}(_Barcode3.default);
+
+function addZeroes(number,n){
+for(var i=0;i<n;i++){
+number="0"+number;
+}
+return number;
+}
+
+exports.default=MSI;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/MSI/MSI10.js":(
+/*!**********************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/MSI/MSI10.js ***!
+  \**********************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_MSI_MSI10Js(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _MSI2=__webpack_require__(/*! ./MSI.js */"./node_modules/jsbarcode/bin/barcodes/MSI/MSI.js");
+
+var _MSI3=_interopRequireDefault(_MSI2);
+
+var _checksums=__webpack_require__(/*! ./checksums.js */"./node_modules/jsbarcode/bin/barcodes/MSI/checksums.js");
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}
+
+var MSI10=function(_MSI){
+_inherits(MSI10,_MSI);
+
+function MSI10(data,options){
+_classCallCheck(this,MSI10);
+
+return _possibleConstructorReturn(this,(MSI10.__proto__||Object.getPrototypeOf(MSI10)).call(this,data+(0, _checksums.mod10)(data),options));
+}
+
+return MSI10;
+}(_MSI3.default);
+
+exports.default=MSI10;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/MSI/MSI1010.js":(
+/*!************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/MSI/MSI1010.js ***!
+  \************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_MSI_MSI1010Js(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _MSI2=__webpack_require__(/*! ./MSI.js */"./node_modules/jsbarcode/bin/barcodes/MSI/MSI.js");
+
+var _MSI3=_interopRequireDefault(_MSI2);
+
+var _checksums=__webpack_require__(/*! ./checksums.js */"./node_modules/jsbarcode/bin/barcodes/MSI/checksums.js");
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}
+
+var MSI1010=function(_MSI){
+_inherits(MSI1010,_MSI);
+
+function MSI1010(data,options){
+_classCallCheck(this,MSI1010);
+
+data+=(0, _checksums.mod10)(data);
+data+=(0, _checksums.mod10)(data);
+return _possibleConstructorReturn(this,(MSI1010.__proto__||Object.getPrototypeOf(MSI1010)).call(this,data,options));
+}
+
+return MSI1010;
+}(_MSI3.default);
+
+exports.default=MSI1010;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/MSI/MSI11.js":(
+/*!**********************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/MSI/MSI11.js ***!
+  \**********************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_MSI_MSI11Js(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _MSI2=__webpack_require__(/*! ./MSI.js */"./node_modules/jsbarcode/bin/barcodes/MSI/MSI.js");
+
+var _MSI3=_interopRequireDefault(_MSI2);
+
+var _checksums=__webpack_require__(/*! ./checksums.js */"./node_modules/jsbarcode/bin/barcodes/MSI/checksums.js");
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}
+
+var MSI11=function(_MSI){
+_inherits(MSI11,_MSI);
+
+function MSI11(data,options){
+_classCallCheck(this,MSI11);
+
+return _possibleConstructorReturn(this,(MSI11.__proto__||Object.getPrototypeOf(MSI11)).call(this,data+(0, _checksums.mod11)(data),options));
+}
+
+return MSI11;
+}(_MSI3.default);
+
+exports.default=MSI11;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/MSI/MSI1110.js":(
+/*!************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/MSI/MSI1110.js ***!
+  \************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_MSI_MSI1110Js(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _MSI2=__webpack_require__(/*! ./MSI.js */"./node_modules/jsbarcode/bin/barcodes/MSI/MSI.js");
+
+var _MSI3=_interopRequireDefault(_MSI2);
+
+var _checksums=__webpack_require__(/*! ./checksums.js */"./node_modules/jsbarcode/bin/barcodes/MSI/checksums.js");
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}
+
+var MSI1110=function(_MSI){
+_inherits(MSI1110,_MSI);
+
+function MSI1110(data,options){
+_classCallCheck(this,MSI1110);
+
+data+=(0, _checksums.mod11)(data);
+data+=(0, _checksums.mod10)(data);
+return _possibleConstructorReturn(this,(MSI1110.__proto__||Object.getPrototypeOf(MSI1110)).call(this,data,options));
+}
+
+return MSI1110;
+}(_MSI3.default);
+
+exports.default=MSI1110;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/MSI/checksums.js":(
+/*!**************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/MSI/checksums.js ***!
+  \**************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_MSI_checksumsJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+exports.mod10=mod10;
+exports.mod11=mod11;
+function mod10(number){
+var sum=0;
+for(var i=0;i<number.length;i++){
+var n=parseInt(number[i]);
+if((i+number.length)%2===0){
+sum+=n;
+}else {
+sum+=n*2%10+Math.floor(n*2/10);
+}
+}
+return (10-sum%10)%10;
+}
+
+function mod11(number){
+var sum=0;
+var weights=[2,3,4,5,6,7];
+for(var i=0;i<number.length;i++){
+var n=parseInt(number[number.length-1-i]);
+sum+=weights[i%weights.length]*n;
+}
+return (11-sum%11)%11;
+}
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/MSI/index.js":(
+/*!**********************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/MSI/index.js ***!
+  \**********************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_MSI_indexJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+exports.MSI1110=exports.MSI1010=exports.MSI11=exports.MSI10=exports.MSI=undefined;
+
+var _MSI=__webpack_require__(/*! ./MSI.js */"./node_modules/jsbarcode/bin/barcodes/MSI/MSI.js");
+
+var _MSI2=_interopRequireDefault(_MSI);
+
+var _MSI3=__webpack_require__(/*! ./MSI10.js */"./node_modules/jsbarcode/bin/barcodes/MSI/MSI10.js");
+
+var _MSI4=_interopRequireDefault(_MSI3);
+
+var _MSI5=__webpack_require__(/*! ./MSI11.js */"./node_modules/jsbarcode/bin/barcodes/MSI/MSI11.js");
+
+var _MSI6=_interopRequireDefault(_MSI5);
+
+var _MSI7=__webpack_require__(/*! ./MSI1010.js */"./node_modules/jsbarcode/bin/barcodes/MSI/MSI1010.js");
+
+var _MSI8=_interopRequireDefault(_MSI7);
+
+var _MSI9=__webpack_require__(/*! ./MSI1110.js */"./node_modules/jsbarcode/bin/barcodes/MSI/MSI1110.js");
+
+var _MSI10=_interopRequireDefault(_MSI9);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+exports.MSI=_MSI2.default;
+exports.MSI10=_MSI4.default;
+exports.MSI11=_MSI6.default;
+exports.MSI1010=_MSI8.default;
+exports.MSI1110=_MSI10.default;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/codabar/index.js":(
+/*!**************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/codabar/index.js ***!
+  \**************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_codabar_indexJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+exports.codabar=undefined;
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _Barcode2=__webpack_require__(/*! ../Barcode.js */"./node_modules/jsbarcode/bin/barcodes/Barcode.js");
+
+var _Barcode3=_interopRequireDefault(_Barcode2);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}// Encoding specification:
+// http://www.barcodeisland.com/codabar.phtml
+
+var codabar=function(_Barcode){
+_inherits(codabar,_Barcode);
+
+function codabar(data,options){
+_classCallCheck(this,codabar);
+
+if(data.search(/^[0-9\-\$\:\.\+\/]+$/)===0){
+data="A"+data+"A";
+}
+
+var _this=_possibleConstructorReturn(this,(codabar.__proto__||Object.getPrototypeOf(codabar)).call(this,data.toUpperCase(),options));
+
+_this.text=_this.options.text||_this.text.replace(/[A-D]/g,'');
+return _this;
+}
+
+_createClass(codabar,[{
+key:"valid",
+value:function valid(){
+return this.data.search(/^[A-D][0-9\-\$\:\.\+\/]+[A-D]$/)!==-1;
+}
+},{
+key:"encode",
+value:function encode(){
+var result=[];
+var encodings=this.getEncodings();
+for(var i=0;i<this.data.length;i++){
+result.push(encodings[this.data.charAt(i)]);
+// for all characters except the last, append a narrow-space ("0")
+if(i!==this.data.length-1){
+result.push("0");
+}
+}
+return {
+text:this.text,
+data:result.join('')
+};
+}
+},{
+key:"getEncodings",
+value:function getEncodings(){
+return {
+"0":"101010011",
+"1":"101011001",
+"2":"101001011",
+"3":"110010101",
+"4":"101101001",
+"5":"110101001",
+"6":"100101011",
+"7":"100101101",
+"8":"100110101",
+"9":"110100101",
+"-":"101001101",
+"$":"101100101",
+":":"1101011011",
+"/":"1101101011",
+".":"1101101101",
+"+":"1011011011",
+"A":"1011001001",
+"B":"1001001011",
+"C":"1010010011",
+"D":"1010011001"
+};
+}
+}]);
+
+return codabar;
+}(_Barcode3.default);
+
+exports.codabar=codabar;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/index.js":(
+/*!******************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/index.js ***!
+  \******************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_indexJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _CODE=__webpack_require__(/*! ./CODE39/ */"./node_modules/jsbarcode/bin/barcodes/CODE39/index.js");
+
+var _CODE2=__webpack_require__(/*! ./CODE128/ */"./node_modules/jsbarcode/bin/barcodes/CODE128/index.js");
+
+var _EAN_UPC=__webpack_require__(/*! ./EAN_UPC/ */"./node_modules/jsbarcode/bin/barcodes/EAN_UPC/index.js");
+
+var _ITF=__webpack_require__(/*! ./ITF/ */"./node_modules/jsbarcode/bin/barcodes/ITF/index.js");
+
+var _MSI=__webpack_require__(/*! ./MSI/ */"./node_modules/jsbarcode/bin/barcodes/MSI/index.js");
+
+var _pharmacode=__webpack_require__(/*! ./pharmacode/ */"./node_modules/jsbarcode/bin/barcodes/pharmacode/index.js");
+
+var _codabar=__webpack_require__(/*! ./codabar */"./node_modules/jsbarcode/bin/barcodes/codabar/index.js");
+
+var _CODE3=__webpack_require__(/*! ./CODE93/ */"./node_modules/jsbarcode/bin/barcodes/CODE93/index.js");
+
+var _GenericBarcode=__webpack_require__(/*! ./GenericBarcode/ */"./node_modules/jsbarcode/bin/barcodes/GenericBarcode/index.js");
+
+exports.default={
+CODE39:_CODE.CODE39,
+CODE128:_CODE2.CODE128,CODE128A:_CODE2.CODE128A,CODE128B:_CODE2.CODE128B,CODE128C:_CODE2.CODE128C,
+EAN13:_EAN_UPC.EAN13,EAN8:_EAN_UPC.EAN8,EAN5:_EAN_UPC.EAN5,EAN2:_EAN_UPC.EAN2,UPC:_EAN_UPC.UPC,UPCE:_EAN_UPC.UPCE,
+ITF14:_ITF.ITF14,
+ITF:_ITF.ITF,
+MSI:_MSI.MSI,MSI10:_MSI.MSI10,MSI11:_MSI.MSI11,MSI1010:_MSI.MSI1010,MSI1110:_MSI.MSI1110,
+pharmacode:_pharmacode.pharmacode,
+codabar:_codabar.codabar,
+CODE93:_CODE3.CODE93,CODE93FullASCII:_CODE3.CODE93FullASCII,
+GenericBarcode:_GenericBarcode.GenericBarcode
+};
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/barcodes/pharmacode/index.js":(
+/*!*****************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/barcodes/pharmacode/index.js ***!
+  \*****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_barcodes_pharmacode_indexJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+exports.pharmacode=undefined;
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _Barcode2=__webpack_require__(/*! ../Barcode.js */"./node_modules/jsbarcode/bin/barcodes/Barcode.js");
+
+var _Barcode3=_interopRequireDefault(_Barcode2);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}// Encoding documentation
+// http://www.gomaro.ch/ftproot/Laetus_PHARMA-CODE.pdf
+
+var pharmacode=function(_Barcode){
+_inherits(pharmacode,_Barcode);
+
+function pharmacode(data,options){
+_classCallCheck(this,pharmacode);
+
+var _this=_possibleConstructorReturn(this,(pharmacode.__proto__||Object.getPrototypeOf(pharmacode)).call(this,data,options));
+
+_this.number=parseInt(data,10);
+return _this;
+}
+
+_createClass(pharmacode,[{
+key:"encode",
+value:function encode(){
+var z=this.number;
+var result="";
+
+// http://i.imgur.com/RMm4UDJ.png
+// (source: http://www.gomaro.ch/ftproot/Laetus_PHARMA-CODE.pdf, page: 34)
+while(!isNaN(z)&&z!=0){
+if(z%2===0){
+// Even
+result="11100"+result;
+z=(z-2)/2;
+}else {
+// Odd
+result="100"+result;
+z=(z-1)/2;
+}
+}
+
+// Remove the two last zeroes
+result=result.slice(0,-2);
+
+return {
+data:result,
+text:this.text
+};
+}
+},{
+key:"valid",
+value:function valid(){
+return this.number>=3&&this.number<=131070;
+}
+}]);
+
+return pharmacode;
+}(_Barcode3.default);
+
+exports.pharmacode=pharmacode;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/exceptions/ErrorHandler.js":(
+/*!***************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/exceptions/ErrorHandler.js ***!
+  \***************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_exceptions_ErrorHandlerJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+/*eslint no-console: 0 */
+
+var ErrorHandler=function(){
+function ErrorHandler(api){
+_classCallCheck(this,ErrorHandler);
+
+this.api=api;
+}
+
+_createClass(ErrorHandler,[{
+key:"handleCatch",
+value:function handleCatch(e){
+// If babel supported extending of Error in a correct way instanceof would be used here
+if(e.name==="InvalidInputException"){
+if(this.api._options.valid!==this.api._defaults.valid){
+this.api._options.valid(false);
+}else {
+throw e.message;
+}
+}else {
+throw e;
+}
+
+this.api.render=function(){};
+}
+},{
+key:"wrapBarcodeCall",
+value:function wrapBarcodeCall(func){
+try{
+var result=func.apply(undefined,arguments);
+this.api._options.valid(true);
+return result;
+}catch(e){
+this.handleCatch(e);
+
+return this.api;
+}
+}
+}]);
+
+return ErrorHandler;
+}();
+
+exports.default=ErrorHandler;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/exceptions/exceptions.js":(
+/*!*************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/exceptions/exceptions.js ***!
+  \*************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_exceptions_exceptionsJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+function _possibleConstructorReturn(self,call){if(!self){throw new ReferenceError("this hasn't been initialised - super() hasn't been called");}return call&&(typeof call==="object"||typeof call==="function")?call:self;}
+
+function _inherits(subClass,superClass){if(typeof superClass!=="function"&&superClass!==null){throw new TypeError("Super expression must either be null or a function, not "+typeof superClass);}subClass.prototype=Object.create(superClass&&superClass.prototype,{constructor:{value:subClass,enumerable:false,writable:true,configurable:true}});if(superClass)Object.setPrototypeOf?Object.setPrototypeOf(subClass,superClass):subClass.__proto__=superClass;}
+
+var InvalidInputException=function(_Error){
+_inherits(InvalidInputException,_Error);
+
+function InvalidInputException(symbology,input){
+_classCallCheck(this,InvalidInputException);
+
+var _this=_possibleConstructorReturn(this,(InvalidInputException.__proto__||Object.getPrototypeOf(InvalidInputException)).call(this));
+
+_this.name="InvalidInputException";
+
+_this.symbology=symbology;
+_this.input=input;
+
+_this.message='"'+_this.input+'" is not a valid input for '+_this.symbology;
+return _this;
+}
+
+return InvalidInputException;
+}(Error);
+
+var InvalidElementException=function(_Error2){
+_inherits(InvalidElementException,_Error2);
+
+function InvalidElementException(){
+_classCallCheck(this,InvalidElementException);
+
+var _this2=_possibleConstructorReturn(this,(InvalidElementException.__proto__||Object.getPrototypeOf(InvalidElementException)).call(this));
+
+_this2.name="InvalidElementException";
+_this2.message="Not supported type to render on";
+return _this2;
+}
+
+return InvalidElementException;
+}(Error);
+
+var NoElementException=function(_Error3){
+_inherits(NoElementException,_Error3);
+
+function NoElementException(){
+_classCallCheck(this,NoElementException);
+
+var _this3=_possibleConstructorReturn(this,(NoElementException.__proto__||Object.getPrototypeOf(NoElementException)).call(this));
+
+_this3.name="NoElementException";
+_this3.message="No element to render on.";
+return _this3;
+}
+
+return NoElementException;
+}(Error);
+
+exports.InvalidInputException=InvalidInputException;
+exports.InvalidElementException=InvalidElementException;
+exports.NoElementException=NoElementException;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/help/fixOptions.js":(
+/*!*******************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/help/fixOptions.js ***!
+  \*******************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_help_fixOptionsJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+exports.default=fixOptions;
+
+
+function fixOptions(options){
+// Fix the margins
+options.marginTop=options.marginTop||options.margin;
+options.marginBottom=options.marginBottom||options.margin;
+options.marginRight=options.marginRight||options.margin;
+options.marginLeft=options.marginLeft||options.margin;
+
+return options;
+}
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/help/getOptionsFromElement.js":(
+/*!******************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/help/getOptionsFromElement.js ***!
+  \******************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_help_getOptionsFromElementJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _optionsFromStrings=__webpack_require__(/*! ./optionsFromStrings.js */"./node_modules/jsbarcode/bin/help/optionsFromStrings.js");
+
+var _optionsFromStrings2=_interopRequireDefault(_optionsFromStrings);
+
+var _defaults=__webpack_require__(/*! ../options/defaults.js */"./node_modules/jsbarcode/bin/options/defaults.js");
+
+var _defaults2=_interopRequireDefault(_defaults);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function getOptionsFromElement(element){
+var options={};
+for(var property in _defaults2.default){
+if(_defaults2.default.hasOwnProperty(property)){
+// jsbarcode-*
+if(element.hasAttribute("jsbarcode-"+property.toLowerCase())){
+options[property]=element.getAttribute("jsbarcode-"+property.toLowerCase());
+}
+
+// data-*
+if(element.hasAttribute("data-"+property.toLowerCase())){
+options[property]=element.getAttribute("data-"+property.toLowerCase());
+}
+}
+}
+
+options["value"]=element.getAttribute("jsbarcode-value")||element.getAttribute("data-value");
+
+// Since all atributes are string they need to be converted to integers
+options=(0, _optionsFromStrings2.default)(options);
+
+return options;
+}
+
+exports.default=getOptionsFromElement;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/help/getRenderProperties.js":(
+/*!****************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/help/getRenderProperties.js ***!
+  \****************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_help_getRenderPropertiesJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _typeof=typeof Symbol==="function"&&typeof Symbol.iterator==="symbol"?function(obj){return typeof obj;}:function(obj){return obj&&typeof Symbol==="function"&&obj.constructor===Symbol&&obj!==Symbol.prototype?"symbol":typeof obj;};/* global HTMLImageElement */
+/* global HTMLCanvasElement */
+/* global SVGElement */
+
+var _getOptionsFromElement=__webpack_require__(/*! ./getOptionsFromElement.js */"./node_modules/jsbarcode/bin/help/getOptionsFromElement.js");
+
+var _getOptionsFromElement2=_interopRequireDefault(_getOptionsFromElement);
+
+var _renderers=__webpack_require__(/*! ../renderers */"./node_modules/jsbarcode/bin/renderers/index.js");
+
+var _renderers2=_interopRequireDefault(_renderers);
+
+var _exceptions=__webpack_require__(/*! ../exceptions/exceptions.js */"./node_modules/jsbarcode/bin/exceptions/exceptions.js");
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+// Takes an element and returns an object with information about how
+// it should be rendered
+// This could also return an array with these objects
+// {
+//   element: The element that the renderer should draw on
+//   renderer: The name of the renderer
+//   afterRender (optional): If something has to done after the renderer
+//     completed, calls afterRender (function)
+//   options (optional): Options that can be defined in the element
+// }
+
+function getRenderProperties(element){
+// If the element is a string, query select call again
+if(typeof element==="string"){
+return querySelectedRenderProperties(element);
+}
+// If element is array. Recursivly call with every object in the array
+else if(Array.isArray(element)){
+var returnArray=[];
+for(var i=0;i<element.length;i++){
+returnArray.push(getRenderProperties(element[i]));
+}
+return returnArray;
+}
+// If element, render on canvas and set the uri as src
+else if(typeof HTMLCanvasElement!=='undefined'&&element instanceof HTMLImageElement){
+return newCanvasRenderProperties(element);
+}
+// If SVG
+else if(element&&element.nodeName&&element.nodeName.toLowerCase()==='svg'||typeof SVGElement!=='undefined'&&element instanceof SVGElement){
+return {
+element:element,
+options:(0, _getOptionsFromElement2.default)(element),
+renderer:_renderers2.default.SVGRenderer
+};
+}
+// If canvas (in browser)
+else if(typeof HTMLCanvasElement!=='undefined'&&element instanceof HTMLCanvasElement){
+return {
+element:element,
+options:(0, _getOptionsFromElement2.default)(element),
+renderer:_renderers2.default.CanvasRenderer
+};
+}
+// If canvas (in node)
+else if(element&&element.getContext){
+return {
+element:element,
+renderer:_renderers2.default.CanvasRenderer
+};
+}else if(element&&(typeof element==="undefined"?"undefined":_typeof(element))==='object'&&!element.nodeName){
+return {
+element:element,
+renderer:_renderers2.default.ObjectRenderer
+};
+}else {
+throw new _exceptions.InvalidElementException();
+}
+}
+
+function querySelectedRenderProperties(string){
+var selector=document.querySelectorAll(string);
+if(selector.length===0){
+return undefined;
+}else {
+var returnArray=[];
+for(var i=0;i<selector.length;i++){
+returnArray.push(getRenderProperties(selector[i]));
+}
+return returnArray;
+}
+}
+
+function newCanvasRenderProperties(imgElement){
+var canvas=document.createElement('canvas');
+return {
+element:canvas,
+options:(0, _getOptionsFromElement2.default)(imgElement),
+renderer:_renderers2.default.CanvasRenderer,
+afterRender:function afterRender(){
+imgElement.setAttribute("src",canvas.toDataURL());
+}
+};
+}
+
+exports.default=getRenderProperties;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/help/linearizeEncodings.js":(
+/*!***************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/help/linearizeEncodings.js ***!
+  \***************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_help_linearizeEncodingsJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+exports.default=linearizeEncodings;
+
+// Encodings can be nestled like [[1-1, 1-2], 2, [3-1, 3-2]
+// Convert to [1-1, 1-2, 2, 3-1, 3-2]
+
+function linearizeEncodings(encodings){
+var linearEncodings=[];
+function nextLevel(encoded){
+if(Array.isArray(encoded)){
+for(var i=0;i<encoded.length;i++){
+nextLevel(encoded[i]);
+}
+}else {
+encoded.text=encoded.text||"";
+encoded.data=encoded.data||"";
+linearEncodings.push(encoded);
+}
+}
+nextLevel(encodings);
+
+return linearEncodings;
+}
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/help/merge.js":(
+/*!**************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/help/merge.js ***!
+  \**************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_help_mergeJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _extends=Object.assign||function(target){for(var i=1;i<arguments.length;i++){var source=arguments[i];for(var key in source){if(Object.prototype.hasOwnProperty.call(source,key)){target[key]=source[key];}}}return target;};
+
+exports.default=function(old,replaceObj){
+return _extends({},old,replaceObj);
+};
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/help/optionsFromStrings.js":(
+/*!***************************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/help/optionsFromStrings.js ***!
+  \***************************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_help_optionsFromStringsJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+exports.default=optionsFromStrings;
+
+// Convert string to integers/booleans where it should be
+
+function optionsFromStrings(options){
+var intOptions=["width","height","textMargin","fontSize","margin","marginTop","marginBottom","marginLeft","marginRight"];
+
+for(var intOption in intOptions){
+if(intOptions.hasOwnProperty(intOption)){
+intOption=intOptions[intOption];
+if(typeof options[intOption]==="string"){
+options[intOption]=parseInt(options[intOption],10);
+}
+}
+}
+
+if(typeof options["displayValue"]==="string"){
+options["displayValue"]=options["displayValue"]!="false";
+}
+
+return options;
+}
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/options/defaults.js":(
+/*!********************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/options/defaults.js ***!
+  \********************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_options_defaultsJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+var defaults={
+width:2,
+height:100,
+format:"auto",
+displayValue:true,
+fontOptions:"",
+font:"monospace",
+text:undefined,
+textAlign:"center",
+textPosition:"bottom",
+textMargin:2,
+fontSize:20,
+background:"#ffffff",
+lineColor:"#000000",
+margin:10,
+marginTop:undefined,
+marginBottom:undefined,
+marginLeft:undefined,
+marginRight:undefined,
+valid:function valid(){}
+};
+
+exports.default=defaults;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/renderers/canvas.js":(
+/*!********************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/renderers/canvas.js ***!
+  \********************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_renderers_canvasJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _merge=__webpack_require__(/*! ../help/merge.js */"./node_modules/jsbarcode/bin/help/merge.js");
+
+var _merge2=_interopRequireDefault(_merge);
+
+var _shared=__webpack_require__(/*! ./shared.js */"./node_modules/jsbarcode/bin/renderers/shared.js");
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+var CanvasRenderer=function(){
+function CanvasRenderer(canvas,encodings,options){
+_classCallCheck(this,CanvasRenderer);
+
+this.canvas=canvas;
+this.encodings=encodings;
+this.options=options;
+}
+
+_createClass(CanvasRenderer,[{
+key:"render",
+value:function render(){
+// Abort if the browser does not support HTML5 canvas
+if(!this.canvas.getContext){
+throw new Error('The browser does not support canvas.');
+}
+
+this.prepareCanvas();
+for(var i=0;i<this.encodings.length;i++){
+var encodingOptions=(0, _merge2.default)(this.options,this.encodings[i].options);
+
+this.drawCanvasBarcode(encodingOptions,this.encodings[i]);
+this.drawCanvasText(encodingOptions,this.encodings[i]);
+
+this.moveCanvasDrawing(this.encodings[i]);
+}
+
+this.restoreCanvas();
+}
+},{
+key:"prepareCanvas",
+value:function prepareCanvas(){
+// Get the canvas context
+var ctx=this.canvas.getContext("2d");
+
+ctx.save();
+
+(0, _shared.calculateEncodingAttributes)(this.encodings,this.options,ctx);
+var totalWidth=(0, _shared.getTotalWidthOfEncodings)(this.encodings);
+var maxHeight=(0, _shared.getMaximumHeightOfEncodings)(this.encodings);
+
+this.canvas.width=totalWidth+this.options.marginLeft+this.options.marginRight;
+
+this.canvas.height=maxHeight;
+
+// Paint the canvas
+ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
+if(this.options.background){
+ctx.fillStyle=this.options.background;
+ctx.fillRect(0,0,this.canvas.width,this.canvas.height);
+}
+
+ctx.translate(this.options.marginLeft,0);
+}
+},{
+key:"drawCanvasBarcode",
+value:function drawCanvasBarcode(options,encoding){
+// Get the canvas context
+var ctx=this.canvas.getContext("2d");
+
+var binary=encoding.data;
+
+// Creates the barcode out of the encoded binary
+var yFrom;
+if(options.textPosition=="top"){
+yFrom=options.marginTop+options.fontSize+options.textMargin;
+}else {
+yFrom=options.marginTop;
+}
+
+ctx.fillStyle=options.lineColor;
+
+for(var b=0;b<binary.length;b++){
+var x=b*options.width+encoding.barcodePadding;
+
+if(binary[b]==="1"){
+ctx.fillRect(x,yFrom,options.width,options.height);
+}else if(binary[b]){
+ctx.fillRect(x,yFrom,options.width,options.height*binary[b]);
+}
+}
+}
+},{
+key:"drawCanvasText",
+value:function drawCanvasText(options,encoding){
+// Get the canvas context
+var ctx=this.canvas.getContext("2d");
+
+var font=options.fontOptions+" "+options.fontSize+"px "+options.font;
+
+// Draw the text if displayValue is set
+if(options.displayValue){
+var x,y;
+
+if(options.textPosition=="top"){
+y=options.marginTop+options.fontSize-options.textMargin;
+}else {
+y=options.height+options.textMargin+options.marginTop+options.fontSize;
+}
+
+ctx.font=font;
+
+// Draw the text in the correct X depending on the textAlign option
+if(options.textAlign=="left"||encoding.barcodePadding>0){
+x=0;
+ctx.textAlign='left';
+}else if(options.textAlign=="right"){
+x=encoding.width-1;
+ctx.textAlign='right';
+}
+// In all other cases, center the text
+else {
+x=encoding.width/2;
+ctx.textAlign='center';
+}
+
+ctx.fillText(encoding.text,x,y);
+}
+}
+},{
+key:"moveCanvasDrawing",
+value:function moveCanvasDrawing(encoding){
+var ctx=this.canvas.getContext("2d");
+
+ctx.translate(encoding.width,0);
+}
+},{
+key:"restoreCanvas",
+value:function restoreCanvas(){
+// Get the canvas context
+var ctx=this.canvas.getContext("2d");
+
+ctx.restore();
+}
+}]);
+
+return CanvasRenderer;
+}();
+
+exports.default=CanvasRenderer;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/renderers/index.js":(
+/*!*******************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/renderers/index.js ***!
+  \*******************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_renderers_indexJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _canvas=__webpack_require__(/*! ./canvas.js */"./node_modules/jsbarcode/bin/renderers/canvas.js");
+
+var _canvas2=_interopRequireDefault(_canvas);
+
+var _svg=__webpack_require__(/*! ./svg.js */"./node_modules/jsbarcode/bin/renderers/svg.js");
+
+var _svg2=_interopRequireDefault(_svg);
+
+var _object=__webpack_require__(/*! ./object.js */"./node_modules/jsbarcode/bin/renderers/object.js");
+
+var _object2=_interopRequireDefault(_object);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+exports.default={CanvasRenderer:_canvas2.default,SVGRenderer:_svg2.default,ObjectRenderer:_object2.default};
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/renderers/object.js":(
+/*!********************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/renderers/object.js ***!
+  \********************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_renderers_objectJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+var ObjectRenderer=function(){
+function ObjectRenderer(object,encodings,options){
+_classCallCheck(this,ObjectRenderer);
+
+this.object=object;
+this.encodings=encodings;
+this.options=options;
+}
+
+_createClass(ObjectRenderer,[{
+key:"render",
+value:function render(){
+this.object.encodings=this.encodings;
+}
+}]);
+
+return ObjectRenderer;
+}();
+
+exports.default=ObjectRenderer;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/renderers/shared.js":(
+/*!********************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/renderers/shared.js ***!
+  \********************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_renderers_sharedJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+exports.getTotalWidthOfEncodings=exports.calculateEncodingAttributes=exports.getBarcodePadding=exports.getEncodingHeight=exports.getMaximumHeightOfEncodings=undefined;
+
+var _merge=__webpack_require__(/*! ../help/merge.js */"./node_modules/jsbarcode/bin/help/merge.js");
+
+var _merge2=_interopRequireDefault(_merge);
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function getEncodingHeight(encoding,options){
+return options.height+(options.displayValue&&encoding.text.length>0?options.fontSize+options.textMargin:0)+options.marginTop+options.marginBottom;
+}
+
+function getBarcodePadding(textWidth,barcodeWidth,options){
+if(options.displayValue&&barcodeWidth<textWidth){
+if(options.textAlign=="center"){
+return Math.floor((textWidth-barcodeWidth)/2);
+}else if(options.textAlign=="left"){
+return 0;
+}else if(options.textAlign=="right"){
+return Math.floor(textWidth-barcodeWidth);
+}
+}
+return 0;
+}
+
+function calculateEncodingAttributes(encodings,barcodeOptions,context){
+for(var i=0;i<encodings.length;i++){
+var encoding=encodings[i];
+var options=(0, _merge2.default)(barcodeOptions,encoding.options);
+
+// Calculate the width of the encoding
+var textWidth;
+if(options.displayValue){
+textWidth=messureText(encoding.text,options,context);
+}else {
+textWidth=0;
+}
+
+var barcodeWidth=encoding.data.length*options.width;
+encoding.width=Math.ceil(Math.max(textWidth,barcodeWidth));
+
+encoding.height=getEncodingHeight(encoding,options);
+
+encoding.barcodePadding=getBarcodePadding(textWidth,barcodeWidth,options);
+}
+}
+
+function getTotalWidthOfEncodings(encodings){
+var totalWidth=0;
+for(var i=0;i<encodings.length;i++){
+totalWidth+=encodings[i].width;
+}
+return totalWidth;
+}
+
+function getMaximumHeightOfEncodings(encodings){
+var maxHeight=0;
+for(var i=0;i<encodings.length;i++){
+if(encodings[i].height>maxHeight){
+maxHeight=encodings[i].height;
+}
+}
+return maxHeight;
+}
+
+function messureText(string,options,context){
+var ctx;
+
+if(context){
+ctx=context;
+}else if(typeof document!=="undefined"){
+ctx=document.createElement("canvas").getContext("2d");
+}else {
+// If the text cannot be messured we will return 0.
+// This will make some barcode with big text render incorrectly
+return 0;
+}
+ctx.font=options.fontOptions+" "+options.fontSize+"px "+options.font;
+
+// Calculate the width of the encoding
+var measureTextResult=ctx.measureText(string);
+if(!measureTextResult){
+// Some implementations don't implement measureText and return undefined.
+// If the text cannot be measured we will return 0.
+// This will make some barcode with big text render incorrectly
+return 0;
+}
+var size=measureTextResult.width;
+return size;
+}
+
+exports.getMaximumHeightOfEncodings=getMaximumHeightOfEncodings;
+exports.getEncodingHeight=getEncodingHeight;
+exports.getBarcodePadding=getBarcodePadding;
+exports.calculateEncodingAttributes=calculateEncodingAttributes;
+exports.getTotalWidthOfEncodings=getTotalWidthOfEncodings;
+
+/***/}),
+
+/***/"./node_modules/jsbarcode/bin/renderers/svg.js":(
+/*!*****************************************************!*\
+  !*** ./node_modules/jsbarcode/bin/renderers/svg.js ***!
+  \*****************************************************/
+/*! no static exports found */
+/***/function _node_modules_jsbarcode_bin_renderers_svgJs(module,exports,__webpack_require__){
+
+
+Object.defineProperty(exports,"__esModule",{
+value:true
+});
+
+var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||false;descriptor.configurable=true;if("value"in descriptor)descriptor.writable=true;Object.defineProperty(target,descriptor.key,descriptor);}}return function(Constructor,protoProps,staticProps){if(protoProps)defineProperties(Constructor.prototype,protoProps);if(staticProps)defineProperties(Constructor,staticProps);return Constructor;};}();
+
+var _merge=__webpack_require__(/*! ../help/merge.js */"./node_modules/jsbarcode/bin/help/merge.js");
+
+var _merge2=_interopRequireDefault(_merge);
+
+var _shared=__webpack_require__(/*! ./shared.js */"./node_modules/jsbarcode/bin/renderers/shared.js");
+
+function _interopRequireDefault(obj){return obj&&obj.__esModule?obj:{default:obj};}
+
+function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor)){throw new TypeError("Cannot call a class as a function");}}
+
+var svgns="http://www.w3.org/2000/svg";
+
+var SVGRenderer=function(){
+function SVGRenderer(svg,encodings,options){
+_classCallCheck(this,SVGRenderer);
+
+this.svg=svg;
+this.encodings=encodings;
+this.options=options;
+this.document=options.xmlDocument||document;
+}
+
+_createClass(SVGRenderer,[{
+key:"render",
+value:function render(){
+var currentX=this.options.marginLeft;
+
+this.prepareSVG();
+for(var i=0;i<this.encodings.length;i++){
+var encoding=this.encodings[i];
+var encodingOptions=(0, _merge2.default)(this.options,encoding.options);
+
+var group=this.createGroup(currentX,encodingOptions.marginTop,this.svg);
+
+this.setGroupOptions(group,encodingOptions);
+
+this.drawSvgBarcode(group,encodingOptions,encoding);
+this.drawSVGText(group,encodingOptions,encoding);
+
+currentX+=encoding.width;
+}
+}
+},{
+key:"prepareSVG",
+value:function prepareSVG(){
+// Clear the SVG
+while(this.svg.firstChild){
+this.svg.removeChild(this.svg.firstChild);
+}
+
+(0, _shared.calculateEncodingAttributes)(this.encodings,this.options);
+var totalWidth=(0, _shared.getTotalWidthOfEncodings)(this.encodings);
+var maxHeight=(0, _shared.getMaximumHeightOfEncodings)(this.encodings);
+
+var width=totalWidth+this.options.marginLeft+this.options.marginRight;
+this.setSvgAttributes(width,maxHeight);
+
+if(this.options.background){
+this.drawRect(0,0,width,maxHeight,this.svg).setAttribute("fill",this.options.background);
+}
+}
+},{
+key:"drawSvgBarcode",
+value:function drawSvgBarcode(parent,options,encoding){
+var binary=encoding.data;
+
+// Creates the barcode out of the encoded binary
+var yFrom;
+if(options.textPosition=="top"){
+yFrom=options.fontSize+options.textMargin;
+}else {
+yFrom=0;
+}
+
+var barWidth=0;
+var x=0;
+for(var b=0;b<binary.length;b++){
+x=b*options.width+encoding.barcodePadding;
+
+if(binary[b]==="1"){
+barWidth++;
+}else if(barWidth>0){
+this.drawRect(x-options.width*barWidth,yFrom,options.width*barWidth,options.height,parent);
+barWidth=0;
+}
+}
+
+// Last draw is needed since the barcode ends with 1
+if(barWidth>0){
+this.drawRect(x-options.width*(barWidth-1),yFrom,options.width*barWidth,options.height,parent);
+}
+}
+},{
+key:"drawSVGText",
+value:function drawSVGText(parent,options,encoding){
+var textElem=this.document.createElementNS(svgns,'text');
+
+// Draw the text if displayValue is set
+if(options.displayValue){
+var x,y;
+
+textElem.setAttribute("font-family",options.font);
+textElem.setAttribute("font-size",options.fontSize);
+if(options.fontOptions.includes("bold")){
+textElem.setAttribute("font-weight","bold");
+}
+if(options.fontOptions.includes("italic")){
+textElem.setAttribute("font-style","italic");
+}
+
+if(options.textPosition=="top"){
+y=options.fontSize-options.textMargin;
+}else {
+y=options.height+options.textMargin+options.fontSize;
+}
+
+// Draw the text in the correct X depending on the textAlign option
+if(options.textAlign=="left"||encoding.barcodePadding>0){
+x=0;
+textElem.setAttribute("text-anchor","start");
+}else if(options.textAlign=="right"){
+x=encoding.width-1;
+textElem.setAttribute("text-anchor","end");
+}
+// In all other cases, center the text
+else {
+x=encoding.width/2;
+textElem.setAttribute("text-anchor","middle");
+}
+
+textElem.setAttribute("x",x);
+textElem.setAttribute("y",y);
+
+textElem.appendChild(this.document.createTextNode(encoding.text));
+
+parent.appendChild(textElem);
+}
+}
+},{
+key:"setSvgAttributes",
+value:function setSvgAttributes(width,height){
+var svg=this.svg;
+svg.setAttribute("width",width+"px");
+svg.setAttribute("height",height+"px");
+svg.setAttribute("x","0px");
+svg.setAttribute("y","0px");
+svg.setAttribute("viewBox","0 0 "+width+" "+height);
+
+svg.setAttribute("xmlns",svgns);
+svg.setAttribute("version","1.1");
+}
+},{
+key:"createGroup",
+value:function createGroup(x,y,parent){
+var group=this.document.createElementNS(svgns,'g');
+group.setAttribute("transform","translate("+x+", "+y+")");
+
+parent.appendChild(group);
+
+return group;
+}
+},{
+key:"setGroupOptions",
+value:function setGroupOptions(group,options){
+group.setAttribute("fill",options.lineColor);
+}
+},{
+key:"drawRect",
+value:function drawRect(x,y,width,height,parent){
+var rect=this.document.createElementNS(svgns,'rect');
+
+rect.setAttribute("x",x);
+rect.setAttribute("y",y);
+rect.setAttribute("width",width);
+rect.setAttribute("height",height);
+
+parent.appendChild(rect);
+
+return rect;
+}
+}]);
+
+return SVGRenderer;
+}();
+
+exports.default=SVGRenderer;
+
+/***/}),
+
+/***/"./node_modules/vue-barcode/index.js":(
+/*!*******************************************!*\
+  !*** ./node_modules/vue-barcode/index.js ***!
+  \*******************************************/
+/*! no static exports found */
+/***/function _node_modules_vueBarcode_indexJs(module,exports,__webpack_require__){
+
+var JsBarcode=__webpack_require__(/*! jsbarcode */"./node_modules/jsbarcode/bin/JsBarcode.js");
+
+var VueBarcode={
+render:function render(createElement){
+return createElement('div',[
+createElement(this.elementTag,{
+style:{display:this.valid?undefined:'none'},
+'class':['vue-barcode-element']
+}),
+createElement('div',{
+style:{display:this.valid?'none':undefined}
+},this.$slots.default)]
+);
+},
+props:{
+value:[String,Number],
+format:[String],
+width:[String,Number],
+height:[String,Number],
+displayValue:{
+type:[String,Boolean],
+default:true
+},
+text:[String,Number],
+fontOptions:[String],
+font:[String],
+textAlign:[String],
+textPosition:[String],
+textMargin:[String,Number],
+fontSize:[String,Number],
+background:[String],
+lineColor:[String],
+margin:[String,Number],
+marginTop:[String,Number],
+marginBottom:[String,Number],
+marginLeft:[String,Number],
+marginRight:[String,Number],
+flat:[Boolean],
+ean128:[String,Boolean],
+elementTag:{
+type:String,
+default:'svg',
+validator:function validator(value){
+return ['canvas','svg','img'].indexOf(value)!==-1;
+}
+}
+},
+mounted:function mounted(){
+this.$watch('$props',render,{deep:true,immediate:true});
+render.call(this);
+},
+data:function data(){
+return {valid:true};
+}
+};
+
+function render(){
+var that=this;
+
+var settings={
+format:this.format,
+width:this.width,
+height:this.height,
+displayValue:this.displayValue,
+text:this.text,
+fontOptions:this.fontOptions,
+font:this.font,
+textAlign:this.textAlign,
+textPosition:this.textPosition,
+textMargin:this.textMargin,
+fontSize:this.fontSize,
+background:this.background,
+lineColor:this.lineColor,
+margin:this.margin,
+marginTop:this.marginTop,
+marginBottom:this.marginBottom,
+marginLeft:this.marginLeft,
+marginRight:this.marginRight,
+flat:this.flat,
+ean128:this.ean128,
+valid:function valid(_valid){
+that.valid=_valid;
+},
+elementTag:this.elementTag
+};
+
+removeUndefinedProps(settings);
+
+JsBarcode(this.$el.querySelector('.vue-barcode-element'),String(this.value),settings);
+}
+
+function removeUndefinedProps(obj){
+for(var prop in obj){
+if(obj.hasOwnProperty(prop)&&obj[prop]===undefined){
+delete obj[prop];
+}
+}
+}
+
+module.exports=VueBarcode;
+
+
+/***/})
+
+}]);
+
+}());

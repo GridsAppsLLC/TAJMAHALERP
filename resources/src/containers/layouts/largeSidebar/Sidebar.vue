@@ -113,7 +113,7 @@
                     >
                         <router-link tag="a" class="nav-item-hold" to="/app/cash-additions">
                             <i class="nav-icon i-Money-2"></i>
-                            <span class="nav-text">إضافة كاش</span>
+                            <span class="nav-text">{{$t('new_ui_0a827b887e')}}</span>
                         </router-link>
                     </li>
                     <li
@@ -123,7 +123,7 @@
                     >
                         <router-link tag="a" class="nav-item-hold" to="/app/cashier-discrepancies">
                             <i class="nav-icon i-Danger"></i>
-                            <span class="nav-text">خلل كاشير</span>
+                            <span class="nav-text">{{$t('new_ui_5eac527908')}}</span>
                         </router-link>
                     </li>
                     <li
@@ -133,7 +133,7 @@
                     >
                         <router-link tag="a" class="nav-item-hold" to="/app/employee-wages">
                             <i class="nav-icon i-Money-Bag"></i>
-                            <span class="nav-text">أجور العمال</span>
+                            <span class="nav-text">{{$t('new_ui_b2cb1e2f59')}}</span>
                         </router-link>
                     </li>
 
@@ -179,7 +179,7 @@
                     >
                         <a class="nav-item-hold" href="#">
                             <i class="nav-icon i-Truck"></i>
-                            <span class="nav-text">الشحن</span>
+                            <span class="nav-text">{{$t('new_ui_ba880ada43')}}</span>
                         </a>
                         <div class="triangle"></div>
                     </li>
@@ -192,7 +192,7 @@
                     >
                         <router-link tag="a" class="nav-item-hold" to="/app/mobile-control">
                             <i class="nav-icon i-Smartphone-4"></i>
-                            <span class="nav-text">التحكم بالموبايل</span>
+                            <span class="nav-text">{{$t('new_ui_d9c1ece0e5')}}</span>
                         </router-link>
                     </li>
                     <li
@@ -540,11 +540,11 @@
                     </li>
                     <li
                         class="nav-item"
-                        v-if="currentUserPermissions && currentUserPermissions.includes('Sales_view')"
+                        v-if="currentUserPermissions && (currentUserPermissions.includes('Sales_view') || currentUserPermissions.includes('reservations_admin'))"
                     >
                         <router-link tag="a" class to="/app/sales/reservations">
                             <i class="nav-icon i-Tag"></i>
-                            <span class="item-name">الحجوزات</span>
+                            <span class="item-name">{{$t('new_ui_fdf32a6cda')}}</span>
                         </router-link>
                     </li>
                     <li
@@ -553,7 +553,7 @@
                     >
                         <router-link tag="a" class to="/app/sales/reservation-deposits">
                             <i class="nav-icon i-Cash-register2"></i>
-                            <span class="item-name">العربونات</span>
+                            <span class="item-name">{{$t('new_ui_faebe31a7d')}}</span>
                         </router-link>
                     </li>
                     <li
@@ -562,7 +562,7 @@
                     >
                         <router-link tag="a" class to="/app/sales/employee-purchases">
                             <i class="nav-icon i-Receipt-4"></i>
-                            <span class="item-name">مشتريات الموظفات</span>
+                            <span class="item-name">{{$t('new_ui_3211f70200')}}</span>
                         </router-link>
                     </li>
                 </ul>
@@ -628,7 +628,7 @@
                     >
                         <router-link tag="a" class to="/app/shipping/turkey">
                             <i class="nav-icon i-Ship"></i>
-                            <span class="item-name">تركيا</span>
+                            <span class="item-name">{{$t('new_ui_dfac1e74d2')}}</span>
                         </router-link>
                     </li>
                     <li
@@ -637,7 +637,7 @@
                     >
                         <router-link tag="a" class to="/app/shipping/china">
                             <i class="nav-icon i-Ship-2"></i>
-                            <span class="item-name">الصين</span>
+                            <span class="item-name">{{$t('new_ui_b1664a7c4a')}}</span>
                         </router-link>
                     </li>
                     <li
@@ -646,7 +646,7 @@
                     >
                         <router-link tag="a" class to="/app/shipping/jordan">
                             <i class="nav-icon i-Map-Marker"></i>
-                            <span class="item-name">الأردن</span>
+                            <span class="item-name">{{$t('new_ui_bdd0aaf649')}}</span>
                         </router-link>
                     </li>
                 </ul>
@@ -671,7 +671,16 @@
                     >
                         <router-link tag="a" class to="/app/People/CustomerPoints">
                             <i class="nav-icon i-Coins"></i>
-                            <span class="item-name">نقاط الزبائن</span>
+                            <span class="item-name">{{$t('new_ui_21b46116fd')}}</span>
+                        </router-link>
+                    </li>
+                    <li
+                        class="nav-item"
+                        v-if="currentUserPermissions && currentUserPermissions.includes('reservation_deposits_admin')"
+                    >
+                        <router-link tag="a" class to="/app/sales/reservation-deposits">
+                            <i class="nav-icon i-Cash-register2"></i>
+                            <span class="item-name">{{$t('new_ui_faebe31a7d')}}</span>
                         </router-link>
                     </li>
                     <li
@@ -698,7 +707,7 @@
                     >
                         <router-link tag="a" class to="/app/People/OnlineEmployees">
                             <i class="nav-icon i-Headset"></i>
-                            <span class="item-name">موظفو الأونلاين</span>
+                            <span class="item-name">{{$t('new_ui_23745a9133')}}</span>
                         </router-link>
                     </li>
                 </ul>
@@ -926,16 +935,16 @@
                     >
                         <router-link tag="a" class to="/app/reports/cashiers_report">
                             <i class="nav-icon i-Business-Mens"></i>
-                            <span class="item-name">تقرير الكاشير</span>
+                            <span class="item-name">{{$t('new_ui_2d2a979820')}}</span>
                         </router-link>
                     </li>
                     <li
                         class="nav-item"
-                        v-if="currentUserPermissions && currentUserPermissions.includes('Reports_sales')"
+                        v-if="currentUserPermissions && currentUserPermissions.includes('Reports_online')"
                     >
                         <router-link tag="a" class to="/app/reports/online_cashiers_report">
                             <i class="nav-icon i-Business-Mens"></i>
-                            <span class="item-name">تقرير الأونلاين</span>
+                            <span class="item-name">{{$t('new_ui_bfd60920ba')}}</span>
                         </router-link>
                     </li>
                     <li
@@ -953,7 +962,7 @@
                     >
                         <router-link tag="a" class to="/app/reports/employee-purchases">
                             <i class="nav-icon i-Bar-Chart-2"></i>
-                            <span class="item-name">تقرير مشتريات الموظفات</span>
+                            <span class="item-name">{{$t('new_ui_8f9ce187e3')}}</span>
                         </router-link>
                     </li>
 
@@ -972,7 +981,7 @@
                     >
                         <router-link tag="a" class to="/app/reports/customer_exchanges">
                             <i class="nav-icon i-Repeat-3"></i>
-                            <span class="item-name">الزبائن الأكثر تبديلًا</span>
+                            <span class="item-name">{{$t('new_ui_ae2e28a021')}}</span>
                         </router-link>
                     </li>
                     <li

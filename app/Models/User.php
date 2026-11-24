@@ -76,6 +76,17 @@ class User extends Authenticatable
         });
     }
 
+    public function hasFeaturePermission($permission)
+    {
+        if ($this->hasAdminFeatureAccess()) {
+            return true;
+        }
+
+        return $this->roles->contains(function ($role) use ($permission) {
+            return $role->inRole($permission);
+        });
+    }
+
     public function hasEmployeePurchaseAccess()
     {
         return $this->hasAdminFeatureAccess();

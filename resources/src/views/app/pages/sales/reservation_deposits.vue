@@ -1,84 +1,96 @@
 <template>
     <div class="main-content reservation-deposits-page">
-        <breadcumb page="العربونات" :folder="$t('Sales')"/>
+        <breadcumb :page="$t('new_ui_faebe31a7d')" :folder="$t('Sales')"/>
 
         <b-card class="mb-3">
             <b-row class="align-items-end">
                 <b-col lg="3" md="6" sm="12">
-                    <b-form-group label="بحث">
-                        <b-form-input v-model="filter.search" @keyup.enter="loadDeposits" placeholder="الاسم، الهاتف، رقم العربون أو رقم الحجز"></b-form-input>
+                    <b-form-group :label="$t('new_ui_ba3add1420')">
+                        <b-form-input v-model="filter.search" @keyup.enter="loadDeposits" :placeholder="$t('new_ui_1685ba052e')"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-form-group label="الحالة">
+                    <b-form-group :label="$t('new_ui_d637040114')">
                         <b-form-select v-model="filter.status" :options="statusOptions"></b-form-select>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-form-group label="تاريخ الدفع">
+                    <b-form-group :label="$t('new_ui_ea898d3fa5')">
                         <b-form-input type="date" v-model="filter.date"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-button block variant="primary" @click="loadDeposits">بحث</b-button>
+                    <b-button block variant="primary" @click="loadDeposits">{{$t('new_ui_ba3add1420')}}</b-button>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-button block variant="outline-danger" @click="resetFilter">إعادة ضبط</b-button>
+                    <b-button block variant="outline-danger" @click="resetFilter">{{$t('new_ui_000bc07ce3')}}</b-button>
                 </b-col>
                 <b-col lg="3" md="6" sm="12">
-                    <b-button block variant="success" @click="openAddDeposit">إضافة عربون</b-button>
+                    <b-button block variant="success" @click="openAddDeposit">{{$t('new_ui_eac38e7f07')}}</b-button>
                 </b-col>
             </b-row>
         </b-card>
 
         <b-card>
-            <vue-good-table
-                mode="remote"
-                :columns="columns"
-                :rows="deposits"
-                :totalRows="totalRows"
-                :search-options="{ enabled: false }"
-                :pagination-options="{ enabled: true, mode: 'records', nextLabel: 'next', prevLabel: 'prev' }"
-                :styleClass="'order-table vgt-table'"
-                @on-page-change="onPageChange"
-                @on-per-page-change="onPerPageChange"
-                @on-sort-change="onSortChange"
+            <div
+                v-show="showTopScrollbar"
+                ref="topScrollbar"
+                class="deposits-top-scrollbar"
+                role="region"
+                :aria-label="$t('new_ui_865491a2c5')"
+                @scroll="syncTableFromTop"
             >
-                <template slot="table-row" slot-scope="props">
-                    <span v-if="props.column.field === 'status'">
-                        <span :class="'badge badge-' + statusVariant(props.row.status)">{{statusLabel(props.row.status)}}</span>
-                    </span>
-                    <span v-else-if="props.column.field === 'reservation_ref'">{{props.row.reservation_ref || '-'}}</span>
-                    <span v-else-if="props.column.field === 'actions'">
-                        <b-button size="sm" variant="outline-info" @click="openDeposit(props.row)">عرض</b-button>
-                        <b-button v-if="props.row.status === 'active'" size="sm" variant="outline-danger" @click="refundDeposit(props.row)">إرجاع</b-button>
-                    </span>
-                    <span v-else>{{props.formattedRow[props.column.field]}}</span>
-                </template>
-            </vue-good-table>
+                <div class="deposits-top-scrollbar-spacer" :style="{ width: tableScrollWidth + 'px' }"></div>
+            </div>
+            <div ref="depositsTable">
+                <vue-good-table
+                    mode="remote"
+                    :columns="columns"
+                    :rows="deposits"
+                    :totalRows="totalRows"
+                    :search-options="{ enabled: false }"
+                    :pagination-options="{ enabled: true, mode: 'records', nextLabel: 'next', prevLabel: 'prev' }"
+                    :styleClass="'order-table vgt-table'"
+                    @on-page-change="onPageChange"
+                    @on-per-page-change="onPerPageChange"
+                    @on-sort-change="onSortChange"
+                >
+                    <template slot="table-row" slot-scope="props">
+                        <span v-if="props.column.field === 'status'">
+                            <span :class="'badge badge-' + statusVariant(props.row.status)">{{statusLabel(props.row.status)}}</span>
+                        </span>
+                        <span v-else-if="props.column.field === 'reservation_ref'">{{props.row.reservation_ref || '-'}}</span>
+                        <span v-else-if="props.column.field === 'actions'">
+                            <b-button size="sm" variant="outline-info" @click="openDeposit(props.row)">{{$t('new_ui_3c77984f2d')}}</b-button>
+                            <b-button v-if="props.row.status === 'active'" size="sm" variant="outline-danger" @click="refundDeposit(props.row)">{{$t('new_ui_cd14a163d7')}}</b-button>
+                        </span>
+                        <span v-else>{{props.formattedRow[props.column.field]}}</span>
+                    </template>
+                </vue-good-table>
+            </div>
         </b-card>
 
-        <b-modal id="deposit-details" title="تفاصيل العربون" size="lg" hide-footer>
+        <b-modal id="deposit-details" :title="$t('new_ui_54528261be')" size="lg" hide-footer>
             <div v-if="selectedDeposit">
                 <b-row>
-                    <b-col md="6"><strong>رقم العربون:</strong> {{selectedDeposit.Ref}}</b-col>
-                    <b-col md="6"><strong>رقم الحجز:</strong> {{selectedDeposit.reservation_ref || '-'}}</b-col>
-                    <b-col md="6"><strong>الزبون:</strong> {{selectedDeposit.client_name}}</b-col>
-                    <b-col md="6"><strong>الهاتف:</strong> {{selectedDeposit.client_phone}}</b-col>
-                    <b-col md="6"><strong>المبلغ:</strong> {{formatNumber(selectedDeposit.amount)}}</b-col>
-                    <b-col md="6"><strong>الحالة:</strong> {{statusLabel(selectedDeposit.status)}}</b-col>
-                    <b-col md="6"><strong>المستلم:</strong> {{selectedDeposit.received_by_name || '-'}}</b-col>
-                    <b-col md="6"><strong>وقت الدفع:</strong> {{selectedDeposit.paid_at || '-'}}</b-col>
+                    <b-col md="6"><strong>{{$t('new_ui_8743bd9feb')}}</strong> {{selectedDeposit.Ref}}</b-col>
+                    <b-col md="6"><strong>{{$t('new_ui_c6b254bc83')}}</strong> {{selectedDeposit.reservation_ref || '-'}}</b-col>
+                    <b-col md="6"><strong>{{$t('new_ui_17cee9fd44')}}</strong> {{selectedDeposit.client_name}}</b-col>
+                    <b-col md="6"><strong>{{$t('new_ui_6e9e9810aa')}}</strong> {{selectedDeposit.client_phone}}</b-col>
+                    <b-col md="6"><strong>{{$t('new_ui_03e5a03f22')}}</strong> {{formatNumber(selectedDeposit.amount)}}</b-col>
+                    <b-col md="6"><strong>{{$t('new_ui_80e0b0b9b7')}}</strong> {{statusLabel(selectedDeposit.status)}}</b-col>
+                    <b-col md="6"><strong>{{$t('new_ui_737ef05a60')}}</strong> {{selectedDeposit.received_by_name || '-'}}</b-col>
+                    <b-col md="6"><strong>{{$t('new_ui_c70729a1b9')}}</strong> {{selectedDeposit.paid_at || '-'}}</b-col>
                 </b-row>
                 <hr>
-                <h5>سجل الحركة</h5>
+                <h5>{{$t('new_ui_59d63bad0e')}}</h5>
                 <table class="table table-sm table-bordered">
                     <thead>
                     <tr>
-                        <th>الحركة</th>
-                        <th>المستخدم</th>
-                        <th>التاريخ</th>
-                        <th>ملاحظات</th>
+                        <th>{{$t('new_ui_15cf94ac2d')}}</th>
+                        <th>{{$t('new_ui_d79fe04a04')}}</th>
+                        <th>{{$t('new_ui_d94d702d83')}}</th>
+                        <th>{{$t('new_ui_4806563404')}}</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -93,11 +105,11 @@
             </div>
         </b-modal>
 
-        <b-modal id="add-deposit" title="إضافة عربون بدون حجز" size="lg" hide-footer>
+        <b-modal id="add-deposit" :title="$t('new_ui_1c9ed3320f')" size="lg" hide-footer>
             <b-form @submit.prevent="saveDeposit">
                 <b-row>
                     <b-col md="6">
-                        <b-form-group label="اسم الزبون">
+                        <b-form-group :label="$t('new_ui_13d8519b88')">
                             <b-form-input
                                 v-model="depositForm.client_name"
                                 @input="onClientTyping"
@@ -107,7 +119,7 @@
                         </b-form-group>
                     </b-col>
                     <b-col md="6">
-                        <b-form-group label="الهاتف">
+                        <b-form-group :label="$t('new_ui_760c65a1fa')">
                             <b-form-input
                                 v-model="depositForm.client_phone"
                                 @input="onClientTyping"
@@ -132,25 +144,25 @@
                         </div>
                     </b-col>
                     <b-col md="6">
-                        <b-form-group label="المبلغ">
+                        <b-form-group :label="$t('new_ui_070521f0f9')">
                             <b-form-input type="number" min="0.01" step="0.01" v-model.number="depositForm.amount" required></b-form-input>
                         </b-form-group>
                     </b-col>
                     <b-col md="6">
-                        <b-form-group label="طريقة الدفع">
+                        <b-form-group :label="$t('new_ui_c37662744b')">
                             <b-form-select v-model="depositForm.Reglement" :options="paymentOptions"></b-form-select>
                         </b-form-group>
                     </b-col>
                     <b-col md="12">
-                        <b-form-group label="ملاحظات">
+                        <b-form-group :label="$t('new_ui_4806563404')">
                             <b-form-textarea rows="3" v-model="depositForm.notes"></b-form-textarea>
                         </b-form-group>
                     </b-col>
                 </b-row>
                 <div class="text-left">
-                    <b-button variant="secondary" @click="$bvModal.hide('add-deposit')">إلغاء</b-button>
+                    <b-button variant="secondary" @click="$bvModal.hide('add-deposit')">{{$t('new_ui_e776b0209b')}}</b-button>
                     <b-button type="submit" variant="success" :disabled="savingDeposit">
-                        {{savingDeposit ? 'جاري الحفظ...' : 'حفظ العربون'}}
+                        {{savingDeposit ? $t('new_ui_898769fc46') : $t('new_ui_1f8c8fd6df')}}
                     </b-button>
                 </div>
             </b-form>
@@ -168,6 +180,9 @@ export default {
             deposits: [],
             selectedDeposit: null,
             totalRows: 0,
+            tableScrollWidth: 0,
+            showTopScrollbar: false,
+            tableScrollElement: null,
             serverParams: {
                 sort: { field: "id", type: "desc" },
                 page: 1,
@@ -187,31 +202,31 @@ export default {
                 notes: ""
             },
             paymentOptions: [
-                { value: "Cash", text: "كاش" },
-                { value: "Credit card", text: "بطاقة" },
-                { value: "Cheque", text: "شيك" }
+                { value: "Cash", text: this.$t('new_ui_c1e277a758') },
+                { value: "Credit card", text: this.$t('new_ui_2a1dc8c70b') },
+                { value: "Cheque", text: this.$t('new_ui_687e70f84c') }
             ],
             statusOptions: [
-                { value: "", text: "الكل" },
-                { value: "active", text: "فعال" },
-                { value: "used", text: "تم استخدامه" },
-                { value: "refunded", text: "تم إرجاعه" },
-                { value: "canceled", text: "ملغي" }
+                { value: "", text: this.$t('new_ui_11fdef2dc5') },
+                { value: "active", text: this.$t('new_ui_6f63796667') },
+                { value: "used", text: this.$t('new_ui_3ad79ec650') },
+                { value: "refunded", text: this.$t('new_ui_7b8e79f605') },
+                { value: "canceled", text: this.$t('new_ui_91b1e14592') }
             ],
             columns: [
-                { label: "رقم العربون", field: "Ref" },
-                { label: "رقم الحجز", field: "reservation_ref" },
-                { label: "اسم الزبون", field: "client_first_name" },
-                { label: "اسم العائلة", field: "client_family_name" },
-                { label: "الهاتف", field: "client_phone" },
-                { label: "العربون", field: "amount", type: "decimal" },
-                { label: "إجمالي الحجز", field: "reservation_total", type: "decimal" },
-                { label: "المتبقي", field: "remaining_amount", type: "decimal" },
-                { label: "تاريخ الدفع", field: "paid_date" },
-                { label: "وقت الدفع", field: "paid_time" },
-                { label: "الكاشير", field: "received_by_name" },
-                { label: "الحالة", field: "status" },
-                { label: "الإجراءات", field: "actions", sortable: false }
+                { label: this.$t('new_ui_216b8c2bea'), field: "Ref" },
+                { label: this.$t('new_ui_f1f68df99d'), field: "reservation_ref" },
+                { label: this.$t('new_ui_13d8519b88'), field: "client_first_name" },
+                { label: this.$t('new_ui_cf0d23005e'), field: "client_family_name" },
+                { label: this.$t('new_ui_760c65a1fa'), field: "client_phone" },
+                { label: this.$t('new_ui_dd660c3a59'), field: "amount", type: "decimal" },
+                { label: this.$t('new_ui_e6767f095f'), field: "reservation_total", type: "decimal" },
+                { label: this.$t('new_ui_557f737dff'), field: "remaining_amount", type: "decimal" },
+                { label: this.$t('new_ui_ea898d3fa5'), field: "paid_date" },
+                { label: this.$t('new_ui_0dff3592bc'), field: "paid_time" },
+                { label: this.$t('new_ui_0d8be0fd37'), field: "received_by_name" },
+                { label: this.$t('new_ui_d637040114'), field: "status" },
+                { label: this.$t('new_ui_732b0b6afc'), field: "actions", sortable: false }
             ]
         };
     },
@@ -255,7 +270,46 @@ export default {
             axios.get("reservation-deposits?" + params.toString()).then(response => {
                 this.deposits = response.data.deposits || [];
                 this.totalRows = response.data.totalRows || 0;
+                this.$nextTick(this.setupTableScrollbars);
             }).finally(() => NProgress.done());
+        },
+        setupTableScrollbars() {
+            const tableRoot = this.$refs.depositsTable;
+            const tableScrollElement = tableRoot
+                ? tableRoot.querySelector(".vgt-responsive")
+                : null;
+
+            if (this.tableScrollElement && this.tableScrollElement !== tableScrollElement) {
+                this.tableScrollElement.removeEventListener("scroll", this.syncTopFromTable);
+            }
+
+            this.tableScrollElement = tableScrollElement;
+            if (!tableScrollElement) {
+                this.tableScrollWidth = 0;
+                this.showTopScrollbar = false;
+                return;
+            }
+
+            tableScrollElement.removeEventListener("scroll", this.syncTopFromTable);
+            tableScrollElement.addEventListener("scroll", this.syncTopFromTable);
+            this.tableScrollWidth = tableScrollElement.scrollWidth;
+            this.showTopScrollbar = tableScrollElement.scrollWidth > tableScrollElement.clientWidth;
+
+            this.$nextTick(() => {
+                if (this.$refs.topScrollbar) {
+                    this.$refs.topScrollbar.scrollLeft = tableScrollElement.scrollLeft;
+                }
+            });
+        },
+        syncTableFromTop(event) {
+            if (this.tableScrollElement) {
+                this.tableScrollElement.scrollLeft = event.target.scrollLeft;
+            }
+        },
+        syncTopFromTable(event) {
+            if (this.$refs.topScrollbar) {
+                this.$refs.topScrollbar.scrollLeft = event.target.scrollLeft;
+            }
         },
         openDeposit(row) {
             axios.get("reservation-deposits/" + row.id).then(response => {
@@ -310,12 +364,12 @@ export default {
                 .then(() => {
                     this.$bvModal.hide("add-deposit");
                     this.loadDeposits();
-                    this.$bvToast && this.$bvToast.toast("تم حفظ العربون", { variant: "success" });
+                    this.$bvToast && this.$bvToast.toast(this.$t('new_ui_69ca834547'), { variant: "success" });
                 })
                 .catch(error => {
                     const message = error.response && error.response.data && error.response.data.message
                         ? error.response.data.message
-                        : "تعذر حفظ العربون";
+                        : this.$t('new_ui_1bffd384e6');
                     this.$bvToast && this.$bvToast.toast(message, { variant: "danger" });
                 })
                 .finally(() => {
@@ -323,7 +377,7 @@ export default {
                 });
         },
         refundDeposit(row) {
-            const reason = prompt("سبب إرجاع العربون");
+            const reason = prompt(this.$t('new_ui_0a279cd32f'));
             if (!reason) {
                 return;
             }
@@ -332,7 +386,7 @@ export default {
                 .catch(error => {
                     const message = error.response && error.response.data && error.response.data.message
                         ? error.response.data.message
-                        : "تعذر إرجاع العربون";
+                        : this.$t('new_ui_905141a000');
                     this.$bvToast && this.$bvToast.toast(message, { variant: "danger" });
                 });
         },
@@ -355,10 +409,10 @@ export default {
         },
         statusLabel(status) {
             return {
-                active: "فعال",
-                used: "تم استخدامه",
-                refunded: "تم إرجاعه",
-                canceled: "ملغي"
+                active: this.$t('new_ui_6f63796667'),
+                used: this.$t('new_ui_3ad79ec650'),
+                refunded: this.$t('new_ui_7b8e79f605'),
+                canceled: this.$t('new_ui_91b1e14592')
             }[status] || status;
         },
         statusVariant(status) {
@@ -375,6 +429,17 @@ export default {
     },
     created() {
         this.loadDeposits();
+    },
+    mounted() {
+        window.addEventListener("resize", this.setupTableScrollbars);
+        this.$nextTick(this.setupTableScrollbars);
+    },
+    beforeDestroy() {
+        window.removeEventListener("resize", this.setupTableScrollbars);
+        if (this.tableScrollElement) {
+            this.tableScrollElement.removeEventListener("scroll", this.syncTopFromTable);
+        }
+        clearTimeout(this.clientSearchTimer);
     }
 };
 </script>
@@ -382,6 +447,15 @@ export default {
 <style scoped>
 .reservation-deposits-page .btn {
     margin-left: 4px;
+}
+.deposits-top-scrollbar {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    margin-bottom: 8px;
+}
+.deposits-top-scrollbar-spacer {
+    height: 1px;
 }
 .client-suggestions {
     border: 1px solid #d8d8d8;

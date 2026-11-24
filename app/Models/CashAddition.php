@@ -19,6 +19,7 @@ class CashAddition extends Model
     protected $fillable = [
         'Ref', 'date', 'type', 'user_id', 'created_by', 'sale_id', 'sale_ref', 'order_number',
         'delivery_employee', 'amount', 'reason', 'status', 'notes', 'cancel_reason', 'canceled_by', 'canceled_at',
+        'reservation_deposit_id',
     ];
 
     protected $casts = [

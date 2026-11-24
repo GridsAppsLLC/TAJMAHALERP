@@ -1139,6 +1139,19 @@
                             <b-row>
                                 <b-col md="6">
                                     <b-row>
+                                        <b-col lg="12" md="12" sm="12" v-if="clientDeposit > 0">
+                                            <b-alert show variant="warning" class="pos-deposit-notice">
+                                                لهذا الزبون رصيد عربون
+                                                <strong>{{ formatNumber(clientDeposit, 2) }}</strong>
+                                                <b-form-checkbox v-model="useDeposit" class="mt-1">
+                                                    خصم العربون من الفاتورة
+                                                </b-form-checkbox>
+                                                <div v-if="useDeposit">
+                                                    يُخصم من العربون {{ formatNumber(depositApplied, 2) }}
+                                                    والمطلوب دفعه {{ formatNumber(cashPayable, 2) }}
+                                                </div>
+                                            </b-alert>
+                                        </b-col>
                                         <!-- Received  Amount  -->
                                         <b-col lg="12" md="12" sm="12">
                                             <validation-provider name="Received Amount"
@@ -1378,6 +1391,7 @@
                                                 validationContext.errors[0]
                                                 }}
                                             </b-form-invalid-feedback>
+                                            <b-alert show variant="danger" class="error mt-1" v-if="phone_exist">{{ phone_exist }}</b-alert>
                                         </b-form-group>
                                     </validation-provider>
                                 </b-col>
@@ -1426,6 +1440,7 @@
                                                 validationContext.errors[0]
                                                 }}
                                             </b-form-invalid-feedback>
+                                            <b-alert show variant="danger" class="error mt-1" v-if="phone2_exist">{{ phone2_exist }}</b-alert>
                                         </b-form-group>
                                     </validation-provider>
                                 </b-col>
@@ -1434,7 +1449,7 @@
                                         <b-col md="6" sm="12">
                                                                     <validation-provider
                                                                         name="Adress customer"
-                                                                        :rules="{ required: true}"
+                                                                        :rules="{ required: false}"
                                                                         v-slot="validationContext"
                                                                     >
                                                                         <b-form-group :label="$t('Adress')">
@@ -1462,6 +1477,20 @@
             </b-row>
         </div>
         <vue-internet-checker @status="status" @event="event"/>
+
+        <!-- Large notice for the cashier: never takes focus, so the scanner keeps working -->
+        <div v-if="centerAlert && centerAlert.sticky" class="pos-center-alert-backdrop" @mousedown.prevent></div>
+        <transition name="pos-center-alert">
+            <div v-if="centerAlert" class="pos-center-alert" :class="'pos-center-alert-' + centerAlert.variant"
+                 role="alert" @mousedown.prevent @click="Hide_Center_Alert">
+                <button v-if="centerAlert.sticky" type="button" class="pos-center-alert-close"
+                        tabindex="-1" :aria-label="$t('Close')">&times;</button>
+                <i class="i-Danger"></i>
+                <div class="pos-center-alert-title">{{ centerAlert.title }}</div>
+                <div class="pos-center-alert-message" dir="auto">{{ centerAlert.message }}</div>
+                <div v-if="centerAlert.sticky" class="pos-center-alert-hint">{{ $t("Press_Tab_To_Close") }}</div>
+            </div>
+        </transition>
 
     </div>
 </template>
@@ -1534,6 +1563,8 @@
                 clients: [],
                 customerSearchTimeout: null,
                 exchangeAlert: null,
+                clientDeposit: 0,
+                useDeposit: true,
                 online_users: [],
                 units: [],
                 warehouses: [],
@@ -1603,6 +1634,9 @@
                     minimum_redeem_points: 0,
                     points_per_discount_currency: 100
                 },
+                centerAlert: null,
+                phone_exist: "",
+                phone2_exist: "",
                 client: {
                     id: "",
                     name: "",
@@ -1753,6 +1787,13 @@
             },
             formattedNetPayable() {
                 return this.formatNumber(this.netPayable, 2);
+            },
+            // Part of the invoice covered by the customer's deposit; the rest is paid now.
+            depositApplied() {
+                return this.useDeposit ? Math.min(this.clientDeposit, this.netPayable) : 0;
+            },
+            cashPayable() {
+                return Number((this.netPayable - this.depositApplied).toFixed(2));
             }
         },
 
@@ -1766,6 +1807,10 @@
             },
             "sale.client_id"(clientId) {
                 this.checkCustomerExchangeAlert(clientId);
+                this.loadClientDeposit();
+            },
+            useDeposit() {
+                this.syncPaymentWithNetPayable();
             },
             "sale.reward_points_to_redeem"() {
                 // Keep the amount due in sync with the points discount.
@@ -2078,7 +2123,7 @@
                             );
                             this.payment.received_amount = 0;
                             NProgress.done();
-                        } else if (this.payment.amount > this.netPayable) {
+                        } else if (this.payment.amount > this.cashPayable) {
                             this.makeToast(
                                 "warning",
                                 this.$t("Paying_amount_is_greater_than_Grand_Total"),
@@ -2152,7 +2197,10 @@
                     })
                     .catch(error => {
                         NProgress.done();
-                        this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
+                        const errors = (error && error.errors) || {};
+                        this.phone_exist = errors.phone ? errors.phone[0] : "";
+                        this.phone2_exist = errors.phone2 ? errors.phone2[0] : "";
+                        this.makeToast("danger", this.phone_exist || this.phone2_exist || this.$t("InvalidData"), this.$t("Failed"));
                     });
             },
 
@@ -2164,6 +2212,8 @@
 
             //-------------------------------- reset Form -------------------------------\\
             reset_Form_client() {
+                this.phone_exist = "";
+                this.phone2_exist = "";
                 this.client = {
                     id: "",
                     name: "",
@@ -2190,6 +2240,10 @@
 
             //------ Toast
             makeToast(variant, msg, title) {
+                if (variant === "warning" || variant === "danger") {
+                    this.Show_Center_Alert(variant, msg, title);
+                    return;
+                }
                 this.$root.$bvToast.toast(msg, {
                     title: title,
                     variant: variant,
@@ -2197,30 +2251,61 @@
                 });
             },
 
-            // One stock warning at a time, naming the product; a repeat for the same product is skipped while it still shows
-            lowStockToast(product) {
+            // A sticky alert stays until the cashier closes it, so a timed one cannot replace it
+            Show_Center_Alert(variant, message, title, sticky = false) {
+                if (!sticky && this.centerAlert && this.centerAlert.sticky) {
+                    return;
+                }
+                clearTimeout(this.centerAlertTimer);
+                this.centerAlert = {variant, message, title, sticky};
+                if (!sticky) {
+                    this.centerAlertTimer = setTimeout(this.Hide_Center_Alert, 4000);
+                }
+            },
+
+            Hide_Center_Alert() {
+                clearTimeout(this.centerAlertTimer);
+                this.centerAlert = null;
+            },
+
+            // While a sticky alert is open every key is held back, so nothing can be scanned; Tab closes it
+            Handle_Sticky_Alert_Keys(event) {
+                if (!this.centerAlert || !this.centerAlert.sticky) {
+                    return;
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                if (event.key === "Tab") {
+                    this.Hide_Center_Alert();
+                }
+            },
+
+            // Names the product; a repeat only keeps the notice on screen
+            lowStockToast(product, sticky = true) {
                 const msg = product && product.name
                     ? this.$t("LowStock") + " : " + product.name
                     : this.$t("LowStock");
-                const now = Date.now();
-                if (this.lastLowStock && this.lastLowStock.msg === msg && now - this.lastLowStock.at < 5000) {
-                    return;
-                }
-                this.lastLowStock = {msg: msg, at: now};
-                this.$root.$bvToast.hide("pos-low-stock");
-                this.$nextTick(() => {
-                    this.$root.$bvToast.toast(msg, {
-                        id: "pos-low-stock",
-                        title: this.$t("Warning"),
-                        variant: "warning",
-                        solid: true
-                    });
-                });
+                this.Show_Center_Alert("warning", msg, this.$t("Warning"), sticky);
             },
 
             syncPaymentWithNetPayable() {
-                this.payment.amount = this.formattedNetPayable;
-                this.payment.received_amount = this.formattedNetPayable;
+                this.payment.amount = this.formatNumber(this.cashPayable, 2);
+                this.payment.received_amount = this.payment.amount;
+            },
+
+            loadClientDeposit() {
+                this.clientDeposit = 0;
+                this.useDeposit = true;
+                if (!this.sale.client_id) {
+                    return;
+                }
+                axios
+                    .get("pos/client-deposit/" + this.sale.client_id)
+                    .then(({data}) => {
+                        this.clientDeposit = Number(data.balance) || 0;
+                        this.syncPaymentWithNetPayable();
+                    })
+                    .catch(() => {});
             },
 
             //---------------------- Event Select Warehouse ------------------------------\\
@@ -2288,7 +2373,7 @@
             //------------------------------------ Get Products By Warehouse -------------------------\\
 
             Get_Products_By_Warehouse(id) {
-                axios
+                return axios
                     .get("Products/Warehouse/" + id + "?stock=" + 1)
                     .then(response => {
                         this.products_pos = response.data;
@@ -2678,6 +2763,8 @@
                     return;
                 }
                 this.paymentProcessing = true;//to disable button confirm
+                // Travels inside payment so the card and offline paths carry it too.
+                this.payment.use_deposit = this.depositApplied > 0;
                 if (this.payment.Reglement == "credit card") {
                     if (this.stripe_key != "") {
                         this.processPayment();
@@ -2963,7 +3050,7 @@
                 for (var i = 0; i < this.details.length; i++) {
                     if (this.details[i].detail_id == id) {
                         if (detail.quantity - 1 > detail.current || detail.quantity - 1 < 1) {
-                            this.lowStockToast(detail);
+                            this.lowStockToast(detail, false);
                         } else {
                             this.details[i].quantity--;
                         }
@@ -3064,7 +3151,7 @@
                             this.$t("Warning")
                         );
                         this.payment.amount = 0;
-                    } else if (this.payment.amount > this.netPayable) {
+                    } else if (this.payment.amount > this.cashPayable) {
                         this.makeToast(
                             "warning",
                             this.$t("Paying_amount_is_greater_than_Grand_Total"),
@@ -3213,13 +3300,51 @@
                     return;
                 }
                 const product = this.Find_Scanned_Product(code);
-                if (!product) {
+                // Enter on a suggestion, or text that still lists matches, stays a normal search
+                if (!product && (this.$refs.autocomplete.core.selectedIndex > -1 || this.Matches_Product_List(code))) {
                     return;
                 }
                 event.preventDefault();
                 event.stopPropagation();
                 this.Clear_Search_Input();
-                this.Add_Scanned_Product(product);
+                if (product) {
+                    this.Add_Scanned_Product(product);
+                } else {
+                    this.Check_Unavailable_Barcode(code);
+                }
+            },
+
+            Matches_Product_List(text) {
+                const term = text.toLowerCase();
+                return this.products_pos.some(product =>
+                    product.name.toLowerCase().includes(term) ||
+                    product.code.toLowerCase() === term ||
+                    (product.barcode || "").toLowerCase() === term
+                );
+            },
+
+            // The POS list only holds products in stock, so ask the server why this code is missing
+            Check_Unavailable_Barcode(code) {
+                axios
+                    .get("pos/barcode-status", {params: {code: code, warehouse_id: this.sale.warehouse_id}})
+                    .then(({data}) => {
+                        if (data.status === "unknown") {
+                            this.Show_Center_Alert("danger", this.$t("Barcode_Not_Defined") + " : " + code, this.$t("Warning"), true);
+                        } else if (data.status === "out_of_stock") {
+                            this.Show_Center_Alert("danger", this.$t("Barcode_Out_Of_Stock") + " : " + data.name, this.$t("Warning"), true);
+                        } else {
+                            // Restocked after this screen loaded
+                            this.Get_Products_By_Warehouse(this.sale.warehouse_id).then(() => {
+                                const product = this.Find_Scanned_Product(data.code);
+                                if (product) {
+                                    this.Add_Scanned_Product(product);
+                                }
+                            });
+                        }
+                    })
+                    .catch(() => {
+                        this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
+                    });
             },
 
             //------------------------- Search Product
@@ -3409,6 +3534,8 @@
             Fire.$on("pay_now", () => {
                 setTimeout(() => {
                     this.syncPaymentWithNetPayable();
+                    // Refresh: the same customer may have just spent or added a deposit.
+                    this.loadClientDeposit();
 
                     this.payment.Reglement = "Cash";
                     this.$bvModal.show("Add_Payment");
@@ -3416,6 +3543,12 @@
                     NProgress.done();
                 }, 500);
             });
+            document.addEventListener("keydown", this.Handle_Sticky_Alert_Keys, true);
+        },
+
+        beforeDestroy() {
+            document.removeEventListener("keydown", this.Handle_Sticky_Alert_Keys, true);
+            clearTimeout(this.centerAlertTimer);
         }
     };
 </script>
@@ -3555,6 +3688,112 @@
         background: #000 !important;
         border-color: #000 !important;
         color: #fff !important;
+    }
+
+    /* Keep the customer's available deposit impossible to miss at checkout. */
+    .pos-deposit-notice {
+        background-color: #fff0d4 !important;
+        border: 2px solid #f59e0b !important;
+        border-radius: 10px;
+        color: #783f07 !important;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.6;
+        padding: 14px 16px;
+        box-shadow: 0 3px 9px rgba(180, 83, 9, 0.12);
+    }
+
+    .pos-deposit-notice .custom-control-label {
+        color: inherit;
+        font-weight: 700;
+    }
+
+    .pos-center-alert {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 2000;
+        width: min(560px, calc(100vw - 32px));
+        padding: 28px 32px;
+        border-radius: 16px;
+        color: #fff;
+        text-align: center;
+        cursor: pointer;
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    .pos-center-alert-warning {
+        background: #b45309;
+    }
+
+    .pos-center-alert-danger {
+        background: #b91c1c;
+    }
+
+    .pos-center-alert i {
+        display: block;
+        font-size: 48px;
+        margin-bottom: 8px;
+    }
+
+    .pos-center-alert-title {
+        font-size: 20px;
+        opacity: 0.9;
+        margin-bottom: 4px;
+    }
+
+    .pos-center-alert-message {
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    .pos-center-alert-backdrop {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1999;
+        background: rgba(0, 0, 0, 0.35);
+    }
+
+    .pos-center-alert-close {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        color: #fff;
+        font-size: 30px;
+        line-height: 44px;
+        cursor: pointer;
+    }
+
+    .pos-center-alert-close:hover {
+        background: rgba(255, 255, 255, 0.35);
+    }
+
+    .pos-center-alert-hint {
+        margin-top: 12px;
+        font-size: 16px;
+        opacity: 0.9;
+    }
+
+    .pos-center-alert-enter-active,
+    .pos-center-alert-leave-active {
+        transition: opacity 0.15s ease;
+    }
+
+    .pos-center-alert-enter,
+    .pos-center-alert-leave-to {
+        opacity: 0;
     }
 
     .total {

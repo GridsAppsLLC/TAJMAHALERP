@@ -13,7 +13,7 @@ class Sale extends Model
     protected $fillable = [
         'date', 'Ref', 'is_pos', 'client_id', 'GrandTotal', 'qte_retturn', 'TaxNet', 'tax_rate', 'notes',
         'total_retturn', 'warehouse_id', 'user_id', 'online_employee_name', 'statut', 'discount', 'shipping','type_sale',
-        'paid_amount', 'payment_statut', 'created_at', 'updated_at', 'deleted_at',
+        'paid_amount', 'payment_statut', 'quotation_id', 'created_at', 'updated_at', 'deleted_at',
     ];
 
     protected $casts = [
@@ -29,7 +29,13 @@ class Sale extends Model
         'TaxNet' => 'double',
         'tax_rate' => 'double',
         'paid_amount' => 'double',
+        'quotation_id' => 'integer',
     ];
+
+    public function quotation()
+    {
+        return $this->belongsTo('App\Models\Quotation', 'quotation_id');
+    }
 
     public function user()
     {

@@ -134,7 +134,7 @@ class RouteServiceProvider extends ServiceProvider
     {
         Route::prefix('api_external')
             ->middleware('api')
-            ->namespace($this->namespace_api)
+            ->namespace($this->namespace)
             ->group(base_path('routes/api_external.php'));
     }
 }

@@ -3,101 +3,17 @@
     <div class="main-content">
         <b-row>
             <!-- Income statement cards: same numbers as report/IncomeListReport -->
-            <b-col v-if="canSeeCard('home_card_sales')" lg="3" md="6" sm="12">
+            <b-col v-for="card in visibleIncomeCards" :key="card.field" lg="3" md="6" sm="12">
                 <b-card class="card-icon-bg card-icon-bg-primary o-hidden mb-30 text-center">
-                    <router-link tag="a" class="nav-item-hold" to="/app/reports/income_list_report"
-                        style="display: flex;justify-content: space-between;width: 100%;">
-                        <i class="i-Full-Bag"></i>
+                    <component :is="card.to ? 'router-link' : 'div'" v-bind="card.to ? { tag: 'a', to: card.to } : {}"
+                        class="nav-item-hold" style="display: flex;justify-content: space-between;width: 100%;">
+                        <i :class="card.icon"></i>
                         <div class="content">
-                            <p class="text-primary mt-2 mb-0">{{ $t('Net_Sales') }}</p>
+                            <p class="text-primary mt-2 mb-0">{{ card.label }}</p>
                             <p class="text-primary text-24 line-height-1 mb-2">{{ currentUser.currency }}
-                                {{ formatIncomeNumber(income_cards.net_sales, 2) }}</p>
+                                {{ formatIncomeNumber(income_cards[card.field], 2) }}</p>
                         </div>
-                    </router-link>
-                </b-card>
-            </b-col>
-
-            <b-col v-if="canSeeCard('home_card_purchases')" lg="3" md="6" sm="12">
-                <b-card class="card-icon-bg card-icon-bg-primary o-hidden mb-30 text-center">
-                    <router-link tag="a" class="nav-item-hold" to="/app/reports/income_list_report"
-                        style="display: flex;justify-content: space-between;width: 100%;">
-                        <i class="i-Full-Cart"></i>
-                        <div class="content">
-                            <p class="text-primary mt-2 mb-0">{{ $t('Net_Purchases') }}</p>
-                            <p class="text-primary text-24 line-height-1 mb-2">{{ currentUser.currency }}
-                                {{ formatIncomeNumber(income_cards.net_purchases, 2) }}</p>
-                        </div>
-                    </router-link>
-                </b-card>
-            </b-col>
-
-            <b-col v-if="canSeeCard('home_card_end_capital')" lg="3" md="6" sm="12">
-                <b-card class="card-icon-bg card-icon-bg-primary o-hidden mb-30 text-center">
-                    <router-link tag="a" class="nav-item-hold" to="/app/reports/income_list_report"
-                        style="display: flex;justify-content: space-between;width: 100%;">
-                        <i class="i-Coins"></i>
-                        <div class="content">
-                            <p class="text-primary mt-2 mb-0">بضاعة آخر المدة</p>
-                            <p class="text-primary text-24 line-height-1 mb-2">{{ currentUser.currency }}
-                                {{ formatIncomeNumber(income_cards.end_capital, 2) }}</p>
-                        </div>
-                    </router-link>
-                </b-card>
-            </b-col>
-
-            <b-col v-if="canSeeCard('home_card_expenses')" lg="3" md="6" sm="12">
-                <b-card class="card-icon-bg card-icon-bg-primary o-hidden mb-30 text-center">
-                    <router-link tag="a" class="nav-item-hold" to="/app/expenses/list"
-                        style="display: flex;justify-content: space-between;width: 100%;">
-                        <i class="i-Wallet-2"></i>
-                        <div class="content">
-                            <p class="text-primary mt-2 mb-0">مجموع المصاريف</p>
-                            <p class="text-primary text-24 line-height-1 mb-2">{{ currentUser.currency }}
-                                {{ formatIncomeNumber(income_cards.expenses, 2) }}</p>
-                        </div>
-                    </router-link>
-                </b-card>
-            </b-col>
-
-            <b-col v-if="canSeeCard('home_card_takes')" lg="3" md="6" sm="12">
-                <b-card class="card-icon-bg card-icon-bg-primary o-hidden mb-30 text-center">
-                    <router-link tag="a" class="nav-item-hold" to="/app/takes/list"
-                        style="display: flex;justify-content: space-between;width: 100%;">
-                        <i class="i-Coins-3"></i>
-                        <div class="content">
-                            <p class="text-primary mt-2 mb-0">مجموع المأخوذات</p>
-                            <p class="text-primary text-24 line-height-1 mb-2">{{ currentUser.currency }}
-                                {{ formatIncomeNumber(income_cards.takes, 2) }}</p>
-                        </div>
-                    </router-link>
-                </b-card>
-            </b-col>
-
-            <b-col v-if="canSeeCard('home_card_cash_additions')" lg="3" md="6" sm="12">
-                <b-card class="card-icon-bg card-icon-bg-primary o-hidden mb-30 text-center">
-                    <router-link tag="a" class="nav-item-hold" to="/app/cash-additions"
-                        style="display: flex;justify-content: space-between;width: 100%;">
-                        <i class="i-Money-2"></i>
-                        <div class="content">
-                            <p class="text-primary mt-2 mb-0">مجموع كاش إضافي</p>
-                            <p class="text-primary text-24 line-height-1 mb-2">{{ currentUser.currency }}
-                                {{ formatIncomeNumber(income_cards.cash_additions, 2) }}</p>
-                        </div>
-                    </router-link>
-                </b-card>
-            </b-col>
-
-            <b-col v-if="canSeeCard('home_card_profit')" lg="3" md="6" sm="12">
-                <b-card class="card-icon-bg card-icon-bg-primary o-hidden mb-30 text-center">
-                    <router-link tag="a" class="nav-item-hold" to="/app/reports/income_list_report"
-                        style="display: flex;justify-content: space-between;width: 100%;">
-                        <i class="i-Money-Bag"></i>
-                        <div class="content">
-                            <p class="text-primary mt-2 mb-0">{{ $t('Net_Profit') }}</p>
-                            <p class="text-primary text-24 line-height-1 mb-2">{{ currentUser.currency }}
-                                {{ formatIncomeNumber(income_cards.net_profit, 2) }}</p>
-                        </div>
-                    </router-link>
+                    </component>
                 </b-card>
             </b-col>
         </b-row>
@@ -122,7 +38,7 @@
                 md="12" sm="12">
                 <b-card class="mb-30" style="flex: 100%">
                     <h4 class="card-title mb-3">{{ $t('Top_Selling_Products') }}</h4>
-                    <b-tabs active-nav-item-class="nav nav-tabs" content-class="mt-3">
+                    <b-tabs class="dashboard-contrast-tabs" active-nav-item-class="nav nav-tabs" content-class="mt-3">
 
                         <!-- Top_Selling_Products Table -->
                         <b-tab :title="$t('Year')">
@@ -425,6 +341,24 @@ export default {
     },
     computed: {
         ...mapGetters(["currentUser", 'currentUserPermissions']),
+        // A card needs its home_card_* permission; it only links out when the role can also open the target page.
+        visibleIncomeCards() {
+            const report = "/app/reports/income_list_report";
+            return [
+                { permission: "home_card_sales", field: "net_sales", label: this.$t("Net_Sales"), icon: "i-Full-Bag", to: report, toPermission: "Reports_profit" },
+                { permission: "home_card_return_sales", field: "return_sales", label: this.$t("SalesReturn"), icon: "i-Right-4", to: report, toPermission: "Reports_profit" },
+                { permission: "home_card_purchases", field: "net_purchases", label: this.$t("Net_Purchases"), icon: "i-Full-Cart", to: report, toPermission: "Reports_profit" },
+                { permission: "home_card_return_purchases", field: "purchases_return", label: this.$t("PurchasesReturn"), icon: "i-Left-4", to: report, toPermission: "Reports_profit" },
+                { permission: "home_card_end_capital", field: "end_capital", label: "بضاعة آخر المدة", icon: "i-Coins", to: report, toPermission: "Reports_profit" },
+                { permission: "home_card_expenses", field: "expenses", label: "مجموع المصاريف", icon: "i-Wallet-2", to: "/app/expenses/list", toPermission: "expense_view" },
+                { permission: "home_card_takes", field: "takes", label: "مجموع المأخوذات", icon: "i-Coins-3", to: "/app/takes/list", toPermission: "take_view" },
+                { permission: "home_card_cash_additions", field: "cash_additions", label: "مجموع كاش إضافي", icon: "i-Money-2", to: "/app/cash-additions", toPermission: "cash_additions_admin" },
+                { permission: "home_card_revenue", field: "revenue", label: "صافي الدخل", icon: "i-Money-2", to: report, toPermission: "Reports_profit" },
+                { permission: "home_card_profit", field: "net_profit", label: this.$t("Net_Profit"), icon: "i-Money-Bag", to: report, toPermission: "Reports_profit" },
+            ]
+                .filter(card => this.canSeeCard(card.permission))
+                .map(card => ({ ...card, to: this.canSeeCard(card.toPermission) ? card.to : null }));
+        },
         columns_sales() {
             return [
                 {
@@ -629,9 +563,9 @@ export default {
 
         // Same date range as the default load of income_list_report.vue (today -> today)
         getIncomeCards() {
-            const today = new Date().toJSON().slice(0, 10);
+            // No dates: the server uses "today" in the shop's timezone; toJSON() gave the UTC date, which is yesterday after midnight.
             axios
-                .get("report/dashboard_income_cards?to=" + today + "&from=" + today)
+                .get("report/dashboard_income_cards")
                 .then(response => {
                     this.income_cards = response.data.data || {};
                 })
@@ -1358,3 +1292,25 @@ export default {
     }
 };
 </script>
+
+<style>
+/* Only the dashboard's top-selling-products tabs use this contrast treatment. */
+.dashboard-contrast-tabs .nav-tabs .nav-item .nav-link {
+  color: #f9fafb !important;
+  -webkit-text-fill-color: #f9fafb !important;
+  opacity: 1 !important;
+  font-weight: 600;
+}
+.dashboard-contrast-tabs .nav-tabs .nav-item .nav-link:hover,
+.dashboard-contrast-tabs .nav-tabs .nav-item .nav-link:focus {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background-color: rgba(255, 255, 255, 0.10);
+}
+.dashboard-contrast-tabs .nav-tabs .nav-item .nav-link.active {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border-bottom: 3px solid #d4af37 !important;
+  font-weight: 700;
+}
+</style>

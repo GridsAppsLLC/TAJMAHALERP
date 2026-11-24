@@ -64,6 +64,6 @@ class Reservation extends Model
 
     public function deposit()
     {
-        return $this->hasOne(ReservationDeposit::class);
+        return $this->hasOne(ReservationDeposit::class)->latest('id');
     }
 }

@@ -299,7 +299,7 @@
                                 <div class="card-body">
                                     <i class="i-Money-2"></i>
                                     <p class="text-primary mt-2 mb-2">
-                                        <span class="bold">كاش إضافي</span>
+                                        <span class="bold">{{$t('new_ui_973f8f4609')}}</span>
                                     </p>
                                     <p
                                         class="text-primary text-24 line-height-1 m-0"
@@ -565,7 +565,7 @@
                 NProgress.set(0.1);
 
                 axios
-                    .get("report/IncomeListReport?to=" + this.today + "&from=" + this.today)
+                    .get("report/IncomeListReport")
                     .then(response => {
                         this.infos = response.data.data;
                         // Complete the animation of theprogress bar.

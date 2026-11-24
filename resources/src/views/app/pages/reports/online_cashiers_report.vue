@@ -1,6 +1,6 @@
 <template>
   <div class="main-content">
-    <breadcumb page="تقرير الأونلاين" :folder="$t('Reports')" />
+    <breadcumb :page="$t('new_ui_bfd60920ba')" :folder="$t('Reports')" />
 
     <div v-if="isLoading" class="loading_page spinner spinner-primary mr-3"></div>
     <b-card class="wrapper" v-if="!isLoading">
@@ -91,14 +91,14 @@ export default {
     ...mapGetters(["currentUser"]),
     columns() {
       return [
-        { label: "موظفة الأونلاين", field: "cashier_name", tdClass: "text-left", thClass: "text-left" },
-        { label: "اسم المستخدم", field: "username", tdClass: "text-left", thClass: "text-left" },
-        { label: "عدد المبيعات", field: "sales_count", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "المبيعات", field: "sales_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "عدد المرتجعات", field: "returns_count", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "المرتجعات", field: "returns_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "الخصومات", field: "discounts_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "صافي إجمالي البيع", field: "net_total", type: "decimal", tdClass: "text-left", thClass: "text-left" }
+        { label: this.$t('new_ui_5293df9eb8'), field: "cashier_name", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_794f68a247'), field: "username", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_5197d024ba'), field: "sales_count", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_dac8c7a168'), field: "sales_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_e0cb8c698c'), field: "returns_count", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_14cf68bab6'), field: "returns_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_3b9c230646'), field: "discounts_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_5a6216669d'), field: "net_total", type: "decimal", tdClass: "text-left", thClass: "text-left" }
       ];
     }
   },

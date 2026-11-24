@@ -1,6 +1,6 @@
 <template>
   <div class="main-content">
-    <breadcumb page="تقرير الكاشير" :folder="$t('Reports')" />
+    <breadcumb :page="$t('new_ui_2d2a979820')" :folder="$t('Reports')" />
 
     <div v-if="isLoading" class="loading_page spinner spinner-primary mr-3"></div>
     <b-card class="wrapper" v-if="!isLoading">
@@ -93,20 +93,20 @@ export default {
     ...mapGetters(["currentUser"]),
     columns() {
       return [
-        { label: "الكاشير", field: "cashier_name", tdClass: "text-left", thClass: "text-left" },
-        { label: "اسم المستخدم", field: "username", tdClass: "text-left", thClass: "text-left" },
-        { label: "عدد المبيعات", field: "sales_count", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "المبيعات", field: "sales_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "عدد المرتجعات", field: "returns_count", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "المرتجعات", field: "returns_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "مبيعات نقدية", field: "cash_sales_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "إضافات كاش", field: "cash_additions_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "عربونات مستلمة", field: "deposits_received_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "عربونات مسترجعة", field: "deposits_refunded_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "مسحوبات", field: "takes_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "الخصومات", field: "discounts_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "الإجمالي", field: "net_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
-        { label: "الكاش المتوقع", field: "expected_cash_total", type: "decimal", tdClass: "text-left", thClass: "text-left" }
+        { label: this.$t('new_ui_0d8be0fd37'), field: "cashier_name", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_794f68a247'), field: "username", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_5197d024ba'), field: "sales_count", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_dac8c7a168'), field: "sales_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_e0cb8c698c'), field: "returns_count", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_14cf68bab6'), field: "returns_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_381faf4fd8'), field: "cash_sales_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_f3136a3d9f'), field: "cash_additions_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_4a8b3cae7d'), field: "deposits_received_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_bf8cee826d'), field: "deposits_refunded_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_2be52ff1d1'), field: "takes_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_3b9c230646'), field: "discounts_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_413c51af19'), field: "net_total", type: "decimal", tdClass: "text-left", thClass: "text-left" },
+        { label: this.$t('new_ui_9ca2d519a3'), field: "expected_cash_total", type: "decimal", tdClass: "text-left", thClass: "text-left" }
       ];
     }
   },

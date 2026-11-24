@@ -1,17 +1,17 @@
 <template>
     <div class="main-content employee-wages-page">
-        <breadcumb page="أجور العمال والموظفين" :folder="$t('Takes')"/>
+        <breadcumb :page="$t('new_ui_ff8382a81d')" :folder="$t('Takes')"/>
 
         <b-card class="mb-3 no-print">
             <b-row class="align-items-end">
                 <b-col lg="3" md="6" sm="12">
-                    <b-form-group label="بحث عن عامل">
+                    <b-form-group :label="$t('new_ui_45d425acc3')">
                         <v-select
                             v-model="searchEmployee"
                             class="employee-search-select"
                             :options="searchOptions"
                             :get-option-label="searchOptionLabel"
-                            placeholder="اكتب اسم الموظف أو الحساب"
+                            :placeholder="$t('new_ui_f42ba036e5')"
                             @search="onEmployeeSearch"
                             @input="selectSearchOption"
                             @keydown.enter.native="loadAccounts"
@@ -19,53 +19,53 @@
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-button block variant="primary" @click="loadAccounts">بحث</b-button>
+                    <b-button block variant="primary" @click="loadAccounts">{{$t('new_ui_ba3add1420')}}</b-button>
                 </b-col>
                 <b-col lg="3" md="6" sm="12">
-                    <b-button block variant="success" @click="showAccountForm = !showAccountForm">إنشاء حساب عامل</b-button>
+                    <b-button block variant="success" @click="showAccountForm = !showAccountForm">{{$t('new_ui_aeafc1ee0b')}}</b-button>
                 </b-col>
             </b-row>
         </b-card>
 
         <b-card v-if="showAccountForm" class="mb-3 no-print">
-            <h5 class="mb-3">ملف عامل / موظف</h5>
+            <h5 class="mb-3">{{$t('new_ui_3626f20e98')}}</h5>
             <b-row class="align-items-end">
                 <b-col v-if="false" lg="3" md="6" sm="12">
-                    <b-form-group label="اختيار موظف">
-                        <v-select v-model="accountForm.employee_id" :reduce="employee => employee.id" :options="employees" :get-option-label="employeeLabel" placeholder="اختر موظف"/>
+                    <b-form-group :label="$t('new_ui_1290ced29d')">
+                        <v-select v-model="accountForm.employee_id" :reduce="employee => employee.id" :options="employees" :get-option-label="employeeLabel" :placeholder="$t('new_ui_af7df59216')"/>
                     </b-form-group>
                 </b-col>
                 <b-col lg="3" md="6" sm="12">
-                    <b-form-group :label="accountForm.employee_id ? 'أو اسم يدوي (غير مطلوب)' : 'أو اسم يدوي'">
+                    <b-form-group :label="accountForm.employee_id ? $t('new_ui_e253d6dcb2') : $t('new_ui_d19e69ae66')">
                         <b-form-input
                             v-model="accountForm.employee_name"
                             :disabled="!!accountForm.employee_id"
-                            :placeholder="accountForm.employee_id ? 'تم اختيار موظف' : 'اكتب اسم عامل جديد'"
+                            :placeholder="accountForm.employee_id ? $t('new_ui_1d5e6991f2') : $t('new_ui_5a8654a119')"
                         ></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-form-group label="نوع الحساب">
+                    <b-form-group :label="$t('new_ui_4679211ffe')">
                         <b-form-select v-model="accountForm.account_type" :options="accountTypeOptions"></b-form-select>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-form-group label="النسبة الافتراضية">
+                    <b-form-group :label="$t('new_ui_2d19cb9452')">
                         <b-form-input type="number" min="0" v-model.number="accountForm.default_rate"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-form-group label="الأجرة الافتراضية">
+                    <b-form-group :label="$t('new_ui_44471a4924')">
                         <b-form-input type="number" min="0" v-model.number="accountForm.default_wage"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="10" md="12" sm="12">
-                    <b-form-group label="ملاحظات">
+                    <b-form-group :label="$t('new_ui_4806563404')">
                         <b-form-input v-model="accountForm.notes"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="12" sm="12">
-                    <b-button block variant="primary" :disabled="savingAccount" @click="saveAccount">حفظ الملف</b-button>
+                    <b-button block variant="primary" :disabled="savingAccount" @click="saveAccount">{{$t('new_ui_0d8c9f7308')}}</b-button>
                 </b-col>
             </b-row>
         </b-card>
@@ -73,12 +73,12 @@
         <b-row>
             <b-col lg="4" md="12" class="no-print">
                 <b-card>
-                    <h5 class="mb-3">حسابات العمال</h5>
+                    <h5 class="mb-3">{{$t('new_ui_45ac2e441c')}}</h5>
                     <div class="table-responsive account-list">
                         <table class="table table-sm table-hover">
                             <tbody>
                             <tr v-if="!accounts.length">
-                                <td class="text-center text-muted">لا توجد حسابات</td>
+                                <td class="text-center text-muted">{{$t('new_ui_fd9916ca1b')}}</td>
                             </tr>
                             <tr v-for="account in accounts" :key="account.id" :class="{ active: selectedAccount && selectedAccount.id === account.id }" @click="openAccount(account.id)">
                                 <td>
@@ -105,17 +105,17 @@
                                 <div class="text-muted">{{selectedAccount.Ref}} - {{accountTypeLabel(selectedAccount.account_type)}}</div>
                             </div>
                             <div class="no-print">
-                                <b-button variant="outline-secondary" @click="printStatement">طباعة كشف حساب</b-button>
-                                <b-button variant="outline-danger" @click="closeCycle">تصفير الحساب</b-button>
+                                <b-button variant="outline-secondary" @click="printStatement">{{$t('new_ui_a8b422fcaf')}}</b-button>
+                                <b-button variant="outline-danger" @click="closeCycle">{{$t('new_ui_502971757e')}}</b-button>
                             </div>
                         </div>
                         <b-row>
-                            <b-col md="3" sm="6"><div class="total-box"><span>إجمالي النسب (شيكل)</span><strong>{{money(totals.total_commissions, 'ILS')}}</strong></div></b-col>
-                            <b-col md="3" sm="6"><div class="total-box"><span>إجمالي المكافآت (شيكل)</span><strong>{{money(totals.total_bonuses, 'ILS')}}</strong></div></b-col>
-                            <b-col md="3" sm="6"><div class="total-box"><span>إجمالي الإضافات (شيكل)</span><strong>{{money(totals.total_additions, 'ILS')}}</strong></div></b-col>
+                            <b-col md="3" sm="6"><div class="total-box"><span>{{$t('new_ui_070e27acbb')}}</span><strong>{{money(totals.total_commissions, 'ILS')}}</strong></div></b-col>
+                            <b-col md="3" sm="6"><div class="total-box"><span>{{$t('new_ui_73b03509ac')}}</span><strong>{{money(totals.total_bonuses, 'ILS')}}</strong></div></b-col>
+                            <b-col md="3" sm="6"><div class="total-box"><span>{{$t('new_ui_13f44dd719')}}</span><strong>{{money(totals.total_additions, 'ILS')}}</strong></div></b-col>
                             <b-col md="3" sm="6">
                                 <div class="total-box final">
-                                    <span>المستحق النهائي</span>
+                                    <span>{{$t('new_ui_4bd478c2fa')}}</span>
                                     <strong v-for="balance in balanceList(totals.by_currency)" :key="balance.currency">{{money(balance.amount, balance.currency)}}</strong>
                                     <strong v-if="!balanceList(totals.by_currency).length">{{money(0, 'ILS')}}</strong>
                                 </div>
@@ -126,61 +126,61 @@
                     <b-card class="mb-3 no-print">
                         <b-row class="align-items-end">
                             <b-col lg="3" md="6" sm="12">
-                                <b-form-group label="الفترة">
+                                <b-form-group :label="$t('new_ui_42cd7d1464')">
                                     <b-form-select v-model="filter.period" :options="periodOptions" @change="loadAccount"></b-form-select>
                                 </b-form-group>
                             </b-col>
                             <b-col v-if="filter.period === 'custom'" lg="3" md="6" sm="12">
-                                <b-form-group label="من تاريخ"><b-form-input type="date" v-model="filter.date_from"></b-form-input></b-form-group>
+                                <b-form-group :label="$t('new_ui_24ae935801')"><b-form-input type="date" v-model="filter.date_from"></b-form-input></b-form-group>
                             </b-col>
                             <b-col v-if="filter.period === 'custom'" lg="3" md="6" sm="12">
-                                <b-form-group label="إلى تاريخ"><b-form-input type="date" v-model="filter.date_to"></b-form-input></b-form-group>
+                                <b-form-group :label="$t('new_ui_67db7b1cb6')"><b-form-input type="date" v-model="filter.date_to"></b-form-input></b-form-group>
                             </b-col>
                             <b-col lg="3" md="6" sm="12">
-                                <b-button block variant="primary" @click="loadAccount">تطبيق</b-button>
+                                <b-button block variant="primary" @click="loadAccount">{{$t('new_ui_b177f0b389')}}</b-button>
                             </b-col>
                         </b-row>
                     </b-card>
 
                     <b-card class="mb-3 no-print">
-                        <h5 class="mb-3">إضافة مبلغ / مكافأة</h5>
+                        <h5 class="mb-3">{{$t('new_ui_17fd9eed42')}}</h5>
                         <b-row class="align-items-end">
-                            <b-col lg="3" md="6" sm="12"><b-form-group label="التاريخ"><b-form-input type="date" v-model="entryForm.date"></b-form-input></b-form-group></b-col>
-                            <b-col lg="3" md="6" sm="12"><b-form-group label="نوع الحركة"><b-form-select v-model="entryForm.type" :options="entryTypeOptions"></b-form-select></b-form-group></b-col>
-                            <b-col lg="3" md="6" sm="12"><b-form-group label="طريقة الحساب"><b-form-select v-model="entryForm.calculation_method" :options="methodOptions"></b-form-select></b-form-group></b-col>
-                            <b-col v-if="entryForm.calculation_method === 'percentage'" lg="3" md="6" sm="12"><b-form-group label="المبلغ الأساسي"><b-form-input type="number" min="0" v-model.number="entryForm.base_amount"></b-form-input></b-form-group></b-col>
-                            <b-col v-if="entryForm.calculation_method === 'percentage'" lg="2" md="6" sm="12"><b-form-group label="النسبة %"><b-form-input type="number" min="0" v-model.number="entryForm.rate"></b-form-input></b-form-group></b-col>
-                            <b-col v-if="entryForm.calculation_method === 'fixed'" lg="2" md="6" sm="12"><b-form-group label="المبلغ"><b-form-input type="number" min="0.01" v-model.number="entryForm.amount"></b-form-input></b-form-group></b-col>
-                            <b-col lg="2" md="6" sm="12"><b-form-group label="العملة"><b-form-select v-model="entryForm.currency" :options="currencyOptions"></b-form-select></b-form-group></b-col>
-                            <b-col lg="4" md="8" sm="12"><b-form-group label="السبب / الملاحظات"><b-form-input v-model="entryForm.notes"></b-form-input></b-form-group></b-col>
-                            <b-col lg="2" md="4" sm="12"><b-button block variant="success" :disabled="savingEntry" @click="saveEntry">إضافة</b-button></b-col>
+                            <b-col lg="3" md="6" sm="12"><b-form-group :label="$t('new_ui_d94d702d83')"><b-form-input type="date" v-model="entryForm.date"></b-form-input></b-form-group></b-col>
+                            <b-col lg="3" md="6" sm="12"><b-form-group :label="$t('new_ui_2579ea4d75')"><b-form-select v-model="entryForm.type" :options="entryTypeOptions"></b-form-select></b-form-group></b-col>
+                            <b-col lg="3" md="6" sm="12"><b-form-group :label="$t('new_ui_7358ee1cde')"><b-form-select v-model="entryForm.calculation_method" :options="methodOptions"></b-form-select></b-form-group></b-col>
+                            <b-col v-if="entryForm.calculation_method === 'percentage'" lg="3" md="6" sm="12"><b-form-group :label="$t('new_ui_5137243ed9')"><b-form-input type="number" min="0" v-model.number="entryForm.base_amount"></b-form-input></b-form-group></b-col>
+                            <b-col v-if="entryForm.calculation_method === 'percentage'" lg="2" md="6" sm="12"><b-form-group :label="$t('new_ui_7c7c0432e3')"><b-form-input type="number" min="0" v-model.number="entryForm.rate"></b-form-input></b-form-group></b-col>
+                            <b-col v-if="entryForm.calculation_method === 'fixed'" lg="2" md="6" sm="12"><b-form-group :label="$t('new_ui_070521f0f9')"><b-form-input type="number" min="0.01" v-model.number="entryForm.amount"></b-form-input></b-form-group></b-col>
+                            <b-col lg="2" md="6" sm="12"><b-form-group :label="$t('new_ui_b9357d9161')"><b-form-select v-model="entryForm.currency" :options="currencyOptions"></b-form-select></b-form-group></b-col>
+                            <b-col lg="4" md="8" sm="12"><b-form-group :label="$t('new_ui_5b7ba51138')"><b-form-input v-model="entryForm.notes"></b-form-input></b-form-group></b-col>
+                            <b-col lg="2" md="4" sm="12"><b-button block variant="success" :disabled="savingEntry" @click="saveEntry">{{$t('new_ui_5e3a3fdfce')}}</b-button></b-col>
                         </b-row>
-                        <div v-if="entryForm.calculation_method === 'percentage'" class="text-muted">المبلغ المستحق: {{money(calculatedAmount, entryForm.currency)}}</div>
+                        <div v-if="entryForm.calculation_method === 'percentage'" class="text-muted">{{$t('new_ui_72b98a1fe1')}} {{money(calculatedAmount, entryForm.currency)}}</div>
                     </b-card>
 
                     <b-card class="mb-3 statement-card">
                         <div class="print-title">
-                            <h4>كشف حساب أجور</h4>
-                            <div>تاريخ الطباعة: {{today}}</div>
-                            <div v-if="cycle">الفترة: {{cycle.started_at || '-'}} إلى {{cycle.closed_at || 'الدورة الحالية'}}</div>
+                            <h4>{{$t('new_ui_f291c358b8')}}</h4>
+                            <div>{{$t('new_ui_c50d96aac8')}} {{today}}</div>
+                            <div v-if="cycle">{{$t('new_ui_c21237f49b')}} {{cycle.started_at || '-'}} {{$t('new_ui_8ab80326e0')}} {{cycle.closed_at || $t('new_ui_e7ec579752')}}</div>
                         </div>
                         <div class="table-responsive">
                             <table class="table table-sm table-bordered">
                                 <thead>
                                 <tr>
-                                    <th>التاريخ</th>
-                                    <th>النوع</th>
-                                    <th>الأساس</th>
-                                    <th>النسبة</th>
-                                    <th>المبلغ</th>
-                                    <th>الرصيد بعد الحركة</th>
-                                    <th>الملاحظات</th>
-                                    <th class="no-print">سجلها</th>
-                                    <th class="no-print">الإجراءات</th>
+                                    <th>{{$t('new_ui_d94d702d83')}}</th>
+                                    <th>{{$t('new_ui_033626158b')}}</th>
+                                    <th>{{$t('new_ui_b92d8199fc')}}</th>
+                                    <th>{{$t('new_ui_6179573f52')}}</th>
+                                    <th>{{$t('new_ui_070521f0f9')}}</th>
+                                    <th>{{$t('new_ui_130548604e')}}</th>
+                                    <th>{{$t('new_ui_b172fc1d3b')}}</th>
+                                    <th class="no-print">{{$t('new_ui_01ebe063d1')}}</th>
+                                    <th class="no-print">{{$t('new_ui_732b0b6afc')}}</th>
                                 </tr>
                                 </thead>
                                 <tbody>
-                                <tr v-if="!entries.length"><td colspan="9" class="text-center text-muted">لا توجد حركات</td></tr>
+                                <tr v-if="!entries.length"><td colspan="9" class="text-center text-muted">{{$t('new_ui_89d2b6f741')}}</td></tr>
                                 <tr v-for="entry in entries" :key="entry.id">
                                     <td>{{entry.date}}</td>
                                     <td>{{entryTypeLabel(entry.type)}}</td>
@@ -191,38 +191,38 @@
                                     <td>{{entry.notes || entry.reversal_reason || '-'}}</td>
                                     <td class="no-print">{{entry.created_by_name || '-'}}</td>
                                     <td class="no-print">
-                                        <b-button v-if="entry.type !== 'reversal' && !entry.reversal_of_id" size="sm" variant="outline-danger" @click="reverseEntry(entry)">عكس</b-button>
+                                        <b-button v-if="entry.type !== 'reversal' && !entry.reversal_of_id" size="sm" variant="outline-danger" @click="reverseEntry(entry)">{{$t('new_ui_def20622b0')}}</b-button>
                                     </td>
                                 </tr>
                                 </tbody>
                             </table>
                         </div>
                         <div class="signatures">
-                            <div>توقيع المحاسبة</div>
-                            <div>توقيع العامل / الموظف</div>
+                            <div>{{$t('new_ui_6d75721029')}}</div>
+                            <div>{{$t('new_ui_9be500725e')}}</div>
                         </div>
                     </b-card>
 
                     <b-card class="no-print">
-                        <h5 class="mb-3">أرشيف الحسابات السابقة</h5>
+                        <h5 class="mb-3">{{$t('new_ui_7b16bfd04c')}}</h5>
                         <div class="table-responsive">
                             <table class="table table-sm table-bordered">
                                 <thead>
                                 <tr>
-                                    <th>الدورة</th>
-                                    <th>البداية</th>
-                                    <th>النهاية</th>
-                                    <th>النسب</th>
-                                    <th>المكافآت</th>
-                                    <th>الإضافات</th>
-                                    <th>المبلغ المسوى (شيكل)</th>
-                                    <th>الرصيد حسب العملة</th>
-                                    <th>تاريخ التصفير</th>
-                                    <th>إجراء</th>
+                                    <th>{{$t('new_ui_61c80eb87c')}}</th>
+                                    <th>{{$t('new_ui_76f96eb943')}}</th>
+                                    <th>{{$t('new_ui_4d4677688e')}}</th>
+                                    <th>{{$t('new_ui_3d41b74c94')}}</th>
+                                    <th>{{$t('new_ui_93a53ede4a')}}</th>
+                                    <th>{{$t('new_ui_29fed45e05')}}</th>
+                                    <th>{{$t('new_ui_a3819de5cb')}}</th>
+                                    <th>{{$t('new_ui_9ee8dcf0f4')}}</th>
+                                    <th>{{$t('new_ui_adfb5d0822')}}</th>
+                                    <th>{{$t('new_ui_1cba3af75f')}}</th>
                                 </tr>
                                 </thead>
                                 <tbody>
-                                <tr v-if="!archive.length"><td colspan="10" class="text-center text-muted">لا يوجد أرشيف</td></tr>
+                                <tr v-if="!archive.length"><td colspan="10" class="text-center text-muted">{{$t('new_ui_b26429686a')}}</td></tr>
                                 <tr v-for="item in archive" :key="item.id">
                                     <td>{{item.Ref}}</td>
                                     <td>{{item.started_at}}</td>
@@ -235,7 +235,7 @@
                                         <div v-for="balance in balanceList(item.currency_totals)" :key="balance.currency">{{money(balance.amount, balance.currency)}}</div>
                                     </td>
                                     <td>{{item.closed_at}}</td>
-                                    <td><b-button size="sm" variant="outline-primary" @click="openCycle(item.id)">فتح</b-button></td>
+                                    <td><b-button size="sm" variant="outline-primary" @click="openCycle(item.id)">{{$t('new_ui_f8a9e7d05e')}}</b-button></td>
                                 </tr>
                                 </tbody>
                             </table>
@@ -243,7 +243,7 @@
                     </b-card>
                 </div>
                 <b-card v-else>
-                    <div class="text-center text-muted">اختر حساب عامل لعرض التفاصيل</div>
+                    <div class="text-center text-muted">{{$t('new_ui_79cf5555d3')}}</div>
                 </b-card>
             </b-col>
         </b-row>
@@ -273,34 +273,34 @@ export default {
             accountForm: { employee_id: "", employee_name: "", account_type: "percentage", default_rate: "", default_wage: "", notes: "" },
             entryForm: { date: new Date().toISOString().slice(0, 10), type: "commission", calculation_method: "percentage", base_amount: "", rate: "", amount: "", currency: "ILS", notes: "" },
             currencyOptions: [
-                { value: "ILS", text: "شيكل ₪" },
-                { value: "USD", text: "دولار $" },
-                { value: "JOD", text: "دينار" }
+                { value: "ILS", text: this.$t('new_ui_b9dd9fe93e') },
+                { value: "USD", text: this.$t('new_ui_5639b1f66f') },
+                { value: "JOD", text: this.$t('new_ui_8c4bfb7692') }
             ],
             filter: { period: "current_cycle", date_from: "", date_to: "", cycle_id: "" },
             accountTypeOptions: [
-                { value: "percentage", text: "نسبة" },
-                { value: "fixed", text: "أجرة ثابتة" },
-                { value: "mixed", text: "مختلط" }
+                { value: "percentage", text: this.$t('new_ui_dfc7fdfe5d') },
+                { value: "fixed", text: this.$t('new_ui_06d6d22846') },
+                { value: "mixed", text: this.$t('new_ui_26e869e7f6') }
             ],
             entryTypeOptions: [
-                { value: "commission", text: "نسبة مستحقة" },
-                { value: "bonus", text: "مكافأة" },
-                { value: "monthly_extra", text: "نسبة شهرية إضافية" },
-                { value: "extra_profit", text: "أرباح إضافية" },
-                { value: "overtime", text: "بدل عمل إضافي" },
-                { value: "incentive", text: "حافز" },
-                { value: "other", text: "مبلغ إضافي آخر" }
+                { value: "commission", text: this.$t('new_ui_7aacd4a8ab') },
+                { value: "bonus", text: this.$t('new_ui_824b44b725') },
+                { value: "monthly_extra", text: this.$t('new_ui_4acf405341') },
+                { value: "extra_profit", text: this.$t('new_ui_21fc1cd523') },
+                { value: "overtime", text: this.$t('new_ui_f77d674373') },
+                { value: "incentive", text: this.$t('new_ui_8e0c1eae74') },
+                { value: "other", text: this.$t('new_ui_f8d84a78e1') }
             ],
             methodOptions: [
-                { value: "fixed", text: "مبلغ ثابت" },
-                { value: "percentage", text: "نسبة مئوية" }
+                { value: "fixed", text: this.$t('new_ui_98046ae952') },
+                { value: "percentage", text: this.$t('new_ui_90227f648a') }
             ],
             periodOptions: [
-                { value: "current_cycle", text: "منذ آخر تصفير" },
-                { value: "this_month", text: "هذا الشهر" },
-                { value: "last_month", text: "الشهر السابق" },
-                { value: "custom", text: "فترة مخصصة" }
+                { value: "current_cycle", text: this.$t('new_ui_0d942b0bbb') },
+                { value: "this_month", text: this.$t('new_ui_b752386359') },
+                { value: "last_month", text: this.$t('new_ui_1c63af8180') },
+                { value: "custom", text: this.$t('new_ui_7f6599aee0') }
             ]
         };
     },
@@ -409,7 +409,7 @@ export default {
         saveAccount() {
             const manualName = String(this.accountForm.employee_name || "").trim();
             if (!this.accountForm.employee_id && !manualName) {
-                this.toast("اختر الموظف أو أدخل الاسم", "warning");
+                this.toast(this.$t('new_ui_dbd9de5f98'), "warning");
                 return;
             }
             const payload = Object.assign({}, this.accountForm, {
@@ -442,21 +442,21 @@ export default {
             });
         },
         reverseEntry(entry) {
-            const reason = prompt("سبب إلغاء / عكس الحركة");
+            const reason = prompt(this.$t('new_ui_809ef34db0'));
             if (!reason) {
                 return;
             }
             axios.post("employee-wages/entries/" + entry.id + "/reverse", { reversal_reason: reason }).then(() => this.loadAccount());
         },
         closeCycle() {
-            if (!confirm("هل أنت متأكد من تصفير حساب العامل وفتح دورة جديدة برصيد صفر؟")) {
+            if (!confirm(this.$t('new_ui_3f57ca7690'))) {
                 return;
             }
-            const settled = prompt("المبلغ النهائي الذي تم تسويته بالشيكل", this.totals.net_total);
+            const settled = prompt(this.$t('new_ui_91a3b20221'), this.totals.net_total);
             if (settled === null) {
                 return;
             }
-            const notes = prompt("ملاحظات التسوية") || "";
+            const notes = prompt(this.$t('new_ui_f449fd6d6a')) || "";
             axios.post("employee-wages/" + this.selectedAccount.id + "/close-cycle", {
                 settled_amount: settled,
                 closing_notes: notes
@@ -482,7 +482,7 @@ export default {
                 <html dir="rtl">
                 <head>
                     <meta charset="utf-8">
-                    <title>كشف حساب أجور</title>
+                    <title>${this.$t('new_ui_f291c358b8')}</title>
                     <style>
                         body {
                             direction: rtl;
@@ -594,25 +594,25 @@ export default {
             return this.employeeLabel(option);
         },
         accountTypeLabel(type) {
-            return { percentage: "نسبة", fixed: "أجرة ثابتة", mixed: "مختلط" }[type] || type;
+            return { percentage: this.$t('new_ui_dfc7fdfe5d'), fixed: this.$t('new_ui_06d6d22846'), mixed: this.$t('new_ui_26e869e7f6') }[type] || type;
         },
         entryTypeLabel(type) {
             return {
-                commission: "نسبة مستحقة",
-                bonus: "مكافأة",
-                monthly_extra: "نسبة شهرية إضافية",
-                extra_profit: "أرباح إضافية",
-                overtime: "بدل عمل إضافي",
-                incentive: "حافز",
-                other: "مبلغ إضافي آخر",
-                reversal: "عكس حركة"
+                commission: this.$t('new_ui_7aacd4a8ab'),
+                bonus: this.$t('new_ui_824b44b725'),
+                monthly_extra: this.$t('new_ui_4acf405341'),
+                extra_profit: this.$t('new_ui_21fc1cd523'),
+                overtime: this.$t('new_ui_f77d674373'),
+                incentive: this.$t('new_ui_8e0c1eae74'),
+                other: this.$t('new_ui_f8d84a78e1'),
+                reversal: this.$t('new_ui_c66690972b')
             }[type] || type;
         },
         formatNumber(value) {
             return Number(value || 0).toFixed(2);
         },
         money(value, currency) {
-            const symbol = { ILS: "₪", USD: "$", JOD: "دينار" }[currency || "ILS"] || currency;
+            const symbol = { ILS: "₪", USD: "$", JOD: this.$t('new_ui_8c4bfb7692') }[currency || "ILS"] || currency;
             return this.formatNumber(value) + " " + symbol;
         },
         // {ILS: 120, USD: 33.3} -> rows in a fixed order, skipping currencies with nothing in them
@@ -638,7 +638,7 @@ export default {
                     return data.message;
                 }
             }
-            return "تعذر حفظ البيانات، تحقق من الاتصال أو الصلاحيات";
+            return this.$t('new_ui_2a8d89c205');
         }
     },
     created() {

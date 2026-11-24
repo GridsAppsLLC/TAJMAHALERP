@@ -581,26 +581,33 @@ export default {
       for (var i = 0; i < this.details.length; i++) {
         if (this.details[i].detail_id === this.detail.detail_id) {
 
-          // this.convert_unit();
-           for(var k=0; k<this.units.length; k++){
-              if (this.units[k].id == this.detail.sale_unit_id) {
-                if(this.units[k].operator == '/'){
-                  this.details[i].stock       = this.detail.fix_stock  * this.units[k].operator_value;
-                  this.details[i].unitSale    = this.units[k].ShortName;
-
-                }else{
-                  this.details[i].stock       = this.detail.fix_stock  / this.units[k].operator_value;
-                  this.details[i].unitSale    = this.units[k].ShortName;
-                }
-              }
+          // Validate the requested quantity and unit before changing the existing row.
+          const requestedQuantity = Number(this.detail.quantity);
+          if (!Number.isFinite(requestedQuantity) || requestedQuantity <= 0) {
+            this.makeToast("warning", this.$t("AddQuantity"), this.$t("Warning"));
+            return;
+          }
+          let availableStock = Number(this.detail.stock);
+          let selectedUnitLabel = this.details[i].unitSale;
+          for (var k = 0; k < this.units.length; k++) {
+            if (this.units[k].id == this.detail.sale_unit_id) {
+              const factor = Number(this.units[k].operator_value);
+              const fixedStock = Number(this.detail.fix_stock);
+              availableStock = this.units[k].operator == "/"
+                ? fixedStock * factor
+                : fixedStock / factor;
+              selectedUnitLabel = this.units[k].ShortName;
+              break;
             }
-
-
-            if (this.details[i].stock < this.details[i].quantity) {
-              this.details[i].quantity = this.details[i].stock;
-            } else {
-              this.details[i].quantity =1;
-            }
+          }
+          if (!Number.isFinite(availableStock) || availableStock < 0 ||
+              requestedQuantity > availableStock) {
+            this.makeToast("warning", this.$t("LowStock"), this.$t("Warning"));
+            return;
+          }
+          this.details[i].stock = availableStock;
+          this.details[i].unitSale = selectedUnitLabel;
+          this.details[i].quantity = requestedQuantity;
 
           this.details[i].Unit_price = this.detail.Unit_price;
           this.details[i].tax_percent = this.detail.tax_percent;

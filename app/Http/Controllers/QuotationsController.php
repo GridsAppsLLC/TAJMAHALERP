@@ -130,9 +130,15 @@ class QuotationsController extends BaseController
     {
         $this->authorizeForUser($request->user('api'), 'create', Quotation::class);
 
-        request()->validate([
+        // Reject malformed quotations before opening the database transaction.
+        $request->validate([
             'client_id' => 'required',
             'warehouse_id' => 'required',
+            'details' => 'required|array|min:1',
+            'details.*.product_id' => 'required|integer',
+            'details.*.quantity' => 'required|numeric|gt:0',
+            'details.*.Unit_price' => 'required|numeric|min:0',
+            'details.*.subtotal' => 'required|numeric|min:0',
         ]);
 
         \DB::transaction(function () use ($request) {
@@ -155,6 +161,7 @@ class QuotationsController extends BaseController
             $order->save();
 
             $data = $request['details'];
+            $orderDetails = [];
 
             foreach ($data as $key => $value) {
                 $unit = Unit::where('id', $value['sale_unit_id'])->first();
@@ -192,7 +199,16 @@ class QuotationsController extends BaseController
         \DB::transaction(function () use ($request, $id) {
             $role = Auth::user()->roles()->first();
             $view_records = Role::findOrFail($role->id)->inRole('record_view');
-            $current_Quotation = Quotation::findOrFail($id);
+            $current_Quotation = Quotation::whereNull('deleted_at')
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            // Conversion is final: a completed quotation must not be reopened.
+            if ($current_Quotation->statut === 'complete' || $request->input('statut') === 'complete') {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'statut' => ['Converted quotations cannot be edited or reopened.'],
+                ]);
+            }
 
             // Check If User Has Permission view All Records
             if (!$view_records) {
@@ -335,6 +351,39 @@ class QuotationsController extends BaseController
         return $mail;
     }
 
+    //------------ Export the visible quotation list to PDF -------------\\
+
+    public function exportPdf(Request $request)
+    {
+        $this->authorizeForUser($request->user('api'), 'view', Quotation::class);
+
+        // Export only the currently displayed rows; do not render an unbounded PDF.
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1|max:100',
+            'ids.*' => 'required|integer|min:1|distinct',
+        ]);
+
+        $role = Auth::user()->roles()->first();
+        $viewRecords = Role::findOrFail($role->id)->inRole('record_view');
+
+        $query = Quotation::with(['client', 'warehouse'])
+            ->whereNull('deleted_at')
+            ->whereIn('id', $validated['ids']);
+        if (!$viewRecords) {
+            $query->where('user_id', Auth::user()->id);
+        }
+
+        $records = $query->get()->keyBy('id');
+        $quotations = collect($validated['ids'])
+            ->map(function ($id) use ($records) { return $records->get($id); })
+            ->filter()
+            ->values();
+
+        return \PDF::loadView('pdf.quotation_list', [
+            'quotations' => $quotations,
+        ])->setPaper('a4', 'landscape')->download('Quotation_List.pdf');
+    }
+
     //------------ Export Excel Quotations -------------\\
 
     public function exportExcel(Request $request)
@@ -350,7 +399,7 @@ class QuotationsController extends BaseController
         $this->authorizeForUser($request->user('api'), 'view', Quotation::class);
         $role = Auth::user()->roles()->first();
         $view_records = Role::findOrFail($role->id)->inRole('record_view');
-        $quotation_data = Quotation::with('details.product.unitSale')
+        $quotation_data = Quotation::with('details.product.unitSale', 'convertedSale')
             ->where('deleted_at', '=', null)
             ->findOrFail($id);
 
@@ -365,6 +414,8 @@ class QuotationsController extends BaseController
         $quote['Ref'] = $quotation_data->Ref;
         $quote['date'] = $quotation_data->date;
         $quote['statut'] = $quotation_data->statut;
+        $quote['sale_id'] = $quotation_data->convertedSale ? $quotation_data->convertedSale->id : null;
+        $quote['sale_ref'] = $quotation_data->convertedSale ? $quotation_data->convertedSale->Ref : null;
         $quote['discount'] = $quotation_data->discount;
         $quote['shipping'] = $quotation_data->shipping;
         $quote['tax_rate'] = $quotation_data->tax_rate;
@@ -477,34 +528,33 @@ class QuotationsController extends BaseController
         $quote['date'] = $Quotation->date;
         $quote['GrandTotal'] = number_format($Quotation->GrandTotal, 2, '.', '');
 
+        // Fetch the units and variants for this PDF in batches, not once per row.
+        $units = Unit::whereIn('id', $Quotation->details->pluck('sale_unit_id')->filter()->unique())
+            ->get()->keyBy('id');
+        $variants = ProductVariant::whereIn('id', $Quotation->details->pluck('product_variant_id')->filter()->unique())
+            ->get()->keyBy('id');
+
         $detail_id = 0;
         foreach ($Quotation['details'] as $detail) {
-
-            //check if detail has sale_unit_id Or Null
-             if($detail->sale_unit_id !== null){
-                $unit = Unit::where('id', $detail->sale_unit_id)->first();
-            }else{
-                $product_unit_sale_id = Product::with('unitSale')
-                ->where('id', $detail->product_id)
-                ->first();
-                $unit = Unit::where('id', $product_unit_sale_id['unitSale']->id)->first();
-            }
+            $product = $detail->product;
+            $unit = $detail->sale_unit_id !== null
+                ? $units->get($detail->sale_unit_id)
+                : ($product ? $product->unitSale : null);
+            $productCode = $product ? $product->code : '-';
 
             if ($detail->product_variant_id) {
-
-                $productsVariants = ProductVariant::where('product_id', $detail->product_id)
-                    ->where('id', $detail->product_variant_id)->first();
-
-                $data['code'] = variantCode($productsVariants, $detail['product']['code']);
+                $productVariant = $variants->get($detail->product_variant_id);
+                $data['code'] = $productVariant && $product
+                    ? variantCode($productVariant, $productCode) : $productCode;
             } else {
-                $data['code'] = $detail['product']['code'];
+                $data['code'] = $productCode;
             }
 
                 $data['detail_id'] = $detail_id += 1;
                 $data['quantity'] = number_format($detail->quantity, 2, '.', '');
                 $data['total'] = number_format($detail->total, 2, '.', '');
-                $data['name'] = $detail['product']['name'];
-                $data['unitSale'] = $unit->ShortName;
+                $data['name'] = $product ? $product->name : '-';
+                $data['unitSale'] = $unit ? $unit->ShortName : '-';
                 $data['price'] = number_format($detail->price, 2, '.', '');
 
             if ($detail->discount_method == '2') {

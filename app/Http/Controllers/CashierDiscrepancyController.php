@@ -303,9 +303,7 @@ class CashierDiscrepancyController extends BaseController
 
     private function authorizeAdmin(Request $request)
     {
-        if (!$request->user('api') || !$request->user('api')->hasAdminFeatureAccess()) {
-            abort(403);
-        }
+        $this->authorizeFeature($request, 'cashier_discrepancies_admin');
     }
 
     private function getNumberOrder()

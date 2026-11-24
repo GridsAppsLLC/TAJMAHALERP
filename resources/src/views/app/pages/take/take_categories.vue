@@ -49,7 +49,7 @@
           <span v-if="props.column.field == 'actions'">
             <a
               @click="Edit_Category(props.row)"
-              v-if="currentUserPermissions && currentUserPermissions.includes('take_edit')"
+              v-if="props.row.can_manage && currentUserPermissions && currentUserPermissions.includes('take_edit')"
               title="Edit"
               v-b-tooltip.hover
             >
@@ -58,7 +58,7 @@
             <a
               title="Delete"
               v-b-tooltip.hover
-              v-if="currentUserPermissions && currentUserPermissions.includes('take_delete')"
+              v-if="props.row.can_manage && currentUserPermissions && currentUserPermissions.includes('take_delete')"
               @click="Delete_Category(props.row.id)"
             >
               <i class="i-Close-Window text-25 text-danger"></i>

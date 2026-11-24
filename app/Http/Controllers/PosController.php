@@ -22,6 +22,7 @@ use App\Models\OnlineEmployee;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\RewardsService;
+use App\Services\ReservationDepositCashService;
 use App\Services\ReservationsService;
 use App\utils\helpers;
 use Carbon\Carbon;
@@ -36,6 +37,37 @@ class PosController extends BaseController
 {
 
     //------------ Create New  POS --------------\\
+
+    // Tells a scan that matched nothing on the POS screen why: unknown code, no stock, or list out of date.
+    public function BarcodeStatus(Request $request)
+    {
+        $this->authorizeForUser($request->user('api'), 'Sales_pos', Sale::class);
+        $request->validate(['code' => 'required|string', 'warehouse_id' => 'required|integer']);
+
+        $code = trim($request->code);
+        $variant = ProductVariant::where('code', $code)->where('deleted_at', '=', null)->first();
+        $product = Product::where('deleted_at', '=', null)
+            ->where($variant ? ['id' => $variant->product_id] : ['code' => $code])
+            ->first();
+
+        if (!$product) {
+            return response()->json(['status' => 'unknown']);
+        }
+
+        $stock = product_warehouse::where('product_id', $product->id)
+            ->where('warehouse_id', $request->warehouse_id)
+            ->where('deleted_at', '=', null)
+            ->when($variant, function ($query) use ($variant) {
+                return $query->where('product_variant_id', $variant->id);
+            })
+            ->sum('qte');
+
+        return response()->json([
+            'status' => $stock > 0 ? 'available' : 'out_of_stock',
+            'name' => $product->name,
+            'code' => $code,
+        ]);
+    }
 
     public function CreatePOS(Request $request, ReservationsService $reservations)
     {
@@ -200,14 +232,18 @@ class PosController extends BaseController
 
             // No try/catch here: any payment failure must roll back the whole sale (stock, rewards),
             // not leave a committed invoice without its payment.
+            // The customer's deposit pays first; only the rest is taken as a new payment.
+            $depositPaid = $request->input('payment.use_deposit')
+                ? app(ReservationDepositCashService::class)->payFromDeposits($sale, Auth::id())
+                : 0;
             $requestedPaymentAmount = (float) $request->payment['amount'];
-            $paymentAmount = max(0, min($requestedPaymentAmount, (float) $sale->GrandTotal));
+            $paymentAmount = max(0, min($requestedPaymentAmount, (float) $sale->GrandTotal - $depositPaid));
             $receivedAmount = isset($request->payment['received_amount'])
                 ? (float) $request->payment['received_amount']
                 : $paymentAmount;
             $paymentChange = number_format(max(0, $receivedAmount - $paymentAmount), 2, '.', '');
 
-            $total_paid = (float) $sale->paid_amount + $paymentAmount;
+            $total_paid = (float) $sale->paid_amount + $depositPaid + $paymentAmount;
             $due = $sale->GrandTotal - $total_paid;
 
             if ($due === 0.0 || $due < 0.0) {
@@ -289,6 +325,11 @@ class PosController extends BaseController
                         'payment_statut' => $payment_statut,
                     ]);
                 }
+            } else if ($depositPaid > 0) {
+                $sale->update([
+                    'paid_amount' => $total_paid,
+                    'payment_statut' => $payment_statut,
+                ]);
             } else if ((float) $sale->GrandTotal <= 0) {
                 $sale->update([
                     'paid_amount' => 0,
@@ -308,6 +349,16 @@ class PosController extends BaseController
 
         return response()->json(['success' => true, 'id' => $item]);
 
+    }
+
+    // Deposit balance the selected customer can spend at the till.
+    public function ClientDeposit(Request $request, $id)
+    {
+        $this->authorizeForUser($request->user('api'), 'Sales_pos', Sale::class);
+
+        return response()->json([
+            'balance' => round((float) app(ReservationDepositCashService::class)->clientDeposits($id)->sum('amount'), 2),
+        ]);
     }
 
     //------------ Get Products--------------\\

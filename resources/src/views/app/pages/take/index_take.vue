@@ -212,6 +212,9 @@
 
         computed: {
             ...mapGetters(["currentUserPermissions", "currentUser"]),
+            showUserColumn() {
+                return !!this.currentUserPermissions && this.currentUserPermissions.includes("record_view");
+            },
             columns() {
                 return [
                     {
@@ -251,6 +254,13 @@
                         tdClass: "text-left",
                         thClass: "text-left"
                     },
+                    ...(this.showUserColumn ? [{
+                        label: this.$t("username"),
+                        field: "user_name",
+                        tdClass: "text-left",
+                        thClass: "text-left",
+                        sortable: false
+                    }] : []),
                     {
                         label: this.$t("Action"),
                         field: "actions",

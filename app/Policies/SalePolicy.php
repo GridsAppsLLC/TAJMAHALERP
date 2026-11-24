@@ -79,6 +79,12 @@ class SalePolicy
         return $user->hasRole($permission->roles);
     }
 
+    public function Reports_online(User $user)
+    {
+        $permission = Permission::where('name', 'Reports_online')->first();
+        return $permission && $user->hasRole($permission->roles);
+    }
+
     public function Sales_pos(User $user)
     {
         $permission = Permission::where('name', 'Pos_view')->first();

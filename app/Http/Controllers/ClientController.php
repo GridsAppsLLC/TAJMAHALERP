@@ -4,12 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Exports\ClientsExport;
 use App\Models\Client;
+use App\Models\Role;
+use App\Models\User;
 use App\Models\RewardPointTransaction;
 use App\Models\RewardSetting;
 use App\Models\Sale;
 use App\Services\RewardsService;
 use App\utils\helpers;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use DB;
@@ -57,6 +60,16 @@ class ClientController extends BaseController
             ->orderBy($order, $dir)
             ->get();
 
+        // Who added each customer is only shown to users who can see everyone's records
+        $role = Auth::user()->roles()->first();
+        $view_records = Role::findOrFail($role->id)->inRole('record_view');
+        $creators = $view_records
+            ? User::whereIn('id', $clients->pluck('created_by')->filter())->pluck('username', 'id')
+            : collect();
+        $clients->each(function ($client) use ($creators) {
+            $client->created_by_name = $creators->get($client->created_by);
+        });
+
         return response()->json([
             'clients' => $clients,
             'totalRows' => $totalRows,
@@ -85,12 +98,9 @@ class ClientController extends BaseController
             'email.unique' => 'This Email already taken.',
         ]);
 
-        if ($this->phoneExists($request['phone']) || $this->phoneExists($request['phone2'])) {
-            return response()->json([
-                'errors' => [
-                    'phone' => ['This phone already belongs to another customer.'],
-                ],
-            ], 422);
+        $duplicatePhone = $this->duplicatePhoneResponse($request);
+        if ($duplicatePhone) {
+            return $duplicatePhone;
         }
 
         Client::create([
@@ -104,6 +114,7 @@ class ClientController extends BaseController
             'city' => $request['city'],
             'registered_at' => Carbon::now(),
             'reward_status' => $request->input('reward_status', 'active'),
+            'created_by' => Auth::id(),
         ]);
         return response()->json(['success' => true]);
     }
@@ -136,12 +147,9 @@ class ClientController extends BaseController
             'email.unique' => 'This Email already taken.',
         ]);
 
-        if ($this->phoneExists($request['phone'], $id) || $this->phoneExists($request['phone2'], $id)) {
-            return response()->json([
-                'errors' => [
-                    'phone' => ['This phone already belongs to another customer.'],
-                ],
-            ], 422);
+        $duplicatePhone = $this->duplicatePhoneResponse($request, $id);
+        if ($duplicatePhone) {
+            return $duplicatePhone;
         }
 
         Client::whereId($id)->update([
@@ -158,11 +166,27 @@ class ClientController extends BaseController
 
     }
 
-    private function phoneExists($phone, $ignoreId = null)
+    private function duplicatePhoneResponse(Request $request, $ignoreId = null)
+    {
+        foreach (['phone', 'phone2'] as $field) {
+            $owner = $this->findPhoneOwner($request[$field], $ignoreId);
+            if ($owner) {
+                return response()->json([
+                    'errors' => [
+                        $field => ['رقم الهاتف مكرر، مسجل للزبون: ' . $owner->name],
+                    ],
+                ], 422);
+            }
+        }
+
+        return null;
+    }
+
+    private function findPhoneOwner($phone, $ignoreId = null)
     {
         $normalized = preg_replace('/\D+/', '', (string) $phone);
         if ($normalized === '') {
-            return false;
+            return null;
         }
 
         $query = Client::where('deleted_at', '=', null)
@@ -175,7 +199,7 @@ class ClientController extends BaseController
             $query->where('id', '!=', $ignoreId);
         }
 
-        return $query->exists();
+        return $query->first();
     }
 
     private function normalizedPhoneSql($column)
@@ -268,7 +292,11 @@ class ClientController extends BaseController
 
     public function rewardsSearch(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'view', Client::class);
+        // POS uses this for customer lookup and points, so POS access is enough.
+        $user = $request->user('api');
+        if (!$user->can('view', Client::class)) {
+            $this->authorizeForUser($user, 'Sales_pos', Sale::class);
+        }
 
         $search = trim((string) $request->get('search', ''));
         $normalizedSearch = preg_replace('/\D+/', '', $search);
@@ -356,7 +384,11 @@ class ClientController extends BaseController
 
     public function rewardsSettings(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'view', Client::class);
+        // POS uses this for customer lookup and points, so POS access is enough.
+        $user = $request->user('api');
+        if (!$user->can('view', Client::class)) {
+            $this->authorizeForUser($user, 'Sales_pos', Sale::class);
+        }
 
         return response()->json(app(RewardsService::class)->settings());
     }
@@ -475,6 +507,7 @@ class ClientController extends BaseController
                         'email' => $value['email'] == '' ? null : $value['email'],
                         'country' => $value['country'] == '' ? null : $value['country'],
                         'city' => $value['city'] == '' ? null : $value['city'],
+                        'created_by' => Auth::id(),
                     ]);
                 }
 

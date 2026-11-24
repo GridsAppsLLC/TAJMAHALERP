@@ -40,7 +40,7 @@ class TakesController extends BaseController
         $data = array();
 
         // Check If User Has Permission View  All Records
-        $Takes = Take::with('warehouse', 'take_category')
+        $Takes = Take::with('warehouse', 'take_category', 'user')
             ->where('deleted_at', '=', null)
             ->where(function ($query) use ($view_records) {
                 if (!$view_records) {
@@ -90,6 +90,7 @@ class TakesController extends BaseController
             $item['amount'] = $Take->amount;
             $item['warehouse_name'] = $Take['warehouse']->name;
             $item['take_category_name'] = $Take['take_category'] ? $Take['take_category']->name : '';
+            $item['user_name'] = optional($Take->user)->username;
             $data[] = $item;
         }
 
@@ -320,15 +321,7 @@ class TakesController extends BaseController
 
     private function getVisibleTakeCategories()
     {
-        $role = Auth::user()->roles()->first();
-        $view_records = Role::findOrFail($role->id)->inRole('record_view');
-
         return TakeCategory::where('deleted_at', '=', null)
-            ->where(function ($query) use ($view_records) {
-                if (!$view_records) {
-                    return $query->where('user_id', '=', Auth::user()->id);
-                }
-            })
             ->orderBy('name')
             ->get(['id', 'name']);
     }

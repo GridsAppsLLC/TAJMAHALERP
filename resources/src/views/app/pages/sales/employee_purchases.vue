@@ -1,55 +1,55 @@
 <template>
     <div class="main-content employee-purchases-page">
-        <breadcumb page="مشتريات الموظفات" :folder="$t('Sales')"/>
+        <breadcumb :page="$t('new_ui_3211f70200')" :folder="$t('Sales')"/>
 
         <div v-if="isLoading" class="loading_page spinner spinner-primary mr-3"></div>
         <b-tabs v-else v-model="activeTab" content-class="mt-3">
-            <b-tab title="الحسابات">
+            <b-tab :title="$t('new_ui_e0844ef2c5')">
             <b-card class="mb-3">
                 <b-row class="align-items-end">
                     <b-col lg="4" md="6" sm="12">
-                        <b-form-group label="الموظفة" description="لكل موظفة حساب واحد؛ يُفتح على دورتها المفتوحة إن وُجدت.">
+                        <b-form-group :label="$t('new_ui_130fe1f9a1')" :description="$t('new_ui_0e36e172ad')">
                             <v-select
                                 v-model="account.employee_id"
                                 :reduce="employee => employee.id"
                                 :options="employees"
                                 :get-option-label="employeeLabel"
-                                placeholder="اختر الموظفة"
+                                :placeholder="$t('new_ui_e380b4be23')"
                             />
                         </b-form-group>
                     </b-col>
                     <b-col lg="2" md="6" sm="12">
-                        <b-form-group label="الشهر">
+                        <b-form-group :label="$t('new_ui_b1472f66e2')">
                             <b-form-input type="month" v-model="account.month"></b-form-input>
                         </b-form-group>
                     </b-col>
                     <b-col lg="3" md="6" sm="12">
-                        <b-form-group label="المخزن">
+                        <b-form-group :label="$t('new_ui_01d5584274')">
                             <v-select
                                 v-model="account.warehouse_id"
                                 :reduce="warehouse => warehouse.id"
                                 :options="warehouses"
                                 label="name"
-                                placeholder="اختر المخزن"
+                                :placeholder="$t('new_ui_4ecc6b65eb')"
                             />
                         </b-form-group>
                     </b-col>
                     <b-col lg="2" md="12" sm="12">
-                        <b-button block variant="primary" :disabled="saving" @click="openAccount">فتح حساب الموظفة</b-button>
+                        <b-button block variant="primary" :disabled="saving" @click="openAccount">{{$t('new_ui_4c40957b4a')}}</b-button>
                     </b-col>
                     <b-col lg="3" md="6" sm="12">
-                        <b-form-group label="عرض حساب موجود">
+                        <b-form-group :label="$t('new_ui_f0684db9e2')">
                             <v-select
                                 v-model="selectedAccountId"
                                 :reduce="account => account.id"
                                 :options="accounts"
                                 :get-option-label="account => account.Ref + ' - ' + account.employee_name"
-                                placeholder="اختر الحساب"
+                                :placeholder="$t('new_ui_9cb55e1f39')"
                             />
                         </b-form-group>
                     </b-col>
                     <b-col lg="2" md="12" sm="12">
-                        <b-button block variant="outline-primary" :disabled="!selectedAccountId" @click="loadAccount(selectedAccountId)">عرض الحساب</b-button>
+                        <b-button block variant="outline-primary" :disabled="!selectedAccountId" @click="loadAccount(selectedAccountId)">{{$t('new_ui_3fb4f59322')}}</b-button>
                     </b-col>
                 </b-row>
             </b-card>
@@ -62,33 +62,33 @@
                     </div>
                     <div>
                         <span :class="selectedAccount.status === 'open' ? 'badge badge-success' : 'badge badge-secondary'">
-                            {{selectedAccount.status === 'open' ? 'مفتوح' : 'معتمد'}}
+                            {{selectedAccount.status === 'open' ? $t('new_ui_85e181e218') : $t('new_ui_b9e290a250')}}
                         </span>
                     </div>
                 </div>
 
                 <b-row class="mb-3">
                     <b-col lg="3" md="6" sm="12">
-                        <div class="total-box"><span>عدد القطع</span><strong>{{piecesCount}}</strong></div>
+                        <div class="total-box"><span>{{$t('new_ui_b63040743f')}}</span><strong>{{piecesCount}}</strong></div>
                     </b-col>
                     <b-col lg="3" md="6" sm="12">
-                        <div class="total-box"><span>قبل الخصم</span><strong>{{formatNumber(selectedAccount.subtotal)}}</strong></div>
+                        <div class="total-box"><span>{{$t('new_ui_4f0372c730')}}</span><strong>{{formatNumber(selectedAccount.subtotal)}}</strong></div>
                     </b-col>
                     <b-col lg="3" md="6" sm="12">
-                        <div class="total-box"><span>الخصم</span><strong>{{formatNumber(selectedAccount.discount_total)}}</strong></div>
+                        <div class="total-box"><span>{{$t('new_ui_57092dd218')}}</span><strong>{{formatNumber(selectedAccount.discount_total)}}</strong></div>
                     </b-col>
                     <b-col lg="3" md="6" sm="12">
-                        <div class="total-box"><span>المستحق</span><strong>{{formatNumber(selectedAccount.GrandTotal)}}</strong></div>
+                        <div class="total-box"><span>{{$t('new_ui_cfbd76b1a6')}}</span><strong>{{formatNumber(selectedAccount.GrandTotal)}}</strong></div>
                     </b-col>
                 </b-row>
 
                 <b-row v-if="selectedAccount.status === 'open'" class="align-items-end mb-3">
                     <b-col lg="5" md="8" sm="12">
-                        <b-form-group label="بحث قطعة">
+                        <b-form-group :label="$t('new_ui_290fdabbca')">
                             <b-input-group>
-                                <b-form-input v-model="productSearch" @keyup.enter="searchProducts" placeholder="كود أو باركود أو اسم القطعة"></b-form-input>
+                                <b-form-input v-model="productSearch" @keyup.enter="searchProducts" :placeholder="$t('new_ui_92c40894e0')"></b-form-input>
                                 <b-input-group-append>
-                                    <b-button variant="outline-primary" @click="searchProducts">اضافة مبيعك</b-button>
+                                    <b-button variant="outline-primary" @click="searchProducts">{{$t('new_ui_5dded169a2')}}</b-button>
                                 </b-input-group-append>
                             </b-input-group>
                         </b-form-group>
@@ -99,10 +99,10 @@
                     <table class="table table-sm table-hover">
                         <thead>
                         <tr>
-                            <th>القطعة</th>
-                            <th>الكود</th>
-                            <th>المتاح</th>
-                            <th>السعر</th>
+                            <th>{{$t('new_ui_4e5cac3b95')}}</th>
+                            <th>{{$t('new_ui_9fcc5a6d60')}}</th>
+                            <th>{{$t('new_ui_eccebf16eb')}}</th>
+                            <th>{{$t('new_ui_b6aa0c7d7a')}}</th>
                             <th></th>
                         </tr>
                         </thead>
@@ -112,7 +112,7 @@
                             <td>{{product.code}}</td>
                             <td>{{formatNumber(product.qte_sale)}}</td>
                             <td>{{formatNumber(product.Net_price)}}</td>
-                            <td><b-button size="sm" variant="success" @click="addProduct(product)">إضافة</b-button></td>
+                            <td><b-button size="sm" variant="success" @click="addProduct(product)">{{$t('new_ui_5e3a3fdfce')}}</b-button></td>
                         </tr>
                         </tbody>
                     </table>
@@ -122,21 +122,21 @@
                     <table class="table table-sm table-bordered">
                         <thead>
                         <tr>
-                            <th>الكود</th>
-                            <th>الصنف</th>
-                            <th>اللون</th>
-                            <th>المقاس</th>
-                            <th>الكمية</th>
-                            <th>السعر</th>
-                            <th>الخصم</th>
-                            <th>الإجمالي</th>
-                            <th>الحالة</th>
-                            <th>الإجراءات</th>
+                            <th>{{$t('new_ui_9fcc5a6d60')}}</th>
+                            <th>{{$t('new_ui_2a4bfa9d9d')}}</th>
+                            <th>{{$t('new_ui_bd59217a38')}}</th>
+                            <th>{{$t('new_ui_560dc7aa21')}}</th>
+                            <th>{{$t('new_ui_a95134401a')}}</th>
+                            <th>{{$t('new_ui_b6aa0c7d7a')}}</th>
+                            <th>{{$t('new_ui_57092dd218')}}</th>
+                            <th>{{$t('new_ui_413c51af19')}}</th>
+                            <th>{{$t('new_ui_d637040114')}}</th>
+                            <th>{{$t('new_ui_732b0b6afc')}}</th>
                         </tr>
                         </thead>
                         <tbody>
                         <tr v-if="!selectedAccount.details.length">
-                            <td colspan="10" class="text-center text-muted">لا توجد قطع على هذا الحساب</td>
+                            <td colspan="10" class="text-center text-muted">{{$t('new_ui_68c734fa9c')}}</td>
                         </tr>
                         <tr v-for="detail in selectedAccount.details" :key="detail.id">
                             <td>{{detail.code}}</td>
@@ -149,9 +149,8 @@
                             <td>{{formatNumber(detail.total)}}</td>
                             <td><span :class="'badge badge-' + detailVariant(detail.status)">{{detailLabel(detail.status)}}</span></td>
                             <td class="actions">
-                                <b-button v-if="canEdit(detail)" size="sm" variant="outline-primary" @click="updateDetail(detail)">حفظ</b-button>
-                                <b-button v-if="canEdit(detail)" size="sm" variant="outline-warning" @click="returnDetail(detail)">إرجاع</b-button>
-                                <b-button v-if="canEdit(detail)" size="sm" variant="outline-danger" @click="removeDetail(detail)">حذف</b-button>
+                                <b-button v-if="canEdit(detail)" size="sm" variant="outline-primary" @click="updateDetail(detail)">{{$t('new_ui_56ee6e0d20')}}</b-button>
+                                <b-button v-if="canEdit(detail)" size="sm" variant="outline-warning" @click="returnDetail(detail)">{{$t('new_ui_cd14a163d7')}}</b-button>
                             </td>
                         </tr>
                         </tbody>
@@ -160,22 +159,22 @@
 
                 <b-row class="align-items-end mt-3">
                     <b-col lg="3" md="6" sm="12">
-                        <b-form-group label="المبلغ المقتطع من الراتب">
+                        <b-form-group :label="$t('new_ui_f86f85fe25')">
                             <b-form-input type="number" min="0" v-model.number="salary_deducted_amount"></b-form-input>
                         </b-form-group>
                     </b-col>
                     <b-col lg="3" md="6" sm="12">
                         <b-button variant="outline-primary" :disabled="savingDeduction" @click="saveSalaryDeduction">
-                            {{ savingDeduction ? "جار الحفظ..." : "حفظ الاقتطاع" }}
+                            {{ savingDeduction ? $t('new_ui_722a69cdb0') : $t('new_ui_a31ed595e9') }}
                         </b-button>
                         <div v-if="salaryDeductionMessage" :class="'mt-2 text-' + salaryDeductionVariant">
                             {{ salaryDeductionMessage }}
                         </div>
                     </b-col>
                     <b-col lg="6" md="12" sm="12" class="text-right action-bar">
-                        <b-button v-if="selectedAccount.status === 'approved'" variant="warning" @click="reopenAccount">تعديل الحساب</b-button>
-                        <b-button v-if="selectedAccount.status === 'open'" variant="success" @click="approveAccount">اعتماد فاتورة الموظفة</b-button>
-                        <b-button variant="outline-secondary" @click="printEmployeeInvoice(selectedAccount)">طباعة</b-button>
+                        <b-button v-if="selectedAccount.status === 'approved'" variant="warning" @click="reopenAccount">{{$t('new_ui_f55b07f1ae')}}</b-button>
+                        <b-button v-if="selectedAccount.status === 'open'" variant="success" @click="approveAccount">{{$t('new_ui_403cc7f6d9')}}</b-button>
+                        <b-button variant="outline-secondary" @click="printEmployeeInvoice(selectedAccount)">{{$t('new_ui_a37bb682e5')}}</b-button>
                     </b-col>
                 </b-row>
             </b-card>
@@ -183,59 +182,59 @@
             <b-card>
                 <b-row v-if="reportTotals" class="mb-3">
                     <b-col lg="2" md="4" sm="6">
-                        <div class="report-box"><span>الحسابات</span><strong>{{reportTotals.accounts}}</strong></div>
+                        <div class="report-box"><span>{{$t('new_ui_e0844ef2c5')}}</span><strong>{{reportTotals.accounts}}</strong></div>
                     </b-col>
                     <b-col lg="2" md="4" sm="6">
-                        <div class="report-box"><span>المفتوحة</span><strong>{{reportTotals.open}}</strong></div>
+                        <div class="report-box"><span>{{$t('new_ui_debb185726')}}</span><strong>{{reportTotals.open}}</strong></div>
                     </b-col>
                     <b-col lg="2" md="4" sm="6">
-                        <div class="report-box"><span>المعتمدة</span><strong>{{reportTotals.approved}}</strong></div>
+                        <div class="report-box"><span>{{$t('new_ui_7252c74e09')}}</span><strong>{{reportTotals.approved}}</strong></div>
                     </b-col>
                     <b-col lg="2" md="4" sm="6">
-                        <div class="report-box"><span>الإجمالي</span><strong>{{formatNumber(reportTotals.GrandTotal)}}</strong></div>
+                        <div class="report-box"><span>{{$t('new_ui_413c51af19')}}</span><strong>{{formatNumber(reportTotals.GrandTotal)}}</strong></div>
                     </b-col>
                     <b-col lg="2" md="4" sm="6">
-                        <div class="report-box"><span>المقتطع</span><strong>{{formatNumber(reportTotals.salary_deducted_amount)}}</strong></div>
+                        <div class="report-box"><span>{{$t('new_ui_d8aa5e1e93')}}</span><strong>{{formatNumber(reportTotals.salary_deducted_amount)}}</strong></div>
                     </b-col>
                     <b-col lg="2" md="4" sm="6">
-                        <div class="report-box"><span>المتبقي</span><strong>{{formatNumber(reportTotals.salary_remaining_amount)}}</strong></div>
+                        <div class="report-box"><span>{{$t('new_ui_557f737dff')}}</span><strong>{{formatNumber(reportTotals.salary_remaining_amount)}}</strong></div>
                     </b-col>
                 </b-row>
 
                 <b-row class="align-items-end mb-3">
                     <b-col lg="3" md="6" sm="12">
-                        <b-form-group label="بحث">
+                        <b-form-group :label="$t('new_ui_ba3add1420')">
                             <b-form-input
                                 v-model="filter.search"
                                 @input="debouncedLoadAccounts"
                                 @keyup.enter="loadAccounts"
-                                placeholder="رقم الحساب أو اسم الموظفة أو الرقم الوظيفي"
+                                :placeholder="$t('new_ui_f16cf5f4d8')"
                             ></b-form-input>
                         </b-form-group>
                     </b-col>
                     <b-col lg="3" md="6" sm="12">
-                        <b-form-group label="الموظفة">
+                        <b-form-group :label="$t('new_ui_130fe1f9a1')">
                             <v-select
                                 v-model="filter.employee_id"
                                 :reduce="employee => employee.id"
                                 :options="employees"
                                 :get-option-label="employeeLabel"
-                                placeholder="كل الموظفات"
+                                :placeholder="$t('new_ui_554f6d9641')"
                             />
                         </b-form-group>
                     </b-col>
                     <b-col lg="2" md="6" sm="12">
-                        <b-form-group label="الشهر">
+                        <b-form-group :label="$t('new_ui_b1472f66e2')">
                             <b-form-input type="month" v-model="filter.month"></b-form-input>
                         </b-form-group>
                     </b-col>
                     <b-col lg="2" md="6" sm="12">
-                        <b-form-group label="الحالة">
+                        <b-form-group :label="$t('new_ui_d637040114')">
                             <b-form-select v-model="filter.status" :options="statusOptions"></b-form-select>
                         </b-form-group>
                     </b-col>
                     <b-col lg="2" md="6" sm="12">
-                        <b-button block variant="primary" @click="loadAccounts">بحث</b-button>
+                        <b-button block variant="primary" @click="loadAccounts">{{$t('new_ui_ba3add1420')}}</b-button>
                     </b-col>
                 </b-row>
 
@@ -253,13 +252,13 @@
                     <template slot="table-row" slot-scope="props">
                         <span v-if="props.column.field === 'status'">
                             <span :class="props.row.status === 'open' ? 'badge badge-success' : 'badge badge-secondary'">
-                                {{props.row.status === 'open' ? 'مفتوح' : 'معتمد'}}
+                                {{props.row.status === 'open' ? $t('new_ui_85e181e218') : $t('new_ui_b9e290a250')}}
                             </span>
                         </span>
                         <span v-else-if="props.column.field === 'actions'">
-                            <b-dropdown size="sm" variant="outline-primary" text="إجراءات" right>
-                                <b-dropdown-item @click="loadAccount(props.row.id)">عرض</b-dropdown-item>
-                                <b-dropdown-item @click="printEmployeeInvoice(props.row)">طباعة</b-dropdown-item>
+                            <b-dropdown size="sm" variant="outline-primary" :text="$t('new_ui_8edfb81a34')" right>
+                                <b-dropdown-item @click="loadAccount(props.row.id)">{{$t('new_ui_3c77984f2d')}}</b-dropdown-item>
+                                <b-dropdown-item @click="printEmployeeInvoice(props.row)">{{$t('new_ui_a37bb682e5')}}</b-dropdown-item>
                             </b-dropdown>
                         </span>
                     </template>
@@ -267,34 +266,34 @@
             </b-card>
             </b-tab>
 
-            <b-tab title="الموظفات" @click="loadEmployees">
-                <b-card class="mb-3" :title="employeeForm.id ? 'تعديل موظفة' : 'إضافة موظفة'">
+            <b-tab :title="$t('new_ui_133f55fde6')" @click="loadEmployees">
+                <b-card class="mb-3" :title="employeeForm.id ? $t('new_ui_515d6260e4') : $t('new_ui_de1b1f5432')">
                     <b-row class="align-items-end">
                         <b-col lg="3" md="6" sm="12">
-                            <b-form-group label="الاسم">
+                            <b-form-group :label="$t('new_ui_4712dd6b35')">
                                 <b-form-input v-model="employeeForm.name"></b-form-input>
                             </b-form-group>
                         </b-col>
                         <b-col lg="2" md="6" sm="12">
-                            <b-form-group label="الرقم الوظيفي">
+                            <b-form-group :label="$t('new_ui_752e78af41')">
                                 <b-form-input v-model="employeeForm.code"></b-form-input>
                             </b-form-group>
                         </b-col>
                         <b-col lg="2" md="6" sm="12">
-                            <b-form-group label="الهاتف">
+                            <b-form-group :label="$t('new_ui_7adb151fa1')">
                                 <b-form-input v-model="employeeForm.phone"></b-form-input>
                             </b-form-group>
                         </b-col>
                         <b-col lg="2" md="6" sm="12">
                             <b-form-group>
-                                <b-form-checkbox v-model="employeeForm.is_active" switch>فعّالة</b-form-checkbox>
+                                <b-form-checkbox v-model="employeeForm.is_active" switch>{{$t('new_ui_89a4c18a46')}}</b-form-checkbox>
                             </b-form-group>
                         </b-col>
                         <b-col lg="3" md="12" sm="12" class="action-bar">
                             <b-button variant="primary" :disabled="savingEmployee" @click="saveEmployee">
-                                {{employeeForm.id ? 'حفظ التعديل' : 'إضافة'}}
+                                {{employeeForm.id ? $t('new_ui_861cd35948') : $t('new_ui_5e3a3fdfce')}}
                             </b-button>
-                            <b-button v-if="employeeForm.id" variant="outline-secondary" @click="resetEmployeeForm">إلغاء</b-button>
+                            <b-button v-if="employeeForm.id" variant="outline-secondary" @click="resetEmployeeForm">{{$t('new_ui_e776b0209b')}}</b-button>
                         </b-col>
                     </b-row>
                 </b-card>
@@ -302,28 +301,28 @@
                 <b-card>
                     <b-row class="mb-3">
                         <b-col lg="4" md="6" sm="12">
-                            <b-form-input v-model="employeeSearch" placeholder="بحث بالاسم أو الرقم الوظيفي أو الهاتف"></b-form-input>
+                            <b-form-input v-model="employeeSearch" :placeholder="$t('new_ui_0b084c0bbf')"></b-form-input>
                         </b-col>
                     </b-row>
                     <div class="table-responsive">
                         <table class="table table-hover">
                             <thead>
                             <tr>
-                                <th>الموظفة</th>
-                                <th>الرقم الوظيفي</th>
-                                <th>الهاتف</th>
-                                <th>الدورة المفتوحة</th>
-                                <th>عدد الدورات</th>
-                                <th>إجمالي المشتريات</th>
-                                <th>المقتطع</th>
-                                <th>المتبقي</th>
-                                <th>الحالة</th>
+                                <th>{{$t('new_ui_130fe1f9a1')}}</th>
+                                <th>{{$t('new_ui_29f2692bb4')}}</th>
+                                <th>{{$t('new_ui_760c65a1fa')}}</th>
+                                <th>{{$t('new_ui_79d182d3f9')}}</th>
+                                <th>{{$t('new_ui_8fb90959f0')}}</th>
+                                <th>{{$t('new_ui_62e5021947')}}</th>
+                                <th>{{$t('new_ui_d8aa5e1e93')}}</th>
+                                <th>{{$t('new_ui_557f737dff')}}</th>
+                                <th>{{$t('new_ui_d637040114')}}</th>
                                 <th></th>
                             </tr>
                             </thead>
                             <tbody>
                             <tr v-if="!filteredEmployeeRows.length">
-                                <td colspan="10" class="text-center text-muted">لا يوجد موظفات</td>
+                                <td colspan="10" class="text-center text-muted">{{$t('new_ui_0947e763a1')}}</td>
                             </tr>
                             <tr v-for="row in filteredEmployeeRows" :key="row.id">
                                 <td>{{row.name}}</td>
@@ -339,13 +338,13 @@
                                 <td>{{formatNumber(row.total_remaining)}}</td>
                                 <td>
                                     <span :class="row.is_active ? 'badge badge-success' : 'badge badge-secondary'">
-                                        {{row.is_active ? 'فعّالة' : 'غير فعّالة'}}
+                                        {{row.is_active ? $t('new_ui_89a4c18a46') : $t('new_ui_a7ab0b32ed')}}
                                     </span>
                                 </td>
                                 <td class="actions">
-                                    <b-button size="sm" variant="outline-info" @click="showEmployeeAccount(row)">كشف الحساب</b-button>
-                                    <b-button size="sm" variant="outline-primary" @click="editEmployee(row)">تعديل</b-button>
-                                    <b-button size="sm" variant="outline-danger" @click="deleteEmployee(row)">حذف</b-button>
+                                    <b-button size="sm" variant="outline-info" @click="showEmployeeAccount(row)">{{$t('new_ui_ba9454f411')}}</b-button>
+                                    <b-button size="sm" variant="outline-primary" @click="editEmployee(row)">{{$t('new_ui_b4f76c3aa2')}}</b-button>
+                                    <b-button size="sm" variant="outline-danger" @click="deleteEmployee(row)">{{$t('new_ui_2d2bbdc2d6')}}</b-button>
                                 </td>
                             </tr>
                             </tbody>
@@ -404,25 +403,25 @@ export default {
                 sort: { field: "id", type: "desc" }
             },
             statusOptions: [
-                { value: "", text: "الكل" },
-                { value: "open", text: "مفتوح" },
-                { value: "approved", text: "معتمد" }
+                { value: "", text: this.$t('new_ui_11fdef2dc5') },
+                { value: "open", text: this.$t('new_ui_85e181e218') },
+                { value: "approved", text: this.$t('new_ui_b9e290a250') }
             ]
         };
     },
     computed: {
         columns() {
             return [
-                { label: "رقم الحساب", field: "Ref" },
-                { label: "الموظفة", field: "employee_name" },
-                { label: "الرقم الوظيفي", field: "employee_code" },
-                { label: "الشهر", field: "month" },
-                { label: "المخزن", field: "warehouse_name" },
-                { label: "الإجمالي", field: "GrandTotal", type: "decimal" },
-                { label: "المقتطع", field: "salary_deducted_amount", type: "decimal" },
-                { label: "المتبقي", field: "salary_remaining_amount", type: "decimal" },
-                { label: "الحالة", field: "status" },
-                { label: "الإجراءات", field: "actions", sortable: false }
+                { label: this.$t('new_ui_d249c7b6df'), field: "Ref" },
+                { label: this.$t('new_ui_130fe1f9a1'), field: "employee_name" },
+                { label: this.$t('new_ui_29f2692bb4'), field: "employee_code" },
+                { label: this.$t('new_ui_b1472f66e2'), field: "month" },
+                { label: this.$t('new_ui_01d5584274'), field: "warehouse_name" },
+                { label: this.$t('new_ui_413c51af19'), field: "GrandTotal", type: "decimal" },
+                { label: this.$t('new_ui_d8aa5e1e93'), field: "salary_deducted_amount", type: "decimal" },
+                { label: this.$t('new_ui_557f737dff'), field: "salary_remaining_amount", type: "decimal" },
+                { label: this.$t('new_ui_d637040114'), field: "status" },
+                { label: this.$t('new_ui_732b0b6afc'), field: "actions", sortable: false }
             ];
         },
         filteredEmployeeRows() {
@@ -489,7 +488,7 @@ export default {
             },
         openAccount() {
             if (!this.account.employee_id || !this.account.warehouse_id) {
-                this.toast("اختر الموظفة والمخزن", "warning");
+                this.toast(this.$t('new_ui_97955abb89'), "warning");
                 return;
             }
             this.saving = true;
@@ -546,19 +545,13 @@ export default {
                 .then(() => this.loadAccount(this.selectedAccount.id));
         },
         returnDetail(detail) {
-            if (confirm("تأكيد إرجاع القطعة؟")) {
+            if (confirm(this.$t('new_ui_ec579e736f'))) {
                 axios.post("employee-purchases/" + this.selectedAccount.id + "/details/" + detail.id + "/return")
                     .then(() => this.loadAccount(this.selectedAccount.id));
             }
         },
-        removeDetail(detail) {
-            if (confirm("تأكيد حذف القطعة من حساب الموظفة؟")) {
-                axios.post("employee-purchases/" + this.selectedAccount.id + "/details/" + detail.id + "/remove")
-                    .then(() => this.loadAccount(this.selectedAccount.id));
-            }
-        },
         reopenAccount() {
-            if (!confirm("سيتم فتح الحساب للتعديل وإلغاء فاتورة البيع السابقة. بعد التعديل يجب اعتماد الحساب من جديد. هل أنت متأكد؟")) {
+            if (!confirm(this.$t('new_ui_5d087393f8'))) {
                 return;
             }
             axios.post("employee-purchases/" + this.selectedAccount.id + "/reopen")
@@ -567,7 +560,7 @@ export default {
                 .catch(error => this.toast(this.errorMessage(error), "danger"));
         },
         approveAccount() {
-            if (!confirm("هل أنت متأكد من اعتماد حساب الموظفة لهذا الشهر؟ بعد الاعتماد لن يكون من الممكن تعديل الفاتورة إلا بصلاحية إدارية خاصة.")) {
+            if (!confirm(this.$t('new_ui_c05162062f'))) {
                 return;
             }
             axios.post("employee-purchases/" + this.selectedAccount.id + "/approve", {
@@ -588,9 +581,9 @@ export default {
                 this.selectedAccount = response.data;
                 this.selectedAccountId = this.selectedAccount.id;
                 this.salary_deducted_amount = Number(this.selectedAccount.salary_deducted_amount || 0);
-                this.salaryDeductionMessage = "تم حفظ الاقتطاع";
+                this.salaryDeductionMessage = this.$t('new_ui_c107252b0a');
                 this.salaryDeductionVariant = "success";
-                this.toast("تم حفظ الاقتطاع", "success");
+                this.toast(this.$t('new_ui_c107252b0a'), "success");
             }).then(() => this.loadAccounts()).catch(error => {
                 const message = this.errorMessage(error);
                 this.salaryDeductionMessage = message;
@@ -612,7 +605,8 @@ export default {
                 const rows = details.map(detail => `
                     <tr>
                         <td>${this.escapeHtml(detail.name || "")}</td>
-                        <td>${this.escapeHtml(detail.code || "")}</td>
+                        <td>${this.escapeHtml(detail.color || "-")}</td>
+                        <td>${this.escapeHtml(detail.size || "-")}</td>
                         <td>${this.formatNumber(detail.quantity)}</td>
                         <td>${this.formatNumber(detail.price)}</td>
                         <td>${this.formatNumber(detail.discount)}</td>
@@ -624,45 +618,46 @@ export default {
                     <div class="employee-print-invoice">
                         <div class="print-header">
                             <img src="/images/logo_black.png" alt="">
-                            <h2>فاتورة مشتريات موظفة</h2>
+                            <h2>${this.$t('new_ui_bfd1a4fad0')}</h2>
                             <p>0529007337 / 0597979072</p>
                             <p>www.tajmahal.ps</p>
                         </div>
                         <table class="meta-table">
                             <tr>
-                                <td><span>رقم الفاتورة</span><strong>${this.escapeHtml(invoiceAccount.Ref || "")}</strong></td>
-                                <td><span>الموظفة</span><strong>${this.escapeHtml(invoiceAccount.employee_name || "")}</strong></td>
+                                <td><span>${this.$t('new_ui_58935da43b')}</span><strong>${this.escapeHtml(invoiceAccount.Ref || "")}</strong></td>
+                                <td><span>${this.$t('new_ui_130fe1f9a1')}</span><strong>${this.escapeHtml(invoiceAccount.employee_name || "")}</strong></td>
                             </tr>
                             <tr>
-                                <td><span>الرقم الوظيفي</span><strong>${this.escapeHtml(invoiceAccount.employee_code || "-")}</strong></td>
-                                <td><span>الشهر</span><strong>${this.escapeHtml(invoiceAccount.month || "-")}</strong></td>
+                                <td><span>${this.$t('new_ui_29f2692bb4')}</span><strong>${this.escapeHtml(invoiceAccount.employee_code || "-")}</strong></td>
+                                <td><span>${this.$t('new_ui_b1472f66e2')}</span><strong>${this.escapeHtml(invoiceAccount.month || "-")}</strong></td>
                             </tr>
                             <tr>
-                                <td><span>المخزن</span><strong>${this.escapeHtml(invoiceAccount.warehouse_name || "-")}</strong></td>
-                                <td><span>الحالة</span><strong>${invoiceAccount.status === "approved" ? "معتمدة" : "مفتوحة"}</strong></td>
+                                <td><span>${this.$t('new_ui_01d5584274')}</span><strong>${this.escapeHtml(invoiceAccount.warehouse_name || "-")}</strong></td>
+                                <td><span>${this.$t('new_ui_d637040114')}</span><strong>${invoiceAccount.status === "approved" ? this.$t('new_ui_1cef0c8b33') : this.$t('new_ui_a036c9dfe3')}</strong></td>
                             </tr>
                         </table>
                         <table class="items-table">
                             <thead>
                                 <tr>
-                                    <th>الصنف</th>
-                                    <th>الكود</th>
-                                    <th>الكمية</th>
-                                    <th>السعر</th>
-                                    <th>الخصم</th>
-                                    <th>المجموع</th>
+                                    <th>${this.$t('new_ui_2a4bfa9d9d')}</th>
+                                    <th>${this.$t('new_ui_bd59217a38')}</th>
+                                    <th>${this.$t('new_ui_560dc7aa21')}</th>
+                                    <th>${this.$t('new_ui_a95134401a')}</th>
+                                    <th>${this.$t('new_ui_b6aa0c7d7a')}</th>
+                                    <th>${this.$t('new_ui_57092dd218')}</th>
+                                    <th>${this.$t('new_ui_1e0455cba6')}</th>
                                 </tr>
                             </thead>
-                            <tbody>${rows || `<tr><td colspan="6">لا توجد قطع</td></tr>`}</tbody>
+                            <tbody>${rows || `<tr><td colspan="7">${this.$t('new_ui_7963aab887')}</td></tr>`}</tbody>
                         </table>
                         <table class="summary-table">
-                            <tr><th>قبل الخصم</th><td>${this.formatNumber(invoiceAccount.subtotal)}</td></tr>
-                            <tr><th>خصم الموظفة</th><td>${this.formatNumber(invoiceAccount.discount_total)}</td></tr>
-                            <tr><th>الإجمالي</th><td>${this.formatNumber(invoiceAccount.GrandTotal)}</td></tr>
-                            <tr><th>المقتطع من الراتب</th><td>${this.formatNumber(invoiceAccount.salary_deducted_amount)}</td></tr>
-                            <tr><th>المتبقي</th><td>${this.formatNumber(invoiceAccount.salary_remaining_amount)}</td></tr>
+                            <tr><th>${this.$t('new_ui_4f0372c730')}</th><td>${this.formatNumber(invoiceAccount.subtotal)}</td></tr>
+                            <tr><th>${this.$t('new_ui_a9e08f4878')}</th><td>${this.formatNumber(invoiceAccount.discount_total)}</td></tr>
+                            <tr><th>${this.$t('new_ui_413c51af19')}</th><td>${this.formatNumber(invoiceAccount.GrandTotal)}</td></tr>
+                            <tr><th>${this.$t('new_ui_40f058e3c4')}</th><td>${this.formatNumber(invoiceAccount.salary_deducted_amount)}</td></tr>
+                            <tr><th>${this.$t('new_ui_557f737dff')}</th><td>${this.formatNumber(invoiceAccount.salary_remaining_amount)}</td></tr>
                         </table>
-                        <div class="print-footer">شكراً لكم</div>
+                        <div class="print-footer">${this.$t('new_ui_98c6011677')}</div>
                     </div>
                 `;
 
@@ -743,7 +738,7 @@ export default {
             return this.selectedAccount.status === "open" && detail.status === "held";
         },
         detailLabel(status) {
-            return { held: "معلقة", returned: "مرجعة", removed: "محذوفة" }[status] || status;
+            return { held: this.$t('new_ui_5a187bc9da'), returned: this.$t('new_ui_242e447dac'), removed: this.$t('new_ui_2a51af2018') }[status] || status;
         },
         detailVariant(status) {
             return { held: "primary", returned: "warning", removed: "danger" }[status] || "secondary";
@@ -761,11 +756,15 @@ export default {
         },
         saveEmployee() {
             if (!this.employeeForm.name.trim()) {
-                this.toast("اكتب اسم الموظفة", "warning");
+                this.toast(this.$t('new_ui_073d25e844'), "warning");
                 return;
             }
             if (!String(this.employeeForm.code || "").trim()) {
-                this.toast("اكتب الرقم الوظيفي", "warning");
+                this.toast(this.$t('new_ui_fc57a58f05'), "warning");
+                return;
+            }
+            if (!String(this.employeeForm.phone || "").trim()) {
+                this.toast(this.$t('new_ui_1c085e71e0'), "warning");
                 return;
             }
             this.savingEmployee = true;
@@ -773,7 +772,7 @@ export default {
                 ? axios.put("employee-purchase-employees/" + this.employeeForm.id, this.employeeForm)
                 : axios.post("employee-purchase-employees", this.employeeForm);
             request.then(() => {
-                this.toast(this.employeeForm.id ? "تم حفظ التعديل" : "تمت إضافة الموظفة", "success");
+                this.toast(this.employeeForm.id ? this.$t('new_ui_47ca1dcf20') : this.$t('new_ui_f70c91aa28'), "success");
                 this.resetEmployeeForm();
                 return Promise.all([this.loadEmployees(), this.loadElements(), this.loadAccounts()]);
             }).catch(error => {
@@ -793,11 +792,11 @@ export default {
             window.scrollTo({ top: 0, behavior: "smooth" });
         },
         deleteEmployee(row) {
-            if (!window.confirm("حذف الموظفة " + row.name + " من القائمة؟ دوراتها السابقة تبقى في السجل.")) {
+            if (!window.confirm(this.$t('new_ui_996bd330e5') + row.name + this.$t('new_ui_98bd1998d8'))) {
                 return;
             }
             axios.delete("employee-purchase-employees/" + row.id).then(() => {
-                this.toast("تم حذف الموظفة", "success");
+                this.toast(this.$t('new_ui_aa42c6ad15'), "success");
                 return Promise.all([this.loadEmployees(), this.loadElements(), this.loadAccounts()]);
             }).catch(error => this.toast(this.errorMessage(error), "danger"));
         },
@@ -827,7 +826,7 @@ export default {
                     return data.message;
                 }
             }
-            return "حدث خطأ غير متوقع";
+            return this.$t('new_ui_9a42bd2220');
         },
         defaultSalaryDeduction(account) {
             const savedDeduction = Number(account.salary_deducted_amount || 0);
@@ -841,7 +840,7 @@ export default {
             const toaster = this.$root && this.$root.$bvToast ? this.$root.$bvToast : this.$bvToast;
             if (toaster) {
                 toaster.toast(message, {
-                    title: variant === "success" ? "نجاح" : "تنبيه",
+                    title: variant === "success" ? this.$t('new_ui_2eb748dcb5') : this.$t('new_ui_a448590684'),
                     variant: variant || "info",
                     solid: true
                 });
@@ -914,5 +913,18 @@ export default {
     background-color: #fff;
     color: #111827;
     opacity: 1;
+}
+</style>
+
+<style>
+/* Keep both employee-purchase tab labels white, active or inactive. */
+.employee-purchases-page .nav-tabs .nav-item .nav-link,
+.employee-purchases-page .nav-tabs .nav-item .nav-link:not(.disabled),
+.employee-purchases-page .nav-tabs .nav-item .nav-link.active,
+.employee-purchases-page .nav-tabs .nav-item .nav-link:hover,
+.employee-purchases-page .nav-tabs .nav-item .nav-link:focus {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    opacity: 1 !important;
 }
 </style>

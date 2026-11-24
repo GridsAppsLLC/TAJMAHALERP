@@ -1,5 +1,22 @@
 .v-select{
     background: #F3F4F6;
+    --vs-search-input-color: #111827;
+    --vs-search-input-placeholder-color: #6B7280;
+    --vs-selected-color: #111827;
+    --vs-dropdown-color: #111827;
+    --vs-dropdown-bg: #fff;
+}
+
+.v-select .vs__selected,
+.v-select .vs__search,
+.v-select .vs__search:focus,
+.v-select .vs__dropdown-menu,
+.v-select .vs__dropdown-option {
+    color: #111827;
+}
+
+.v-select .vs__dropdown-option--highlight {
+    color: #fff;
 }
 
 .v-select.is-invalid ~ .invalid-feedback {

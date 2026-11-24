@@ -1,57 +1,57 @@
 <template>
     <div class="main-content cash-additions-page">
-        <breadcumb page="حركات كاش" :folder="$t('Takes')"/>
+        <breadcumb :page="$t('new_ui_d66f6eaba1')" :folder="$t('Takes')"/>
 
         <b-card class="mb-3">
             <b-row class="align-items-end">
                 <b-col lg="3" md="6" sm="12">
-                    <b-form-group label="نوع الحركة">
+                    <b-form-group :label="$t('new_ui_2579ea4d75')">
                         <b-form-radio-group v-model="form.type" :options="movementTypeOptions" buttons button-variant="cash-movement" @change="onTypeChange"></b-form-radio-group>
                     </b-form-group>
                 </b-col>
                 <b-col lg="3" md="6" sm="12">
-                    <b-form-group label="رقم الفاتورة">
+                    <b-form-group :label="$t('new_ui_58935da43b')">
                         <b-input-group>
                             <b-form-input v-model="form.sale_ref" @keyup.enter="lookupSale"></b-form-input>
                             <b-input-group-append>
-                                <b-button variant="outline-primary" @click="lookupSale">تحقق</b-button>
+                                <b-button variant="outline-primary" @click="lookupSale">{{$t('new_ui_fe79250b3f')}}</b-button>
                             </b-input-group-append>
                         </b-input-group>
                     </b-form-group>
                 </b-col>
                 <b-col lg="3" md="6" sm="12">
-                    <b-form-group :label="form.type === 'deduction' ? 'المبلغ المخصوم' : 'المبلغ المستلم'">
+                    <b-form-group :label="form.type === 'deduction' ? $t('new_ui_41832f6edc') : $t('new_ui_ccddcd64fc')">
                         <b-form-input type="number" min="0" v-model.number="form.amount"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="3" md="6" sm="12">
-                    <b-form-group label="رقم الطلبية">
+                    <b-form-group :label="$t('new_ui_7bf696118e')">
                         <b-form-input v-model="form.order_number"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="3" md="6" sm="12">
-                    <b-form-group :label="form.type === 'deduction' ? 'سبب التنقيص' : 'سبب الزيادة'">
+                    <b-form-group :label="form.type === 'deduction' ? $t('new_ui_54ae9e86c6') : $t('new_ui_d700b15c05')">
                         <b-form-select v-model="form.reason" :options="reasonOptions"></b-form-select>
                     </b-form-group>
                 </b-col>
                 <b-col lg="3" md="6" sm="12">
-                    <b-form-group label="موظف التوصيل">
+                    <b-form-group :label="$t('new_ui_d05f17815d')">
                         <b-form-input v-model="form.delivery_employee"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col cols="12">
-                    <b-form-group label="ملاحظات">
+                    <b-form-group :label="$t('new_ui_4806563404')">
                         <b-form-textarea rows="2" v-model="form.notes"></b-form-textarea>
                     </b-form-group>
                 </b-col>
                 <b-col cols="12">
                     <div v-if="saleInfo.sale" class="sale-info mb-2" :class="{collected: saleInfo.collected}">
                         <div><strong>{{saleInfo.sale.Ref}}</strong> - {{saleInfo.sale.client_name}}</div>
-                        <div>قيمة الفاتورة: {{saleInfo.sale.GrandTotal}} | أنشأها: {{saleInfo.sale.created_by || '-'}}</div>
-                        <div v-if="saleInfo.collected">تم تحصيلها مسبقاً: {{saleInfo.cash_addition.Ref}} - {{saleInfo.cash_addition.amount}} شيكل</div>
+                        <div>{{$t('new_ui_cff9f975a9')}} {{saleInfo.sale.GrandTotal}} {{$t('new_ui_0bf3bb2e78')}} {{saleInfo.sale.created_by || '-'}}</div>
+                        <div v-if="saleInfo.collected">{{$t('new_ui_f63978541f')}} {{saleInfo.cash_addition.Ref}} - {{saleInfo.cash_addition.amount}} {{$t('new_ui_ca4c554bd8')}}</div>
                     </div>
                     <b-button variant="primary" :disabled="saving || saleInfo.collected" @click="save">
-                        {{form.type === 'deduction' ? 'حفظ تنقيص كاش' : 'حفظ زيادة كاش'}}
+                        {{form.type === 'deduction' ? $t('new_ui_d31b501d89') : $t('new_ui_6c1c6a8b41')}}
                     </b-button>
                 </b-col>
             </b-row>
@@ -59,31 +59,31 @@
 
         <b-card class="mb-3">
             <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
-                <h5 class="mb-2">إدارة أسباب الكاش</h5>
-                <b-button size="sm" variant="outline-primary" @click="resetReasonForm">سبب جديد</b-button>
+                <h5 class="mb-2">{{$t('new_ui_ff20972918')}}</h5>
+                <b-button size="sm" variant="outline-primary" @click="resetReasonForm">{{$t('new_ui_4a5b0979ec')}}</b-button>
             </div>
             <b-row class="align-items-end">
                 <b-col lg="3" md="6" sm="12">
-                    <b-form-group label="نوع السبب">
+                    <b-form-group :label="$t('new_ui_bcba8f1bb3')">
                         <b-form-select v-model="reasonForm.type" :options="movementTypeOptions"></b-form-select>
                     </b-form-group>
                 </b-col>
                 <b-col lg="6" md="6" sm="12">
-                    <b-form-group label="اسم السبب">
+                    <b-form-group :label="$t('new_ui_a3c81308ab')">
                         <b-form-input v-model="reasonForm.name"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="3" md="12" sm="12">
-                    <b-button block variant="primary" @click="saveReason">{{reasonForm.id ? 'تعديل السبب' : 'إضافة سبب'}}</b-button>
+                    <b-button block variant="primary" @click="saveReason">{{reasonForm.id ? $t('new_ui_3bd203aba0') : $t('new_ui_7391dc5a27')}}</b-button>
                 </b-col>
             </b-row>
             <div class="reason-list">
                 <div v-for="reason in reasons" :key="reason.id" class="reason-item">
-                    <span class="badge" :class="reason.type === 'deduction' ? 'badge-danger' : 'badge-success'">{{reason.type === 'deduction' ? 'تنقيص' : 'زيادة'}}</span>
+                    <span class="badge" :class="reason.type === 'deduction' ? 'badge-danger' : 'badge-success'">{{reason.type === 'deduction' ? $t('new_ui_754f1af477') : $t('new_ui_ea26c1bf94')}}</span>
                     <span>{{reason.name}}</span>
                     <div>
-                        <b-button size="sm" variant="outline-secondary" @click="editReason(reason)">تعديل</b-button>
-                        <b-button size="sm" variant="outline-danger" @click="deleteReason(reason)">حذف</b-button>
+                        <b-button size="sm" variant="outline-secondary" @click="editReason(reason)">{{$t('new_ui_b4f76c3aa2')}}</b-button>
+                        <b-button size="sm" variant="outline-danger" @click="deleteReason(reason)">{{$t('new_ui_2d2bbdc2d6')}}</b-button>
                     </div>
                 </div>
             </div>
@@ -105,26 +105,28 @@
             >
                 <template slot="table-row" slot-scope="props">
                     <span v-if="props.column.field == 'type'">
-                        <span :class="props.row.type == 'deduction' ? 'badge badge-danger' : 'badge badge-success'">{{props.row.type == 'deduction' ? 'تنقيص' : 'زيادة'}}</span>
+                        <span :class="props.row.type == 'deduction' ? 'badge badge-danger' : 'badge badge-success'">{{props.row.type == 'deduction' ? $t('new_ui_754f1af477') : $t('new_ui_ea26c1bf94')}}</span>
                     </span>
                     <span v-else-if="props.column.field == 'signed_amount'" :class="props.row.type == 'deduction' ? 'text-danger' : 'text-success'">
                         {{props.row.type == 'deduction' ? '-' : '+'}}{{formatNumber(props.row.amount)}}
                     </span>
                     <span v-else-if="props.column.field == 'status'">
-                        <span :class="props.row.status == 'active' ? 'badge badge-success' : 'badge badge-danger'">{{props.row.status == 'active' ? 'فعال' : 'ملغي'}}</span>
+                        <span :class="props.row.status == 'active' ? 'badge badge-success' : 'badge badge-danger'">{{props.row.status == 'active' ? $t('new_ui_6f63796667') : $t('new_ui_91b1e14592')}}</span>
                     </span>
                     <span v-else-if="props.column.field == 'actions'">
-                        <b-button v-if="props.row.status == 'active'" size="sm" variant="outline-danger" @click="cancelCashAddition(props.row)">إلغاء</b-button>
+                        <span v-if="props.row.reservation_deposit_id" class="text-muted">{{$t('new_ui_062b2eee13')}}</span>
+                        <b-button v-else-if="props.row.status == 'active'" size="sm" variant="outline-danger" @click="cancelCashAddition(props.row)">{{$t('new_ui_e776b0209b')}}</b-button>
                     </span>
                 </template>
             </vue-good-table>
-            <div class="mt-3 font-weight-bold">صافي حركات الكاش: {{formatNumber(total_amount)}} شيكل</div>
+            <div class="mt-3 font-weight-bold">{{$t('new_ui_88c6f01113')}} {{formatNumber(total_amount)}} {{$t('new_ui_ca4c554bd8')}}</div>
         </b-card>
     </div>
 </template>
 
 <script>
 import NProgress from "nprogress";
+import {mapGetters} from "vuex";
 
 export default {
     metaInfo: {
@@ -135,8 +137,8 @@ export default {
             saving: false,
             form: this.emptyForm(),
             movementTypeOptions: [
-                { value: "addition", text: "زيادة" },
-                { value: "deduction", text: "تنقيص" }
+                { value: "addition", text: this.$t('new_ui_ea26c1bf94') },
+                { value: "deduction", text: this.$t('new_ui_754f1af477') }
             ],
             reasons: [],
             reasonForm: { id: null, name: "", type: "addition" },
@@ -153,25 +155,30 @@ export default {
         };
     },
     computed: {
+        ...mapGetters(["currentUserPermissions"]),
+        showUserColumn() {
+            return !!this.currentUserPermissions && this.currentUserPermissions.includes("record_view");
+        },
         reasonOptions() {
-            const placeholder = this.form.type === "deduction" ? "اختر سبب التنقيص" : "اختر سبب الزيادة";
+            const placeholder = this.form.type === "deduction" ? this.$t('new_ui_c78a74edfb') : this.$t('new_ui_e7551e67fd');
             return [{ value: "", text: placeholder }].concat(
                 this.reasons.filter(reason => reason.type === this.form.type).map(reason => ({ value: reason.name, text: reason.name }))
             );
         },
         columns() {
             return [
-                { label: "رقم الحركة", field: "Ref" },
-                { label: "التاريخ", field: "date" },
-                { label: "النوع", field: "type" },
-                { label: "الكاشير", field: "cashier_name" },
-                { label: "المبلغ", field: "signed_amount", type: "decimal" },
-                { label: "الفاتورة", field: "sale_ref" },
-                { label: "رقم الطلبية", field: "order_number" },
-                { label: "السبب", field: "reason" },
-                { label: "موظف التوصيل", field: "delivery_employee" },
-                { label: "الحالة", field: "status" },
-                { label: "الإجراءات", field: "actions", sortable: false }
+                { label: this.$t('new_ui_e74c58fcae'), field: "Ref" },
+                { label: this.$t('new_ui_d94d702d83'), field: "date" },
+                { label: this.$t('new_ui_033626158b'), field: "type" },
+                { label: this.$t('new_ui_0d8be0fd37'), field: "cashier_name" },
+                ...(this.showUserColumn ? [{ label: this.$t("username"), field: "created_by_name", sortable: false }] : []),
+                { label: this.$t('new_ui_070521f0f9'), field: "signed_amount", type: "decimal" },
+                { label: this.$t('new_ui_26abf90118'), field: "sale_ref" },
+                { label: this.$t('new_ui_7bf696118e'), field: "order_number" },
+                { label: this.$t('new_ui_a2e93da9b0'), field: "reason" },
+                { label: this.$t('new_ui_d05f17815d'), field: "delivery_employee" },
+                { label: this.$t('new_ui_d637040114'), field: "status" },
+                { label: this.$t('new_ui_732b0b6afc'), field: "actions", sortable: false }
             ];
         }
     },
@@ -189,7 +196,7 @@ export default {
                 .then(response => {
                     this.saleInfo = response.data || {};
                     if (!this.saleInfo.sale) {
-                        this.showToast("warning", "رقم الفاتورة غير موجود");
+                        this.showToast("warning", this.$t('new_ui_3f877b4d81'));
                     } else if (!this.form.amount) {
                         this.form.amount = Number(this.saleInfo.sale.GrandTotal || 0);
                     }
@@ -199,18 +206,18 @@ export default {
         },
         save() {
             if (!this.form.amount) {
-                this.showToast("warning", "الرجاء إدخال المبلغ");
+                this.showToast("warning", this.$t('new_ui_f011d50e49'));
                 return;
             }
             if (!this.form.reason) {
-                this.showToast("warning", "الرجاء اختيار سبب الحركة");
+                this.showToast("warning", this.$t('new_ui_b359d9bf24'));
                 return;
             }
             this.saving = true;
             NProgress.start();
             axios.post("cash-additions", this.form)
                 .then(() => {
-                    this.showToast("success", "تم حفظ حركة الكاش بنجاح");
+                    this.showToast("success", this.$t('new_ui_aecf95d195'));
                     this.form = this.emptyForm();
                     this.saleInfo = {};
                     this.loadCashAdditions();
@@ -222,7 +229,7 @@ export default {
                 });
         },
         cancelCashAddition(row) {
-            const reason = prompt("سبب إلغاء حركة الكاش");
+            const reason = prompt(this.$t('new_ui_cbc32642f1'));
             if (!reason) return;
             axios.post("cash-additions/" + row.id + "/cancel", { cancel_reason: reason }).then(() => this.loadCashAdditions());
         },
@@ -233,7 +240,7 @@ export default {
         },
         saveReason() {
             if (!this.reasonForm.name) {
-                this.showToast("warning", "الرجاء إدخال اسم السبب");
+                this.showToast("warning", this.$t('new_ui_7f47070ca3'));
                 return;
             }
             const payload = { name: this.reasonForm.name, type: this.reasonForm.type };
@@ -242,7 +249,7 @@ export default {
                 : axios.post("cash-movement-reasons", payload);
 
             request.then(() => {
-                this.showToast("success", "تم حفظ السبب");
+                this.showToast("success", this.$t('new_ui_4688e67e10'));
                 this.resetReasonForm();
                 this.loadReasons();
             }).catch(error => this.showError(error));
@@ -251,7 +258,7 @@ export default {
             this.reasonForm = { id: reason.id, name: reason.name, type: reason.type };
         },
         deleteReason(reason) {
-            if (!confirm("حذف السبب؟")) return;
+            if (!confirm(this.$t('new_ui_9128808921'))) return;
             axios.delete("cash-movement-reasons/" + reason.id).then(() => {
                 if (this.form.reason === reason.name) this.form.reason = "";
                 this.loadReasons();
@@ -296,7 +303,7 @@ export default {
         },
         showToast(variant, message) {
             if (this.$root && this.$root.$bvToast) {
-                this.$root.$bvToast.toast(message, { title: variant == "success" ? "نجاح" : "تنبيه", variant, solid: true });
+                this.$root.$bvToast.toast(message, { title: variant == "success" ? this.$t('new_ui_2eb748dcb5') : this.$t('new_ui_a448590684'), variant, solid: true });
             } else if (this.$bvToast) {
                 this.$bvToast.toast(message, { variant });
             }
@@ -304,7 +311,7 @@ export default {
         showError(error) {
             const response = error && error.response ? error.response : {};
             const data = response.data || {};
-            let message = data.message || "لم يتم الحفظ، يرجى التحقق من البيانات";
+            let message = data.message || this.$t('new_ui_c78058cb75');
 
             if (data.errors) {
                 const firstKey = Object.keys(data.errors)[0];
@@ -313,7 +320,7 @@ export default {
                 }
             }
 
-            if (response.status === 403) message = "لا توجد صلاحية لتنفيذ العملية";
+            if (response.status === 403) message = this.$t('new_ui_86484d46bf');
             this.showToast("danger", message);
         }
     },

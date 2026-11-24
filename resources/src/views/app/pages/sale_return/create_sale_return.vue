@@ -66,6 +66,17 @@
                                     </validation-provider>
                                 </b-col>
 
+                                <!-- Original online seller (if this is a return of an online sale) -->
+                                <b-col lg="4" md="4" sm="12" class="mb-3">
+                                    <b-form-group :label="$t('new_ui_3a4628d451')">
+                                        <v-select
+                                            v-model="sale_return.online_employee_name"
+                                            :options="online_employees"
+                                            :placeholder="$t('new_ui_f9bc9778ce')"
+                                        />
+                                    </b-form-group>
+                                </b-col>
+
                                 <!-- Product -->
                                 <b-col md="12" class="mb-5">
                                     <h6>{{$t('ProductName')}}</h6>
@@ -452,6 +463,7 @@ import { byClosestMatch } from "../../../../utils/productSearch";
                 warehouses: [],
                 units: [],
                 clients: [],
+                online_employees: [],
                 products: [],
                 details: [],
                 detail: {},
@@ -461,6 +473,7 @@ import { byClosestMatch } from "../../../../utils/productSearch";
                     date: new Date().toISOString().slice(0, 10),
                     statut: "received",
                     type_sale: "offline",
+                    online_employee_name: "",
                     notes: "",
                     client_id: "",
                     warehouse_id: "",//set warehouse_id =1
@@ -888,6 +901,7 @@ import { byClosestMatch } from "../../../../utils/productSearch";
                             warehouse_id: this.sale_return.warehouse_id,
                             statut: this.sale_return.statut,
                             type_sale: this.sale_return.type_sale,
+                            online_employee_name: this.sale_return.online_employee_name || null,
                             notes: this.sale_return.notes,
                             tax_rate: this.sale_return.tax_rate,
                             TaxNet: this.sale_return.TaxNet,
@@ -951,6 +965,7 @@ import { byClosestMatch } from "../../../../utils/productSearch";
                     .then(response => {
                         this.clients = response.data.clients;
                         this.warehouses = response.data.warehouses;
+                        this.online_employees = response.data.online_employees || [];
                         this.sale_return = response.data.sale_return;//set default sale_return
                         this.isLoading = false;
                         this.Get_Products_By_Warehouse(this.sale_return.warehouse_id);

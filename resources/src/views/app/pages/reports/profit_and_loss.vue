@@ -368,7 +368,7 @@
                 NProgress.set(0.1);
 
                 axios
-                    .get("report/ProfitAndLoss?to=" + this.today + "&from=" + this.today)
+                    .get("report/ProfitAndLoss")
                     .then(response => {
                         this.infos = response.data.data;
                         // Complete the animation of theprogress bar.

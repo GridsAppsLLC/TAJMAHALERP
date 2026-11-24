@@ -112,10 +112,11 @@ class PurchaseEmployeeController extends BaseController
             // Names may repeat; the employee number is what tells two employees apart.
             'name' => 'required|string|max:192',
             'code' => ['required', 'string', 'max:64', $unique('code')],
-            'phone' => 'nullable|string|max:64',
+            'phone' => 'required|string|max:64',
             'is_active' => 'nullable|boolean',
             'notes' => 'nullable|string|max:1000',
         ], [
+            'phone.required' => 'رقم الهاتف مطلوب.',
             'name.required' => 'اسم الموظفة مطلوب.',
             'code.required' => 'الرقم الوظيفي مطلوب.',
             'code.unique' => 'الرقم الوظيفي مستخدم لموظفة أخرى.',

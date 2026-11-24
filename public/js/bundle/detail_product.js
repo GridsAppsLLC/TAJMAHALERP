@@ -1,1 +1,3087 @@
-!function(){"use strict";var t="undefined"!=typeof globalThis?globalThis:"undefined"!=typeof window?window:"undefined"!=typeof global?global:"undefined"!=typeof self?self:{};function r(t,r){return t(r={exports:{}},r.exports),r.exports}var e,n,o=function(t){return t&&t.Math===Math&&t},i=o("object"==typeof globalThis&&globalThis)||o("object"==typeof window&&window)||o("object"==typeof self&&self)||o("object"==typeof t&&t)||o("object"==typeof t&&t)||function(){return this}()||Function("return this")(),u=function(t){try{return!!t()}catch(t){return!0}},c=!u((function(){return 7!==Object.defineProperty({},1,{get:function(){return 7}})[1]})),a=!u((function(){var t=function(){}.bind();return"function"!=typeof t||t.hasOwnProperty("prototype")})),f=Function.prototype.call,s=a?f.bind(f):function(){return f.apply(f,arguments)},l={}.propertyIsEnumerable,p=Object.getOwnPropertyDescriptor,v={f:p&&!l.call({1:2},1)?function(t){var r=p(this,t);return!!r&&r.enumerable}:l},d=function(t,r){return{enumerable:!(1&t),configurable:!(2&t),writable:!(4&t),value:r}},y=Function.prototype,b=y.call,g=a&&y.bind.bind(b,b),h=a?g:function(t){return function(){return b.apply(t,arguments)}},m=h({}.toString),_=h("".slice),S=function(t){return _(m(t),8,-1)},w=Object,O=h("".split),j=u((function(){return!w("z").propertyIsEnumerable(0)}))?function(t){return"String"===S(t)?O(t,""):w(t)}:w,P=function(t){return null==t},E=TypeError,N=function(t){if(P(t))throw new E("Can't call method on "+t);return t},T=function(t){return j(N(t))},A="object"==typeof document&&document.all,I=void 0===A&&void 0!==A?function(t){return"function"==typeof t||t===A}:function(t){return"function"==typeof t},C=function(t){return"object"==typeof t?null!==t:I(t)},L=function(t){return I(t)?t:void 0},F=function(t,r){return arguments.length<2?L(i[t]):i[t]&&i[t][r]},k=h({}.isPrototypeOf),x=i.navigator,R=x&&x.userAgent,D=R?String(R):"",$=i.process,M=i.Deno,G=$&&$.versions||M&&M.version,J=G&&G.v8;J&&(n=(e=J.split("."))[0]>0&&e[0]<4?1:+(e[0]+e[1])),!n&&D&&(!(e=D.match(/Edge\/(\d+)/))||e[1]>=74)&&(e=D.match(/Chrome\/(\d+)/))&&(n=+e[1]);var B=n,U=i.String,V=!!Object.getOwnPropertySymbols&&!u((function(){var t=Symbol("symbol detection");return!U(t)||!(Object(t)instanceof Symbol)||!Symbol.sham&&B&&B<41})),z=V&&!Symbol.sham&&"symbol"==typeof Symbol.iterator,Y=Object,W=z?function(t){return"symbol"==typeof t}:function(t){var r=F("Symbol");return I(r)&&k(r.prototype,Y(t))},q=String,H=function(t){try{return q(t)}catch(t){return"Object"}},Q=TypeError,X=function(t){if(I(t))return t;throw new Q(H(t)+" is not a function")},K=TypeError,Z=function(t,r){var e,n;if("string"===r&&I(e=t.toString)&&!C(n=s(e,t)))return n;if(I(e=t.valueOf)&&!C(n=s(e,t)))return n;if("string"!==r&&I(e=t.toString)&&!C(n=s(e,t)))return n;throw new K("Can't convert object to primitive value")},tt=Object.defineProperty,rt=function(t,r){try{tt(i,t,{value:r,configurable:!0,writable:!0})}catch(e){i[t]=r}return r},et=r((function(t){var r=t.exports=i["__core-js_shared__"]||rt("__core-js_shared__",{});(r.versions||(r.versions=[])).push({version:"3.50.0",mode:"global",copyright:"© 2013–2025 Denis Pushkarev (zloirock.ru), 2025–2026 CoreJS Company (core-js.io). All rights reserved.",license:"https://github.com/zloirock/core-js/blob/v3.50.0/LICENSE",source:"https://github.com/zloirock/core-js"})})),nt=Object.create||Object,ot=function(t,r){return et[t]||(et[t]=r||nt(null))},it=Object,ut=function(t){return it(N(t))},ct=h({}.hasOwnProperty),at=Object.hasOwn||function(t,r){return ct(ut(t),r)},ft=0,st=Math.random(),lt=h(1.1.toString),pt=function(t){return"Symbol("+(void 0===t?"":t)+")_"+lt(++ft+st,36)},vt=i.Symbol,dt=ot("wks"),yt=z?vt.for||vt:vt&&vt.withoutSetter||pt,bt=function(t){return at(dt,t)||(dt[t]=V&&at(vt,t)?vt[t]:yt("Symbol."+t)),dt[t]},gt=TypeError,ht=bt("toPrimitive"),mt=function(t,r){if(!C(t)||W(t))return t;var e,n,o=(e=t[ht],P(e)?void 0:X(e));if(o){if(void 0===r&&(r="default"),n=s(o,t,r),!C(n)||W(n))return n;throw new gt("Can't convert object to primitive value")}return void 0===r&&(r="number"),Z(t,r)},_t=function(t){var r=mt(t,"string");return W(r)?r:r+""},St=i.document,wt=C(St)&&C(St.createElement),Ot=function(t){return wt?St.createElement(t):{}},jt=!c&&!u((function(){return 7!==Object.defineProperty(Ot("div"),"a",{get:function(){return 7}}).a})),Pt=Object.getOwnPropertyDescriptor,Et={f:c?Pt:function(t,r){if(t=T(t),r=_t(r),jt)try{return Pt(t,r)}catch(t){}if(at(t,r))return d(!s(v.f,t,r),t[r])}},Nt=c&&u((function(){return 42!==Object.defineProperty((function(){}),"prototype",{value:42,writable:!1}).prototype})),Tt=String,At=TypeError,It=function(t){if(C(t))return t;throw new At(Tt(t)+" is not an object")},Ct=TypeError,Lt=Object.defineProperty,Ft=Object.getOwnPropertyDescriptor,kt={f:c?Nt?function(t,r,e){if(It(t),r=_t(r),It(e),"function"==typeof t&&"prototype"===r&&"value"in e&&"writable"in e&&!e.writable){var n=Ft(t,r);n&&n.writable&&(t[r]=e.value,e={configurable:"configurable"in e?e.configurable:n.configurable,enumerable:"enumerable"in e?e.enumerable:n.enumerable,writable:!1})}return Lt(t,r,e)}:Lt:function(t,r,e){if(It(t),r=_t(r),It(e),jt)try{return Lt(t,r,e)}catch(t){}if("get"in e||"set"in e)throw new Ct("Accessors not supported");return"value"in e&&(t[r]=e.value),t}},xt=c?function(t,r,e){return kt.f(t,r,d(1,e))}:function(t,r,e){return t[r]=e,t},Rt=Function.prototype,Dt=c&&Object.getOwnPropertyDescriptor,$t=at(Rt,"name"),Mt={EXISTS:$t,PROPER:$t&&"something"===function(){}.name,CONFIGURABLE:$t&&(!c||c&&Dt(Rt,"name").configurable)},Gt=h(Function.toString);I(et.inspectSource)||(et.inspectSource=function(t){return Gt(t)});var Jt,Bt,Ut,Vt=et.inspectSource,zt=i.WeakMap,Yt=I(zt)&&/native code/.test(String(zt)),Wt=ot("keys"),qt=function(t){return Wt[t]||(Wt[t]=pt(t))},Ht={},Qt=i.TypeError,Xt=i.WeakMap;if(Yt||et.state){var Kt=et.state||(et.state=new Xt);Kt.get=Kt.get,Kt.has=Kt.has,Kt.set=Kt.set,Jt=function(t,r){if(Kt.has(t))throw new Qt("Object already initialized");return r.facade=t,Kt.set(t,r),r},Bt=function(t){return Kt.get(t)||{}},Ut=function(t){return Kt.has(t)}}else{var Zt=qt("state");Ht[Zt]=!0,Jt=function(t,r){if(at(t,Zt))throw new Qt("Object already initialized");return r.facade=t,xt(t,Zt,r),r},Bt=function(t){return at(t,Zt)?t[Zt]:{}},Ut=function(t){return at(t,Zt)}}var tr={set:Jt,get:Bt,has:Ut,enforce:function(t){return Ut(t)?Bt(t):Jt(t,{})},getterFor:function(t){return function(r){var e;if(!C(r)||(e=Bt(r)).type!==t)throw new Qt("Incompatible receiver, "+t+" required");return e}}},rr=r((function(t){var r=Mt.CONFIGURABLE,e=tr.enforce,n=tr.get,o=String,i=Object.defineProperty,a=h("".slice),f=h("".replace),s=h([].join),l=c&&!u((function(){return 8!==i((function(){}),"length",{value:8}).length})),p=String(String).split("String"),v=t.exports=function(t,n,u){"Symbol("===a(o(n),0,7)&&(n="["+f(o(n),/^Symbol\(([^)]*)\).*$/,"$1")+"]"),u&&u.getter&&(n="get "+n),u&&u.setter&&(n="set "+n),(!at(t,"name")||r&&t.name!==n)&&(c?i(t,"name",{value:n,configurable:!0}):t.name=n),l&&u&&at(u,"arity")&&t.length!==u.arity&&i(t,"length",{value:u.arity});try{u&&at(u,"constructor")&&u.constructor?c&&i(t,"prototype",{writable:!1}):t.prototype&&(t.prototype=void 0)}catch(t){}var v=e(t);return at(v,"source")||(v.source=s(p,"string"==typeof n?n:"")),t};Function.prototype.toString=v((function(){return I(this)&&n(this).source||Vt(this)}),"toString")})),er=function(t,r,e,n){n||(n={});var o=n.enumerable,i=void 0!==n.name?n.name:r;if(I(e)&&rr(e,i,n),n.global)o?t[r]=e:rt(r,e);else{try{n.unsafe?t[r]&&(o=!0):delete t[r]}catch(t){}o?t[r]=e:kt.f(t,r,{value:e,enumerable:!1,configurable:!n.nonConfigurable,writable:!n.nonWritable})}return t},nr=Math.ceil,or=Math.floor,ir=Math.trunc||function(t){var r=+t;return(r>0?or:nr)(r)},ur=function(t){var r=+t;return r!=r||0===r?0:ir(r)},cr=Math.max,ar=Math.min,fr=Math.min,sr=function(t){return r=t.length,(e=ur(r))>0?fr(e,9007199254740991):0;var r,e},lr=function(t){return function(r,e,n){var o=T(r),i=sr(o);if(0===i)return!t&&-1;var u,c=function(t,r){var e=ur(t);return e<0?cr(e+r,0):ar(e,r)}(n,i);if(t&&e!=e){for(;i>c;)if((u=o[c++])!=u)return!0}else for(;i>c;c++)if((t||c in o)&&o[c]===e)return t||c||0;return!t&&-1}},pr={includes:lr(!0),indexOf:lr(!1)},vr=pr.indexOf,dr=h([].push),yr=function(t,r){var e,n=T(t),o=0,i=[];for(e in n)!at(Ht,e)&&at(n,e)&&dr(i,e);for(;r.length>o;)at(n,e=r[o++])&&(~vr(i,e)||dr(i,e));return i},br=["constructor","hasOwnProperty","isPrototypeOf","propertyIsEnumerable","toLocaleString","toString","valueOf"],gr=br.concat("length","prototype"),hr={f:Object.getOwnPropertyNames||function(t){return yr(t,gr)}},mr={f:Object.getOwnPropertySymbols},_r=h([].concat),Sr=F("Reflect","ownKeys")||function(t){var r=hr.f(It(t)),e=mr.f;return e?_r(r,e(t)):r},wr=function(t,r,e){for(var n=Sr(r),o=kt.f,i=Et.f,u=0;u<n.length;u++){var c=n[u];at(t,c)||e&&at(e,c)||o(t,c,i(r,c))}},Or=/#|\.prototype\./,jr=function(t,r){var e=Er[Pr(t)];return e===Tr||e!==Nr&&(I(r)?u(r):!!r)},Pr=jr.normalize=function(t){return String(t).replace(Or,".").toLowerCase()},Er=jr.data={},Nr=jr.NATIVE="N",Tr=jr.POLYFILL="P",Ar=jr,Ir=Et.f,Cr=function(t,r){var e,n,o,u,c,a=t.target,f=t.global,s=t.stat;if(e=f?i:s?i[a]||rt(a,{}):i[a]&&i[a].prototype)for(n in r){if(u=r[n],o=t.dontCallGetSet?(c=Ir(e,n))&&c.value:e[n],!Ar(f?n:a+(s?".":"#")+n,t.forced)&&void 0!==o){if(typeof u==typeof o)continue;wr(u,o)}(t.sham||o&&o.sham)&&xt(u,"sham",!0),er(e,n,u,t)}},Lr={};Lr[bt("toStringTag")]="z";var Fr,kr="[object z]"===String(Lr),xr=bt("toStringTag"),Rr=Object,Dr="Arguments"===S(function(){return arguments}()),$r=kr?S:function(t){var r,e,n;return void 0===t?"Undefined":null===t?"Null":"string"==typeof(e=function(t,r){try{return t[r]}catch(t){}}(r=Rr(t),xr))?e:Dr?S(r):"Object"===(n=S(r))&&I(r.callee)?"Arguments":n},Mr=String,Gr=function(t){if("Symbol"===$r(t))throw new TypeError("Cannot convert a Symbol value to a string");return Mr(t)},Jr=Object.keys||function(t){return yr(t,br)},Br={f:c&&!Nt?Object.defineProperties:function(t,r){It(t);for(var e,n=T(r),o=Jr(r),i=o.length,u=0;i>u;)kt.f(t,e=o[u++],n[e]);return t}},Ur=F("document","documentElement"),Vr=qt("IE_PROTO"),zr=function(){},Yr=function(t){return"<script>"+t+"<\/script>"},Wr=function(t){t.write(Yr("")),t.close();var r=t.parentWindow.Object;return t=null,r},qr=function(){try{Fr=new ActiveXObject("htmlfile")}catch(t){}var t,r;qr="undefined"!=typeof document?document.domain&&Fr?Wr(Fr):((r=Ot("iframe")).style.display="none",Ur.appendChild(r),r.src=String("javascript:"),(t=r.contentWindow.document).open(),t.write(Yr("document.F=Object")),t.close(),t.F):Wr(Fr);for(var e=br.length;e--;)delete qr.prototype[br[e]];return qr()};Ht[Vr]=!0;var Hr=Object.create||function(t,r){var e;return null!==t?(zr.prototype=It(t),e=new zr,zr.prototype=null,e[Vr]=t):e=qr(),void 0===r?e:Br.f(e,r)},Qr=h([].slice),Xr=hr.f,Kr="object"==typeof window&&window&&Object.getOwnPropertyNames?Object.getOwnPropertyNames(window):[],Zr={f:function(t){return Kr&&"Window"===S(t)?function(t){try{return Xr(t)}catch(t){return Qr(Kr)}}(t):Xr(T(t))}},te=function(t,r,e){return e.get&&rr(e.get,r,{getter:!0}),e.set&&rr(e.set,r,{setter:!0}),kt.f(t,r,e)},re={f:bt},ee=i,ne=kt.f,oe=function(t){var r=ee.Symbol||(ee.Symbol={});at(r,t)||ne(r,t,{value:re.f(t)})},ie=function(){var t=F("Symbol"),r=t&&t.prototype,e=r&&r.valueOf,n=bt("toPrimitive");r&&!r[n]&&er(r,n,(function(t){return s(e,this)}),{arity:1})},ue=kt.f,ce=bt("toStringTag"),ae=function(t,r,e){t&&!e&&(t=t.prototype),t&&!at(t,ce)&&ue(t,ce,{configurable:!0,value:r})},fe=function(t){if("Function"===S(t))return h(t)},se=fe(fe.bind),le=Array.isArray||function(t){return"Array"===S(t)},pe=function(){},ve=F("Reflect","construct"),de=/^\s*(?:class|function)\b/,ye=h(de.exec),be=!de.test(pe),ge=function(t){if(!I(t))return!1;try{return ve(pe,[],t),!0}catch(t){return!1}},he=function(t){if(!I(t))return!1;switch($r(t)){case"AsyncFunction":case"GeneratorFunction":case"AsyncGeneratorFunction":return!1}try{return be||!!ye(de,Vt(t))}catch(t){return!0}};he.sham=!0;var me=!ve||u((function(){var t;return ge(ge.call)||!ge(Object)||!ge((function(){t=!0}))||t}))?he:ge,_e=bt("species"),Se=Array,we=function(t,r){return new(function(t){var r;return le(t)&&(r=t.constructor,(me(r)&&(r===Se||le(r.prototype))||C(r)&&null===(r=r[_e]))&&(r=void 0)),void 0===r?Se:r}(t))(0===r?0:r)},Oe=function(t,r,e){c?kt.f(t,r,d(0,e)):t[r]=e},je=function(t){var r=1===t,e=2===t,n=3===t,o=4===t,i=6===t,u=7===t,c=5===t||i;return function(f,s,l){for(var p,v,d=ut(f),y=j(d),b=sr(y),g=function(t,r){return X(t),void 0===r?t:a?se(t,r):function(){return t.apply(r,arguments)}}(s,l),h=0,m=0,_=r?we(f,b):e||u?we(f,0):void 0;b>h;h++)if((c||h in y)&&(v=g(p=y[h],h,d),t))if(r)Oe(_,h,v);else if(v)switch(t){case 3:return!0;case 5:return p;case 6:return h;case 2:Oe(_,m++,p)}else switch(t){case 4:return!1;case 7:Oe(_,m++,p)}return i?-1:n||o?o:_}},Pe={forEach:je(0),map:je(1),filter:je(2),some:je(3),every:je(4),find:je(5),findIndex:je(6),filterReject:je(7)},Ee=Pe.forEach,Ne=qt("hidden"),Te=tr.set,Ae=tr.getterFor("Symbol"),Ie=Object.prototype,Ce=i.Symbol,Le=Ce&&Ce.prototype,Fe=i.RangeError,ke=i.TypeError,xe=i.QObject,Re=Et.f,De=kt.f,$e=Zr.f,Me=v.f,Ge=h([].push),Je=ot("symbols"),Be=ot("op-symbols"),Ue=ot("wks"),Ve=!xe||!xe.prototype||!xe.prototype.findChild,ze=function(t,r,e){var n=Re(Ie,r);return n&&delete Ie[r],De(t,r,e),n&&t!==Ie&&De(Ie,r,n),t},Ye=c&&u((function(){return 7!==Hr(De({},"a",{get:function(){return De(this,"a",{value:7}).a}})).a}))?ze:De,We=function(t,r){var e=Je[t]=Hr(Le);return Te(e,{type:"Symbol",tag:t,description:r}),c||(e.description=r),e},qe=function(t,r,e){t===Ie&&qe(Be,r,e),It(t);var n=_t(r);return It(e),at(Je,n)?(("enumerable"in e?!e.enumerable:!at(t,n)||at(t,Ne)&&t[Ne][n])?(at(t,Ne)||De(t,Ne,d(1,Hr(null))),t[Ne][n]=!0):(at(t,Ne)&&t[Ne][n]&&(t[Ne][n]=!1),e=Hr(e,{enumerable:d(0,!1)})),Ye(t,n,e)):De(t,n,e)},He=function(t,r){It(t);var e=T(r),n=Jr(e).concat(Ze(e));return Ee(n,(function(r){c&&!s(Qe,e,r)||qe(t,r,e[r])})),t},Qe=function(t){var r=_t(t),e=s(Me,this,r);return!(this===Ie&&at(Je,r)&&!at(Be,r))&&(!(e||!at(this,r)||!at(Je,r)||at(this,Ne)&&this[Ne][r])||e)},Xe=function(t,r){var e=T(t),n=_t(r);if(e!==Ie||!at(Je,n)||at(Be,n)){var o=Re(e,n);return!o||!at(Je,n)||at(e,Ne)&&e[Ne][n]||(o.enumerable=!0),o}},Ke=function(t){var r=$e(T(t)),e=[];return Ee(r,(function(t){at(Je,t)||at(Ht,t)||Ge(e,t)})),e},Ze=function(t){var r=t===Ie,e=$e(r?Be:T(t)),n=[];return Ee(e,(function(t){!at(Je,t)||r&&!at(Ie,t)||Ge(n,Je[t])})),n};V||(Le=(Ce=function(){if(k(Le,this))throw new ke("Symbol is not a constructor");var t=arguments.length&&void 0!==arguments[0]?Gr(arguments[0]):void 0,r=pt(t),e=function(t){var n=void 0===this?i:this;n===Ie&&s(e,Be,t),at(n,Ne)&&at(n[Ne],r)&&(n[Ne][r]=!1);var o=d(1,t);try{Ye(n,r,o)}catch(t){if(!(t instanceof Fe))throw t;ze(n,r,o)}};return c&&Ve&&Ye(Ie,r,{configurable:!0,set:e}),We(r,t)}).prototype,er(Le,"toString",(function(){return Ae(this).tag})),er(Ce,"withoutSetter",(function(t){return We(pt(t),t)})),v.f=Qe,kt.f=qe,Br.f=He,Et.f=Xe,hr.f=Zr.f=Ke,mr.f=Ze,re.f=function(t){return We(bt(t),t)},c&&(te(Le,"description",{configurable:!0,get:function(){return Ae(this).description}}),er(Ie,"propertyIsEnumerable",Qe,{unsafe:!0}))),Cr({global:!0,constructor:!0,wrap:!0,forced:!V,sham:!V},{Symbol:Ce}),Ee(Jr(Ue),(function(t){oe(t)})),Cr({target:"Symbol",stat:!0,forced:!V},{useSetter:function(){Ve=!0},useSimple:function(){Ve=!1}}),Cr({target:"Object",stat:!0,forced:!V,sham:!c},{create:function(t,r){return void 0===r?Hr(t):He(Hr(t),r)},defineProperty:qe,defineProperties:He,getOwnPropertyDescriptor:Xe}),Cr({target:"Object",stat:!0,forced:!V},{getOwnPropertyNames:Ke}),ie(),ae(Ce,"Symbol"),Ht[Ne]=!0;var tn=V&&!!Symbol.for&&!!Symbol.keyFor,rn=ot("string-to-symbol-registry"),en=ot("symbol-to-string-registry");Cr({target:"Symbol",stat:!0,forced:!tn},{for:function(t){var r=Gr(t);if(at(rn,r))return rn[r];var e=F("Symbol")(r);return rn[r]=e,en[e]=r,e}});var nn=ot("symbol-to-string-registry");Cr({target:"Symbol",stat:!0,forced:!tn},{keyFor:function(t){if(!W(t))throw new TypeError(H(t)+" is not a symbol");if(at(nn,t))return nn[t]}});var on=tr.get,un=h(1.1.valueOf),cn=SyntaxError,an=parseInt,fn=String.fromCharCode,sn=h("".charAt),ln=h("".slice),pn=h(/./.exec),vn={'\\"':'"',"\\\\":"\\","\\/":"/","\\b":"\b","\\f":"\f","\\n":"\n","\\r":"\r","\\t":"\t"},dn=/^[\da-f]{4}$/i,yn=/^[\u0000-\u001F]$/,bn=function(t,r){for(var e=!0,n="";r<t.length;){var o=sn(t,r);if("\\"===o){var i=ln(t,r,r+2);if(at(vn,i))n+=vn[i],r+=2;else{if("\\u"!==i)throw new cn('Unknown escape sequence: "'+i+'"');var u=ln(t,r+=2,r+4);if(!pn(dn,u))throw new cn("Bad Unicode escape at: "+r);n+=fn(an(u,16)),r+=4}}else{if('"'===o){e=!1,r++;break}if(pn(yn,o))throw new cn("Bad control character in string literal at: "+r);n+=o,r++}}if(e)throw new cn("Unterminated string at: "+r);return{value:n,end:r}},gn=!u((function(){var t=JSON.rawJSON("9007199254740993");return!JSON.isRawJSON(t)||"9007199254740993"!==JSON.stringify(t)})),hn=pr.includes,mn=String,_n=TypeError,Sn=F("JSON","stringify"),wn=F("BigInt"),On=h("".valueOf),jn=h((!0).valueOf),Pn=wn&&h(wn.prototype.valueOf),En=h(/./.exec),Nn=h("".charAt),Tn=h("".charCodeAt),An=h("".replace),In=h("".slice),Cn=h([].push),Ln=h([].pop),Fn=h(1.1.toString),kn=/[\uD800-\uDFFF]/g,xn=/^[\uD800-\uDBFF]$/,Rn=/^[\uDC00-\uDFFF]$/,Dn=/^\d+$/,$n=pt(),Mn=pt(),Gn=pt(),Jn=$n.length,Bn=Mn.length,Un=!V||u((function(){var t=F("Symbol")("stringify detection");return"[null]"!==Sn([t])||"{}"!==Sn({a:t})||"{}"!==Sn(Object(t))})),Vn=u((function(){return'"\\udf06\\ud834"'!==Sn("\udf06\ud834")||'"\\udead"'!==Sn("\udead")})),zn=gn?F("JSON","isRawJSON"):function(t){if(!C(t))return!1;var r=on(t);return!!r&&"RawJSON"===r.type},Yn=Un?function(t,r,e){return Sn(t,(function(t,e){var n=s(r,this,t,e);if(!W(n))return n}),e)}:Sn,Wn=function(t,r,e){var n=Nn(e,r-1),o=Nn(e,r+1);return En(xn,t)&&!En(Rn,o)||En(Rn,t)&&!En(xn,n)?"\\u"+Fn(Tn(t,0),16):t},qn=function(t,r){try{return t(r),!0}catch(t){return!1}},Hn=function(t){if(!C(t)||I(t)||le(t))return!1;try{return!function(t){var r=S(t);return"Number"===r&&qn(un,t)||"String"===r&&qn(On,t)||"Boolean"===r&&qn(jn,t)||!!Pn&&"BigInt"===r&&qn(Pn,t)}(t)}catch(t){return!0}},Qn=function(t,r){return{toJSON:function(){var e=t[r];if(C(e)||"bigint"==typeof e){var n=e.toJSON;I(n)&&(e=s(n,e,r))}return e}}};Sn&&Cr({target:"JSON",stat:!0,arity:3,forced:Un||Vn||!gn},{stringify:function(t,r,e){var n,o=I(r)?r:void 0,i=o?void 0:function(t){if(le(t)){for(var r=t.length,e=[],n=Hr(null),o=0;o<r;o++){var i,u=t[o];if("string"==typeof u)i=u;else{if("number"!=typeof u&&"Number"!==S(u)&&"String"!==S(u))continue;i=Gr(u)}at(n,i)||(n[i]=!0,Cn(e,i))}return e}}(r),u=i&&function(t){for(var r=0,e=t.length;r<e;r++)if(En(Dn,t[r]))return Mn;return""}(i),c=[],a=[],f=[],l=!1,p=!0,v=Yn(t,(function(t,r){if(t=mn(t),i){if(t===Gn)return Ln(a),void(n=Ln(f));if(p)p=!1;else if(this!==n&&!le(this)&&!hn(i,t))return}else o&&(r=s(o,this,t,r));if(zn(r))return gn?r:(l=!0,$n+(Cn(c,r.rawJSON)-1));if(i&&Hn(r)){if(hn(a,r))throw new _n("Converting circular structure to JSON");var e=function(t,r,e){for(var n=Hr(null),o=0,i=r.length;o<i;o++){var u=r[o];n[e+u]=Qn(t,u)}return n[Gn]=null,n}(r,i,u);return Cn(a,r),Cn(f,n),n=e,u&&(l=!0),e}return r}),e);if("string"!=typeof v)return v;if(Vn&&(v=An(v,kn,Wn)),!l)return v;for(var d="",y=v.length,b=0;b<y;b++){var g=Nn(v,b);if('"'===g){var h=bn(v,++b).end-1,m=In(v,b,h);In(m,0,Jn)===$n?d+=c[In(m,Jn)]:In(m,0,Bn)===Mn?d+='"'+In(m,Bn)+'"':d+='"'+m+'"',b=h}else d+=g}return d}});var Xn=!V||u((function(){mr.f(1)}));Cr({target:"Object",stat:!0,forced:Xn},{getOwnPropertySymbols:function(t){var r=mr.f;return r?r(ut(t)):[]}});var Kn=i.Symbol,Zn=Kn&&Kn.prototype;if(c&&I(Kn)&&(!("description"in Zn)||void 0!==Kn().description)){var to={},ro=function(){var t=arguments.length<1||void 0===arguments[0]?void 0:Gr(arguments[0]),r=k(Zn,this)?new Kn(t):void 0===t?Kn():Kn(t);return""===t&&(to[r]=!0),r};wr(ro,Kn);var eo=ro.for;ro.for={for:function(t){var r=Gr(t),e=s(eo,this,r);return""===r&&(to[e]=!0),e}}.for,ro.prototype=Zn,Zn.constructor=ro;var no="Symbol(description detection)"===String(Kn("description detection")),oo=h(Zn.valueOf),io=h(Zn.toString),uo=/^Symbol\((.*)\)[^)]+$/,co=h("".replace),ao=h("".slice);te(Zn,"description",{configurable:!0,get:function(){var t=oo(this);if(at(to,t))return"";var r=io(t),e=no?ao(r,7,-1):co(r,uo,"$1");return""===e?void 0:e}}),Cr({global:!0,constructor:!0,forced:!0},{Symbol:ro})}oe("iterator"),oe("toPrimitive"),ie();var fo=TypeError,so=function(t){if(t>9007199254740991)throw new fo("Maximum allowed index exceeded");return t},lo=TypeError,po=Object.getOwnPropertyDescriptor,vo=c&&!function(){if(void 0!==this)return!0;try{Object.defineProperty([],"length",{writable:!1}).length=1}catch(t){return t instanceof TypeError}}()?function(t,r){if(le(t)&&!po(t,"length").writable)throw new lo("Cannot set read only .length");return t.length=r}:function(t,r){return t.length=r},yo=bt("species"),bo=function(t){return B>=51||!u((function(){var r=[];return(r.constructor={})[yo]=function(){return{foo:1}},1!==r[t](Boolean).foo}))},go=bt("isConcatSpreadable"),ho=B>=51||!u((function(){var t=[];return t[go]=!1,t.concat()[0]!==t})),mo=function(t){if(!C(t))return!1;var r=t[go];return void 0!==r?!!r:le(t)},_o=!ho||!bo("concat");Cr({target:"Array",proto:!0,arity:1,forced:_o},{concat:function(t){var r,e,n,o,i,u=ut(this),c=we(u,0),a=0;for(r=-1,n=arguments.length;r<n;r++)if(mo(i=-1===r?u:arguments[r]))for(o=sr(i),so(a+o),e=0;e<o;e++,a++)e in i&&Oe(c,a,i[e]);else so(a+1),Oe(c,a++,i);return vo(c,a),c}});var So=Pe.filter,wo=bo("filter");Cr({target:"Array",proto:!0,forced:!wo},{filter:function(t){return So(this,t,arguments.length>1?arguments[1]:void 0)}});var Oo=kt.f,jo=bt("unscopables"),Po=Array.prototype;void 0===Po[jo]&&Oo(Po,jo,{configurable:!0,value:Hr(null)});var Eo,No,To,Ao=function(t){Po[jo][t]=!0},Io=Object.create?Object.create(null):{},Co=!u((function(){function t(){}return t.prototype.constructor=null,Object.getPrototypeOf(new t)!==t.prototype})),Lo=qt("IE_PROTO"),Fo=Object,ko=Fo.prototype,xo=Co?Fo.getPrototypeOf:function(t){var r=ut(t);if(at(r,Lo))return r[Lo];var e=r.constructor;return I(e)&&r instanceof e?e.prototype:r instanceof Fo?ko:null},Ro=bt("iterator"),Do=!1;[].keys&&("next"in(To=[].keys())?(No=xo(xo(To)))!==Object.prototype&&(Eo=No):Do=!0),(!C(Eo)||u((function(){var t={};return Eo[Ro].call(t)!==t})))&&(Eo={}),I(Eo[Ro])||er(Eo,Ro,(function(){return this}));var $o={IteratorPrototype:Eo,BUGGY_SAFARI_ITERATORS:Do},Mo=$o.IteratorPrototype,Go=function(){return this},Jo=String,Bo=TypeError,Uo=function(t){if(function(t){return C(t)||null===t}(t))return t;throw new Bo("Can't set "+Jo(t)+" as a prototype")},Vo=Object.setPrototypeOf||("__proto__"in{}?function(){var t,r=!1,e={};try{(t=function(t,r,e){try{return h(X(Object.getOwnPropertyDescriptor(t,r)[e]))}catch(t){}}(Object.prototype,"__proto__","set"))(e,[]),r=e instanceof Array}catch(t){}return function(e,n){return N(e),Uo(n),C(e)?(r?t(e,n):e.__proto__=n,e):e}}():void 0),zo=Mt.PROPER,Yo=Mt.CONFIGURABLE,Wo=$o.IteratorPrototype,qo=$o.BUGGY_SAFARI_ITERATORS,Ho=bt("iterator"),Qo=function(){return this},Xo=function(t,r,e,n,o,i,u){!function(t,r,e,n){var o=r+" Iterator";t.prototype=Hr(Mo,{next:d(+!n,e)}),ae(t,o,!1),Io[o]=Go}(e,r,n);var c,a,f,l=function(t){if(t===o&&g)return g;if(!qo&&t&&t in y)return y[t];switch(t){case"keys":case"values":case"entries":return function(){return new e(this,t)}}return function(){return new e(this)}},p=r+" Iterator",v=!1,y=t.prototype,b=y[Ho]||y["@@iterator"]||o&&y[o],g=!qo&&b||l(o),h="Array"===r&&y.entries||b;if(h&&(c=xo(h.call(new t)))!==Object.prototype&&c.next&&(xo(c)!==Wo&&(Vo?Vo(c,Wo):I(c[Ho])||er(c,Ho,Qo)),ae(c,p,!0)),zo&&"values"===o&&b&&"values"!==b.name&&(Yo?xt(y,"name","values"):(v=!0,g=function(){return s(b,this)})),o)if(a={values:l("values"),keys:i?g:l("keys"),entries:l("entries")},u)for(f in a)(qo||v||!(f in y))&&er(y,f,a[f]);else Cr({target:r,proto:!0,forced:qo||v},a);return y[Ho]!==g&&er(y,Ho,g,{name:o}),Io[r]=g,a},Ko=function(t,r){return{value:t,done:r}},Zo=kt.f,ti=tr.set,ri=tr.getterFor("Array Iterator"),ei=Xo(Array,"Array",(function(t,r){ti(this,{type:"Array Iterator",target:T(t),index:0,kind:r})}),(function(){var t=ri(this),r=t.target,e=t.index++;if(!r||e>=r.length)return t.target=null,Ko(void 0,!0);switch(t.kind){case"keys":return Ko(e,!1);case"values":return Ko(r[e],!1)}return Ko([e,r[e]],!1)}),"values"),ni=Io.Arguments=Io.Array;if(Ao("keys"),Ao("values"),Ao("entries"),c&&"values"!==ni.name)try{Zo(ni,"name",{value:"values"})}catch(t){}var oi=TypeError,ii=bt("toPrimitive"),ui=Date.prototype;at(ui,ii)||er(ui,ii,(function(t){if(It(this),"string"===t||"default"===t)t="string";else if("number"!==t)throw new oi("Incorrect hint");return Z(this,t)}));var ci=Mt.EXISTS,ai=Function.prototype,fi=h(ai.toString),si=/function\b(?:\s|\/\*[\S\s]*?\*\/|\/\/[^\n\r]*[\n\r]+)*([^\s(/]*)/,li=h(si.exec);c&&!ci&&te(ai,"name",{configurable:!0,get:function(){try{return li(si,fi(this))[1]}catch(t){return""}}});var pi=function(t,r,e){var n,o;return Vo&&I(n=r.constructor)&&n!==e&&C(o=n.prototype)&&o!==e.prototype&&Vo(t,o),t},vi="\t\n\v\f\r                　\u2028\u2029\ufeff",di=h("".replace),yi=RegExp("^["+vi+"]+"),bi=RegExp("(^|[^"+vi+"])["+vi+"]+$"),gi=function(t){return function(r){var e=Gr(N(r));return 1&t&&(e=di(e,yi,"")),2&t&&(e=di(e,bi,"$1")),e}},hi={start:gi(1),end:gi(2),trim:gi(3)},mi=hr.f,_i=Et.f,Si=kt.f,wi=hi.trim,Oi=i.Number,ji=(ee.Number,Oi.prototype),Pi=i.TypeError,Ei=h("".slice),Ni=h("".charCodeAt),Ti=function(t){var r=mt(t,"number");return"bigint"==typeof r?r:Ai(r)},Ai=function(t){var r,e,n,o,i,u,c,a,f=mt(t,"number");if(W(f))throw new Pi("Cannot convert a Symbol value to a number");if("string"==typeof f&&f.length>2)if(f=wi(f),43===(r=Ni(f,0))||45===r){if(88===(e=Ni(f,2))||120===e)return NaN}else if(48===r){switch(Ni(f,1)){case 66:case 98:n=2,o=49;break;case 79:case 111:n=8,o=55;break;default:return+f}for(u=(i=Ei(f,2)).length,c=0;c<u;c++)if((a=Ni(i,c))<48||a>o)return NaN;return parseInt(i,n)}return+f},Ii=Ar("Number",!Oi(" 0o1")||!Oi("0b1")||Oi("+0x1")),Ci=function(t){return k(ji,t)&&u((function(){un(t)}))},Li=function(t){var r=arguments.length<1?0:Oi(Ti(t));return Ci(this)?pi(Object(r),this,Li):r};Li.prototype=ji,Ii&&(ji.constructor=Li),Cr({global:!0,constructor:!0,wrap:!0,forced:Ii},{Number:Li});Ii&&function(t,r){for(var e,n=c?mi(r):"MAX_VALUE,MIN_VALUE,NaN,NEGATIVE_INFINITY,POSITIVE_INFINITY,EPSILON,MAX_SAFE_INTEGER,MIN_SAFE_INTEGER,isFinite,isInteger,isNaN,isSafeInteger,parseFloat,parseInt,fromString,range".split(","),o=0;n.length>o;o++)at(r,e=n[o])&&!at(t,e)&&Si(t,e,_i(r,e))}(ee.Number,Oi);var Fi=Et.f,ki=!c||u((function(){Fi(1)}));Cr({target:"Object",stat:!0,forced:ki,sham:!c},{getOwnPropertyDescriptor:function(t,r){return Fi(T(t),r)}}),Cr({target:"Object",stat:!0,sham:!c},{getOwnPropertyDescriptors:function(t){for(var r,e,n=T(t),o=Et.f,i=Sr(n),u={},c=0;i.length>c;)void 0!==(e=o(n,r=i[c++]))&&Oe(u,r,e);return u}});var xi=u((function(){Jr(1)}));Cr({target:"Object",stat:!0,forced:xi},{keys:function(t){return Jr(ut(t))}});var Ri=kr?{}.toString:function(){return"[object "+$r(this)+"]"};kr||er(Object.prototype,"toString",Ri,{unsafe:!0});var Di=i.RegExp,$i=!u((function(){var t=!0;try{Di(".","d")}catch(r){t=!1}var r={},e="",n=t?"dgimsy":"gimsy",o=function(t,n){Object.defineProperty(r,t,{get:function(){return e+=n,!0}})},i={dotAll:"s",global:"g",ignoreCase:"i",multiline:"m",sticky:"y"};for(var u in t&&(i.hasIndices="d"),i)o(u,i[u]);return Object.getOwnPropertyDescriptor(Di.prototype,"flags").get.call(r)!==n||e!==n})),Mi=function(){var t=It(this),r="";return t.hasIndices&&(r+="d"),t.global&&(r+="g"),t.ignoreCase&&(r+="i"),t.multiline&&(r+="m"),t.dotAll&&(r+="s"),t.unicode&&(r+="u"),t.unicodeSets&&(r+="v"),t.sticky&&(r+="y"),r},Gi=RegExp.prototype,Ji=$i?function(t){return t.flags}:function(t){return $i||!k(Gi,t)||at(t,"flags")?t.flags:s(Mi,t)},Bi=Mt.PROPER,Ui=RegExp.prototype,Vi=Ui.toString,zi=u((function(){return"/a/b"!==Vi.call({source:"a",flags:"b"})})),Yi=Bi&&"toString"!==Vi.name;(zi||Yi)&&er(Ui,"toString",(function(){var t=It(this);return"/"+Gr(t.source)+"/"+Gr(Ji(t))}),{unsafe:!0});var Wi=h("".charAt),qi=h("".charCodeAt),Hi=h("".slice),Qi=function(t){return function(r,e){var n,o,i=Gr(N(r)),u=ur(e),c=i.length;return u<0||u>=c?t?"":void 0:(n=qi(i,u))<55296||n>56319||u+1===c||(o=qi(i,u+1))<56320||o>57343?t?Wi(i,u):n:t?Hi(i,u,u+2):o-56320+(n-55296<<10)+65536}},Xi={codeAt:Qi(!1),charAt:Qi(!0)}.charAt,Ki=tr.set,Zi=tr.getterFor("String Iterator");Xo(String,"String",(function(t){Ki(this,{type:"String Iterator",string:Gr(t),index:0})}),(function(){var t,r=Zi(this),e=r.string,n=r.index;return n>=e.length?Ko(void 0,!0):(t=Xi(e,n),r.index+=t.length,Ko(t,!1))}));var tu,ru,eu={CSSRuleList:0,CSSStyleDeclaration:0,CSSValueList:0,ClientRectList:0,DOMRectList:0,DOMStringList:0,DOMTokenList:1,DataTransferItemList:0,FileList:0,HTMLAllCollection:0,HTMLCollection:0,HTMLFormElement:0,HTMLSelectElement:0,MediaList:0,MimeTypeArray:0,NamedNodeMap:0,NodeList:1,PaintRequestList:0,Plugin:0,PluginArray:0,SVGLengthList:0,SVGNumberList:0,SVGPathSegList:0,SVGPointList:0,SVGStringList:0,SVGTransformList:0,SourceBufferList:0,StyleSheetList:0,TextTrackCueList:0,TextTrackList:0,TouchList:0},nu=Ot("span").classList,ou=nu&&nu.constructor&&nu.constructor.prototype,iu=ou===Object.prototype?void 0:ou,uu=Pe.forEach,cu=!!(ru=[]["forEach"])&&u((function(){ru.call(null,tu||function(){return 1},1)}))?[].forEach:function(t){return uu(this,t,arguments.length>1?arguments[1]:void 0)},au=function(t){if(t&&t.forEach!==cu)try{xt(t,"forEach",cu)}catch(r){t.forEach=cu}};for(var fu in eu)eu[fu]&&au(i[fu]&&i[fu].prototype);au(iu);var su=bt("iterator"),lu=ei.values,pu=function(t,r){if(t){if(t[su]!==lu)try{xt(t,su,lu)}catch(r){t[su]=lu}if(ae(t,r,!0),eu[r])for(var e in ei)if(t[e]!==ei[e])try{xt(t,e,ei[e])}catch(r){t[e]=ei[e]}}};for(var vu in eu)pu(i[vu]&&i[vu].prototype,vu);pu(iu,"DOMTokenList"),(window.webpackJsonp=window.webpackJsonp||[]).push([[31],{1163:function(t,r,e){e.r(r);var n=e(31),o=e.n(n),i=e(2);function u(t){return(u="function"==typeof Symbol&&"symbol"==typeof Symbol.iterator?function(t){return typeof t}:function(t){return t&&"function"==typeof Symbol&&t.constructor===Symbol&&t!==Symbol.prototype?"symbol":typeof t})(t)}function c(t,r){var e=Object.keys(t);if(Object.getOwnPropertySymbols){var n=Object.getOwnPropertySymbols(t);r&&(n=n.filter((function(r){return Object.getOwnPropertyDescriptor(t,r).enumerable}))),e.push.apply(e,n)}return e}function a(t,r,e){return(r=function(t){var r=function(t,r){if("object"!=u(t)||!t)return t;var e=t[Symbol.toPrimitive];if(void 0!==e){var n=e.call(t,r||"default");if("object"!=u(n))return n;throw new TypeError("@@toPrimitive must return a primitive value.")}return("string"===r?String:Number)(t)}(t,"string");return"symbol"==u(r)?r:r+""}(r))in t?Object.defineProperty(t,r,{value:e,enumerable:!0,configurable:!0,writable:!0}):t[r]=e,t}var f={metaInfo:{title:"Detail Product"},components:{barcode:o.a},data:function(){return{len:8,images:[],imageArray:[],isLoading:!0,product:{},roles:{},variants:[]}},computed:function(t){for(var r=1;r<arguments.length;r++){var e=null!=arguments[r]?arguments[r]:{};r%2?c(Object(e),!0).forEach((function(r){a(t,r,e[r])})):Object.getOwnPropertyDescriptors?Object.defineProperties(t,Object.getOwnPropertyDescriptors(e)):c(Object(e)).forEach((function(r){Object.defineProperty(t,r,Object.getOwnPropertyDescriptor(e,r))}))}return t}({},Object(i.c)(["currentUser"])),methods:{print_product:function(){var t=document.getElementById("print_product").innerHTML,r=window.open("","","height=500, width=500");r.document.write('<link rel="stylesheet" href="/assets_setup/css/bootstrap.css"><html>'),r.document.write("<body >"),r.document.write(t),r.document.write("</body></html>"),r.document.close(),r.print()},formatNumber:function(t,r){var e=("string"==typeof t?t:t.toString()).split(".");if(r<=0)return e[0];var n=e[1]||"";if(n.length>r)return"".concat(e[0],".").concat(n.substr(0,r));for(;n.length<r;)n+="0";return"".concat(e[0],".").concat(n)},showDetails:function(){var t=this,r=this.$route.params.id;axios.get("Products/Detail/".concat(r)).then((function(r){t.product=r.data,t.isLoading=!1})).catch((function(r){setTimeout((function(){t.isLoading=!1}),500)}))}},created:function(){this.showDetails()}},s=e(1),l=Object(s.a)(f,(function(){var t=this,r=t._self._c;return r("div",{staticClass:"main-content"},[r("breadcumb",{attrs:{page:t.$t("ProductDetails"),folder:t.$t("Products")}}),t._v(" "),t.isLoading?r("div",{staticClass:"loading_page spinner spinner-primary mr-3"}):t._e(),t._v(" "),t.isLoading?t._e():r("b-card",{attrs:{"no-body":""}},[r("b-card-header",[r("button",{staticClass:"btn btn-outline-primary",on:{click:function(r){return t.print_product()}}},[r("i",{staticClass:"i-Billing"}),t._v("\n        "+t._s(t.$t("print"))+"\n      ")])]),t._v(" "),r("b-card-body",[r("b-row",{attrs:{id:"print_product"}},[r("b-col",{staticClass:"mb-5",attrs:{md:"12"}},[r("barcode",{staticClass:"barcode",attrs:{format:t.product.Type_barcode,value:t.product.code,textmargin:"0",fontoptions:"bold"}})],1),t._v(" "),r("b-col",{attrs:{md:"8"}},[r("table",{staticClass:"table table-hover table-bordered table-md"},[r("tbody",[r("tr",[r("td",[t._v(t._s(t.$t("CodeProduct")))]),t._v(" "),r("th",[t._v(t._s(t.product.code))])]),t._v(" "),r("tr",[r("td",[t._v(t._s(t.$t("ProductName")))]),t._v(" "),r("th",[t._v(t._s(t.product.name))])]),t._v(" "),r("tr",[r("td",[t._v(t._s(t.$t("Categorie")))]),t._v(" "),r("th",[t._v(t._s(t.product.category))])]),t._v(" "),r("tr",[r("td",[t._v(t._s(t.$t("Brand")))]),t._v(" "),r("th",[t._v(t._s(t.product.brand))])]),t._v(" "),r("tr",[r("td",[t._v(t._s(t.$t("Cost")))]),t._v(" "),r("th",[t._v(t._s(t.currentUser.currency)+" "+t._s(t.formatNumber(t.product.cost,2)))])]),t._v(" "),r("tr",[r("td",[t._v(t._s(t.$t("Price")))]),t._v(" "),r("th",[t._v(t._s(t.currentUser.currency)+" "+t._s(t.formatNumber(t.product.price,2)))])]),t._v(" "),r("tr",[r("td",[t._v(t._s(t.$t("Unit")))]),t._v(" "),r("th",[t._v(t._s(t.product.unit))])]),t._v(" "),r("tr",[r("td",[t._v(t._s(t.$t("Tax")))]),t._v(" "),r("th",[t._v(t._s(t.formatNumber(t.product.taxe,2))+" %")])]),t._v(" "),"0.00"!=t.product.taxe?r("tr",[r("td",[t._v(t._s(t.$t("TaxMethod")))]),t._v(" "),r("th",[t._v(t._s(t.product.tax_method))])]):t._e(),t._v(" "),r("tr",[r("td",[t._v(t._s(t.$t("StockAlert")))]),t._v(" "),r("th",[r("span",{staticClass:"badge badge-outline-warning"},[t._v(t._s(t.formatNumber(t.product.stock_alert,2)))])])]),t._v(" "),"yes"==t.product.is_variant?r("tr",[r("td",[t._v(t._s(t.$t("ProductVariant")))]),t._v(" "),r("th",t._l(t.product.ProductVariant,(function(e){return r("span",[t._v(t._s(e)+",")])})),0)]):t._e()])])]),t._v(" "),r("b-col",{staticClass:"mb-30",attrs:{md:"4"}},[r("div",{staticClass:"carousel_wrap"},[r("b-carousel",{attrs:{id:"carousel-1",interval:2e3,controls:"",background:"#ababab","img-width":"1024","img-height":"480"},on:{"sliding-start":t.onSlideStart,"sliding-end":t.onSlideEnd}},t._l(t.product.images,(function(t,e){return r("b-carousel-slide",{key:e,attrs:{"img-src":"/images/products/"+t}})})),1)],1)]),t._v(" "),r("b-col",{staticClass:"mt-4",attrs:{md:"5"}},[r("table",{staticClass:"table table-hover table-sm"},[r("thead",[r("tr",[r("th",[t._v(t._s(t.$t("warehouse")))]),t._v(" "),r("th",[t._v(t._s(t.$t("Quantity")))])])]),t._v(" "),r("tbody",t._l(t.product.CountQTY,(function(e){return r("tr",[r("td",[t._v(t._s(e.mag))]),t._v(" "),r("td",[t._v(t._s(t.formatNumber(e.qte,2))+" "+t._s(t.product.unit))])])})),0)])]),t._v(" "),"yes"==t.product.is_variant?r("b-col",{staticClass:"mt-4",attrs:{md:"7"}},[r("table",{staticClass:"table table-hover table-sm"},[r("thead",[r("tr",[r("th",[t._v(t._s(t.$t("warehouse")))]),t._v(" "),r("th",[t._v(t._s(t.$t("Variant")))]),t._v(" "),r("th",[t._v(t._s(t.$t("Quantity")))])])]),t._v(" "),r("tbody",t._l(t.product.CountQTY_variants,(function(e){return r("tr",[r("td",[t._v(t._s(e.mag))]),t._v(" "),r("td",[t._v(t._s(e.variant))]),t._v(" "),r("td",[t._v(t._s(t.formatNumber(e.qte,2))+" "+t._s(t.product.unit))])])})),0)])]):t._e()],1)],1)],1)],1)}),[],!1,null,null,null);r.default=l.exports}}])}();
+(function () {
+'use strict';
+
+var commonjsGlobal = typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : typeof global !== 'undefined' ? global : typeof self !== 'undefined' ? self : {};
+
+function createCommonjsModule(fn, module) {
+	return module = { exports: {} }, fn(module, module.exports), module.exports;
+}
+
+var check = function (it) {
+  return it && it.Math === Math && it;
+};
+
+// https://github.com/zloirock/core-js/issues/86#issuecomment-115759028
+var globalThis_1 =
+  // eslint-disable-next-line es/no-global-this -- safe
+  check(typeof globalThis == 'object' && globalThis) ||
+  check(typeof window == 'object' && window) ||
+  // eslint-disable-next-line no-restricted-globals -- safe
+  check(typeof self == 'object' && self) ||
+  check(typeof commonjsGlobal == 'object' && commonjsGlobal) ||
+  check(typeof commonjsGlobal == 'object' && commonjsGlobal) ||
+  // eslint-disable-next-line no-new-func -- fallback
+  (function () { return this; })() || Function('return this')();
+
+var fails = function (exec) {
+  try {
+    return !!exec();
+  } catch (error) {
+    return true;
+  }
+};
+
+// Detect IE8's incomplete defineProperty implementation
+var descriptors = !fails(function () {
+  // eslint-disable-next-line es/no-object-defineproperty -- required for testing
+  return Object.defineProperty({}, 1, { get: function () { return 7; } })[1] !== 7;
+});
+
+var functionBindNative = !fails(function () {
+  // eslint-disable-next-line es/no-function-prototype-bind -- safe
+  var test = function () { /* empty */ }.bind();
+  // eslint-disable-next-line no-prototype-builtins -- safe
+  return typeof test != 'function' || test.hasOwnProperty('prototype');
+});
+
+var call = Function.prototype.call;
+// eslint-disable-next-line es/no-function-prototype-bind -- safe
+var functionCall = functionBindNative ? call.bind(call) : function () {
+  return call.apply(call, arguments);
+};
+
+var $propertyIsEnumerable = {}.propertyIsEnumerable;
+// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+var getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
+
+// Nashorn ~ JDK8 bug
+var NASHORN_BUG = getOwnPropertyDescriptor && !$propertyIsEnumerable.call({ 1: 2 }, 1);
+
+// `Object.prototype.propertyIsEnumerable` method implementation
+// https://tc39.es/ecma262/#sec-object.prototype.propertyisenumerable
+var f = NASHORN_BUG ? function propertyIsEnumerable(V) {
+  var descriptor = getOwnPropertyDescriptor(this, V);
+  return !!descriptor && descriptor.enumerable;
+} : $propertyIsEnumerable;
+
+var objectPropertyIsEnumerable = {
+	f: f
+};
+
+var createPropertyDescriptor = function (bitmap, value) {
+  return {
+    enumerable: !(bitmap & 1),
+    configurable: !(bitmap & 2),
+    writable: !(bitmap & 4),
+    value: value
+  };
+};
+
+var FunctionPrototype = Function.prototype;
+var call$1 = FunctionPrototype.call;
+// eslint-disable-next-line es/no-function-prototype-bind -- safe
+var uncurryThisWithBind = functionBindNative && FunctionPrototype.bind.bind(call$1, call$1);
+
+var functionUncurryThis = functionBindNative ? uncurryThisWithBind : function (fn) {
+  return function () {
+    return call$1.apply(fn, arguments);
+  };
+};
+
+var toString = functionUncurryThis({}.toString);
+var stringSlice = functionUncurryThis(''.slice);
+
+var classofRaw = function (it) {
+  return stringSlice(toString(it), 8, -1);
+};
+
+var $Object = Object;
+var split = functionUncurryThis(''.split);
+
+// fallback for non-array-like ES3 and non-enumerable old V8 strings
+var indexedObject = fails(function () {
+  // throws an error in rhino, see https://github.com/mozilla/rhino/issues/346
+  // eslint-disable-next-line no-prototype-builtins -- safe
+  return !$Object('z').propertyIsEnumerable(0);
+}) ? function (it) {
+  return classofRaw(it) === 'String' ? split(it, '') : $Object(it);
+} : $Object;
+
+// we can't use just `it == null` since of `document.all` special case
+// https://tc39.es/ecma262/#sec-IsHTMLDDA-internal-slot-aec
+var isNullOrUndefined = function (it) {
+  return it === null || it === undefined;
+};
+
+var $TypeError = TypeError;
+
+// `RequireObjectCoercible` abstract operation
+// https://tc39.es/ecma262/#sec-requireobjectcoercible
+var requireObjectCoercible = function (it) {
+  if (isNullOrUndefined(it)) throw new $TypeError("Can't call method on " + it);
+  return it;
+};
+
+// toObject with fallback for non-array-like ES3 strings
+
+
+
+var toIndexedObject = function (it) {
+  return indexedObject(requireObjectCoercible(it));
+};
+
+// https://tc39.es/ecma262/#sec-IsHTMLDDA-internal-slot
+var documentAll = typeof document == 'object' && document.all;
+
+// `IsCallable` abstract operation
+// https://tc39.es/ecma262/#sec-iscallable
+// eslint-disable-next-line unicorn/no-typeof-undefined -- required for testing
+var isCallable = typeof documentAll == 'undefined' && documentAll !== undefined ? function (argument) {
+  return typeof argument == 'function' || argument === documentAll;
+} : function (argument) {
+  return typeof argument == 'function';
+};
+
+var isObject = function (it) {
+  return typeof it == 'object' ? it !== null : isCallable(it);
+};
+
+var aFunction = function (argument) {
+  return isCallable(argument) ? argument : undefined;
+};
+
+var getBuiltIn = function (namespace, method) {
+  return arguments.length < 2 ? aFunction(globalThis_1[namespace]) : globalThis_1[namespace] && globalThis_1[namespace][method];
+};
+
+var objectIsPrototypeOf = functionUncurryThis({}.isPrototypeOf);
+
+var navigator = globalThis_1.navigator;
+var userAgent = navigator && navigator.userAgent;
+
+var environmentUserAgent = userAgent ? String(userAgent) : '';
+
+var process = globalThis_1.process;
+var Deno = globalThis_1.Deno;
+var versions = process && process.versions || Deno && Deno.version;
+var v8 = versions && versions.v8;
+var match, version;
+
+if (v8) {
+  match = v8.split('.');
+  // in old Chrome, versions of V8 isn't V8 = Chrome / 10
+  // but their correct versions are not interesting for us
+  version = match[0] > 0 && match[0] < 4 ? 1 : +(match[0] + match[1]);
+}
+
+// BrowserFS NodeJS `process` polyfill incorrectly set `.v8` to `0.0`
+// so check `userAgent` even if `.v8` exists, but 0
+if (!version && environmentUserAgent) {
+  match = environmentUserAgent.match(/Edge\/(\d+)/);
+  if (!match || match[1] >= 74) {
+    match = environmentUserAgent.match(/Chrome\/(\d+)/);
+    if (match) version = +match[1];
+  }
+}
+
+var environmentV8Version = version;
+
+/* eslint-disable es/no-symbol -- required for testing */
+
+
+
+
+var $String = globalThis_1.String;
+
+// eslint-disable-next-line es/no-object-getownpropertysymbols -- required for testing
+var symbolConstructorDetection = !!Object.getOwnPropertySymbols && !fails(function () {
+  var symbol = Symbol('symbol detection');
+  // Chrome 38 Symbol has incorrect toString conversion
+  // `get-own-property-symbols` polyfill symbols converted to object are not Symbol instances
+  // nb: Do not call `String` directly to avoid this being optimized out to `symbol+''` which will,
+  // of course, fail.
+  return !$String(symbol) || !(Object(symbol) instanceof Symbol) ||
+    // Chrome 38-40 symbols are not inherited from DOM collections prototypes to instances
+    !Symbol.sham && environmentV8Version && environmentV8Version < 41;
+});
+
+/* eslint-disable es/no-symbol -- required for testing */
+
+
+var useSymbolAsUid = symbolConstructorDetection &&
+  !Symbol.sham &&
+  typeof Symbol.iterator == 'symbol';
+
+var $Object$1 = Object;
+
+var isSymbol = useSymbolAsUid ? function (it) {
+  return typeof it == 'symbol';
+} : function (it) {
+  var $Symbol = getBuiltIn('Symbol');
+  return isCallable($Symbol) && objectIsPrototypeOf($Symbol.prototype, $Object$1(it));
+};
+
+var $String$1 = String;
+
+var tryToString = function (argument) {
+  try {
+    return $String$1(argument);
+  } catch (error) {
+    return 'Object';
+  }
+};
+
+var $TypeError$1 = TypeError;
+
+// `Assert: IsCallable(argument) is true`
+var aCallable = function (argument) {
+  if (isCallable(argument)) return argument;
+  throw new $TypeError$1(tryToString(argument) + ' is not a function');
+};
+
+// `GetMethod` abstract operation
+// https://tc39.es/ecma262/#sec-getmethod
+var getMethod = function (V, P) {
+  var func = V[P];
+  return isNullOrUndefined(func) ? undefined : aCallable(func);
+};
+
+var $TypeError$2 = TypeError;
+
+// `OrdinaryToPrimitive` abstract operation
+// https://tc39.es/ecma262/#sec-ordinarytoprimitive
+var ordinaryToPrimitive = function (input, pref) {
+  var fn, val;
+  if (pref === 'string' && isCallable(fn = input.toString) && !isObject(val = functionCall(fn, input))) return val;
+  if (isCallable(fn = input.valueOf) && !isObject(val = functionCall(fn, input))) return val;
+  if (pref !== 'string' && isCallable(fn = input.toString) && !isObject(val = functionCall(fn, input))) return val;
+  throw new $TypeError$2("Can't convert object to primitive value");
+};
+
+var isPure = false;
+
+// eslint-disable-next-line es/no-object-defineproperty -- safe
+var defineProperty = Object.defineProperty;
+
+var defineGlobalProperty = function (key, value) {
+  try {
+    defineProperty(globalThis_1, key, { value: value, configurable: true, writable: true });
+  } catch (error) {
+    globalThis_1[key] = value;
+  } return value;
+};
+
+var sharedStore = createCommonjsModule(function (module) {
+
+
+
+
+var SHARED = '__core-js_shared__';
+var store = module.exports = globalThis_1[SHARED] || defineGlobalProperty(SHARED, {});
+
+(store.versions || (store.versions = [])).push({
+  version: '3.50.0',
+  mode:  'global',
+  copyright: '© 2013–2025 Denis Pushkarev (zloirock.ru), 2025–2026 CoreJS Company (core-js.io). All rights reserved.',
+  license: 'https://github.com/zloirock/core-js/blob/v3.50.0/LICENSE',
+  source: 'https://github.com/zloirock/core-js'
+});
+});
+
+// eslint-disable-next-line es/no-object-create -- safe
+var create = Object.create || Object;
+
+var shared = function (key, value) {
+  return sharedStore[key] || (sharedStore[key] = value || create(null));
+};
+
+var $Object$2 = Object;
+
+// `ToObject` abstract operation
+// https://tc39.es/ecma262/#sec-toobject
+var toObject = function (argument) {
+  return $Object$2(requireObjectCoercible(argument));
+};
+
+var hasOwnProperty = functionUncurryThis({}.hasOwnProperty);
+
+// `HasOwnProperty` abstract operation
+// https://tc39.es/ecma262/#sec-hasownproperty
+// eslint-disable-next-line es/no-object-hasown -- safe
+var hasOwnProperty_1 = Object.hasOwn || function hasOwn(it, key) {
+  return hasOwnProperty(toObject(it), key);
+};
+
+var id = 0;
+var postfix = Math.random();
+var toString$1 = functionUncurryThis(1.1.toString);
+
+var uid = function (key) {
+  return 'Symbol(' + (key === undefined ? '' : key) + ')_' + toString$1(++id + postfix, 36);
+};
+
+var Symbol$1 = globalThis_1.Symbol;
+var WellKnownSymbolsStore = shared('wks');
+var createWellKnownSymbol = useSymbolAsUid ? Symbol$1['for'] || Symbol$1 : Symbol$1 && Symbol$1.withoutSetter || uid;
+
+var wellKnownSymbol = function (name) {
+  if (!hasOwnProperty_1(WellKnownSymbolsStore, name)) {
+    WellKnownSymbolsStore[name] = symbolConstructorDetection && hasOwnProperty_1(Symbol$1, name)
+      ? Symbol$1[name]
+      : createWellKnownSymbol('Symbol.' + name);
+  } return WellKnownSymbolsStore[name];
+};
+
+var $TypeError$3 = TypeError;
+var TO_PRIMITIVE = wellKnownSymbol('toPrimitive');
+
+// `ToPrimitive` abstract operation
+// https://tc39.es/ecma262/#sec-toprimitive
+var toPrimitive = function (input, pref) {
+  if (!isObject(input) || isSymbol(input)) return input;
+  var exoticToPrim = getMethod(input, TO_PRIMITIVE);
+  var result;
+  if (exoticToPrim) {
+    if (pref === undefined) pref = 'default';
+    result = functionCall(exoticToPrim, input, pref);
+    if (!isObject(result) || isSymbol(result)) return result;
+    throw new $TypeError$3("Can't convert object to primitive value");
+  }
+  if (pref === undefined) pref = 'number';
+  return ordinaryToPrimitive(input, pref);
+};
+
+// `ToPropertyKey` abstract operation
+// https://tc39.es/ecma262/#sec-topropertykey
+var toPropertyKey = function (argument) {
+  var key = toPrimitive(argument, 'string');
+  return isSymbol(key) ? key : key + '';
+};
+
+var document$1 = globalThis_1.document;
+// typeof document.createElement is 'object' in old IE
+var EXISTS = isObject(document$1) && isObject(document$1.createElement);
+
+var documentCreateElement = function (it) {
+  return EXISTS ? document$1.createElement(it) : {};
+};
+
+// Thanks to IE8 for its funny defineProperty
+var ie8DomDefine = !descriptors && !fails(function () {
+  // eslint-disable-next-line es/no-object-defineproperty -- required for testing
+  return Object.defineProperty(documentCreateElement('div'), 'a', {
+    get: function () { return 7; }
+  }).a !== 7;
+});
+
+// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+var $getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
+
+// `Object.getOwnPropertyDescriptor` method
+// https://tc39.es/ecma262/#sec-object.getownpropertydescriptor
+var f$1 = descriptors ? $getOwnPropertyDescriptor : function getOwnPropertyDescriptor(O, P) {
+  O = toIndexedObject(O);
+  P = toPropertyKey(P);
+  if (ie8DomDefine) try {
+    return $getOwnPropertyDescriptor(O, P);
+  } catch (error) { /* empty */ }
+  if (hasOwnProperty_1(O, P)) return createPropertyDescriptor(!functionCall(objectPropertyIsEnumerable.f, O, P), O[P]);
+};
+
+var objectGetOwnPropertyDescriptor = {
+	f: f$1
+};
+
+// V8 ~ Chrome 36-
+// https://bugs.chromium.org/p/v8/issues/detail?id=3334
+var v8PrototypeDefineBug = descriptors && fails(function () {
+  // eslint-disable-next-line es/no-object-defineproperty -- required for testing
+  return Object.defineProperty(function () { /* empty */ }, 'prototype', {
+    value: 42,
+    writable: false
+  }).prototype !== 42;
+});
+
+var $String$2 = String;
+var $TypeError$4 = TypeError;
+
+// `Assert: Type(argument) is Object`
+var anObject = function (argument) {
+  if (isObject(argument)) return argument;
+  throw new $TypeError$4($String$2(argument) + ' is not an object');
+};
+
+var $TypeError$5 = TypeError;
+// eslint-disable-next-line es/no-object-defineproperty -- safe
+var $defineProperty = Object.defineProperty;
+// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+var $getOwnPropertyDescriptor$1 = Object.getOwnPropertyDescriptor;
+var ENUMERABLE = 'enumerable';
+var CONFIGURABLE = 'configurable';
+var WRITABLE = 'writable';
+
+// `Object.defineProperty` method
+// https://tc39.es/ecma262/#sec-object.defineproperty
+var f$2 = descriptors ? v8PrototypeDefineBug ? function defineProperty(O, P, Attributes) {
+  anObject(O);
+  P = toPropertyKey(P);
+  anObject(Attributes);
+  if (typeof O === 'function' && P === 'prototype' && 'value' in Attributes && WRITABLE in Attributes && !Attributes[WRITABLE]) {
+    var current = $getOwnPropertyDescriptor$1(O, P);
+    if (current && current[WRITABLE]) {
+      O[P] = Attributes.value;
+      Attributes = {
+        configurable: CONFIGURABLE in Attributes ? Attributes[CONFIGURABLE] : current[CONFIGURABLE],
+        enumerable: ENUMERABLE in Attributes ? Attributes[ENUMERABLE] : current[ENUMERABLE],
+        writable: false
+      };
+    }
+  } return $defineProperty(O, P, Attributes);
+} : $defineProperty : function defineProperty(O, P, Attributes) {
+  anObject(O);
+  P = toPropertyKey(P);
+  anObject(Attributes);
+  if (ie8DomDefine) try {
+    return $defineProperty(O, P, Attributes);
+  } catch (error) { /* empty */ }
+  if ('get' in Attributes || 'set' in Attributes) throw new $TypeError$5('Accessors not supported');
+  if ('value' in Attributes) O[P] = Attributes.value;
+  return O;
+};
+
+var objectDefineProperty = {
+	f: f$2
+};
+
+var createNonEnumerableProperty = descriptors ? function (object, key, value) {
+  return objectDefineProperty.f(object, key, createPropertyDescriptor(1, value));
+} : function (object, key, value) {
+  object[key] = value;
+  return object;
+};
+
+var FunctionPrototype$1 = Function.prototype;
+// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+var getDescriptor = descriptors && Object.getOwnPropertyDescriptor;
+
+var EXISTS$1 = hasOwnProperty_1(FunctionPrototype$1, 'name');
+// additional protection from minified / mangled / dropped function names
+var PROPER = EXISTS$1 && function something() { /* empty */ }.name === 'something';
+var CONFIGURABLE$1 = EXISTS$1 && (!descriptors || (descriptors && getDescriptor(FunctionPrototype$1, 'name').configurable));
+
+var functionName = {
+  EXISTS: EXISTS$1,
+  PROPER: PROPER,
+  CONFIGURABLE: CONFIGURABLE$1
+};
+
+var functionToString = functionUncurryThis(Function.toString);
+
+// this helper broken in `core-js@3.4.1-3.4.4`, so we can't use `shared` helper
+if (!isCallable(sharedStore.inspectSource)) {
+  sharedStore.inspectSource = function (it) {
+    return functionToString(it);
+  };
+}
+
+var inspectSource = sharedStore.inspectSource;
+
+var WeakMap = globalThis_1.WeakMap;
+
+var weakMapBasicDetection = isCallable(WeakMap) && /native code/.test(String(WeakMap));
+
+var keys = shared('keys');
+
+var sharedKey = function (key) {
+  return keys[key] || (keys[key] = uid(key));
+};
+
+var hiddenKeys = {};
+
+var OBJECT_ALREADY_INITIALIZED = 'Object already initialized';
+var TypeError$1 = globalThis_1.TypeError;
+var WeakMap$1 = globalThis_1.WeakMap;
+var set, get, has;
+
+var enforce = function (it) {
+  return has(it) ? get(it) : set(it, {});
+};
+
+var getterFor = function (TYPE) {
+  return function (it) {
+    var state;
+    if (!isObject(it) || (state = get(it)).type !== TYPE) {
+      throw new TypeError$1('Incompatible receiver, ' + TYPE + ' required');
+    } return state;
+  };
+};
+
+if (weakMapBasicDetection || sharedStore.state) {
+  var store = sharedStore.state || (sharedStore.state = new WeakMap$1());
+  /* eslint-disable no-self-assign -- prototype methods protection */
+  store.get = store.get;
+  store.has = store.has;
+  store.set = store.set;
+  /* eslint-enable no-self-assign -- prototype methods protection */
+  set = function (it, metadata) {
+    if (store.has(it)) throw new TypeError$1(OBJECT_ALREADY_INITIALIZED);
+    metadata.facade = it;
+    store.set(it, metadata);
+    return metadata;
+  };
+  get = function (it) {
+    return store.get(it) || {};
+  };
+  has = function (it) {
+    return store.has(it);
+  };
+} else {
+  var STATE = sharedKey('state');
+  hiddenKeys[STATE] = true;
+  set = function (it, metadata) {
+    if (hasOwnProperty_1(it, STATE)) throw new TypeError$1(OBJECT_ALREADY_INITIALIZED);
+    metadata.facade = it;
+    createNonEnumerableProperty(it, STATE, metadata);
+    return metadata;
+  };
+  get = function (it) {
+    return hasOwnProperty_1(it, STATE) ? it[STATE] : {};
+  };
+  has = function (it) {
+    return hasOwnProperty_1(it, STATE);
+  };
+}
+
+var internalState = {
+  set: set,
+  get: get,
+  has: has,
+  enforce: enforce,
+  getterFor: getterFor
+};
+
+var makeBuiltIn_1 = createCommonjsModule(function (module) {
+
+
+
+
+
+var CONFIGURABLE_FUNCTION_NAME = functionName.CONFIGURABLE;
+
+
+
+var enforceInternalState = internalState.enforce;
+var getInternalState = internalState.get;
+var $String = String;
+// eslint-disable-next-line es/no-object-defineproperty -- safe
+var defineProperty = Object.defineProperty;
+var stringSlice = functionUncurryThis(''.slice);
+var replace = functionUncurryThis(''.replace);
+var join = functionUncurryThis([].join);
+
+var CONFIGURABLE_LENGTH = descriptors && !fails(function () {
+  return defineProperty(function () { /* empty */ }, 'length', { value: 8 }).length !== 8;
+});
+
+var TEMPLATE = String(String).split('String');
+
+var makeBuiltIn = module.exports = function (value, name, options) {
+  if (stringSlice($String(name), 0, 7) === 'Symbol(') {
+    name = '[' + replace($String(name), /^Symbol\(([^)]*)\).*$/, '$1') + ']';
+  }
+  if (options && options.getter) name = 'get ' + name;
+  if (options && options.setter) name = 'set ' + name;
+  if (!hasOwnProperty_1(value, 'name') || (CONFIGURABLE_FUNCTION_NAME && value.name !== name)) {
+    if (descriptors) defineProperty(value, 'name', { value: name, configurable: true });
+    else value.name = name;
+  }
+  if (CONFIGURABLE_LENGTH && options && hasOwnProperty_1(options, 'arity') && value.length !== options.arity) {
+    defineProperty(value, 'length', { value: options.arity });
+  }
+  try {
+    if (options && hasOwnProperty_1(options, 'constructor') && options.constructor) {
+      if (descriptors) defineProperty(value, 'prototype', { writable: false });
+    // in V8 ~ Chrome 53, prototypes of some methods, like `Array.prototype.values`, are non-writable
+    } else if (value.prototype) value.prototype = undefined;
+  } catch (error) { /* empty */ }
+  var state = enforceInternalState(value);
+  if (!hasOwnProperty_1(state, 'source')) {
+    state.source = join(TEMPLATE, typeof name == 'string' ? name : '');
+  } return value;
+};
+
+// add fake Function#toString for correct work wrapped methods / constructors with methods like LoDash isNative
+// eslint-disable-next-line no-extend-native -- required
+Function.prototype.toString = makeBuiltIn(function toString() {
+  return isCallable(this) && getInternalState(this).source || inspectSource(this);
+}, 'toString');
+});
+
+var defineBuiltIn = function (O, key, value, options) {
+  if (!options) options = {};
+  var simple = options.enumerable;
+  var name = options.name !== undefined ? options.name : key;
+  if (isCallable(value)) makeBuiltIn_1(value, name, options);
+  if (options.global) {
+    if (simple) O[key] = value;
+    else defineGlobalProperty(key, value);
+  } else {
+    try {
+      if (!options.unsafe) delete O[key];
+      else if (O[key]) simple = true;
+    } catch (error) { /* empty */ }
+    if (simple) O[key] = value;
+    else objectDefineProperty.f(O, key, {
+      value: value,
+      enumerable: false,
+      configurable: !options.nonConfigurable,
+      writable: !options.nonWritable
+    });
+  } return O;
+};
+
+var ceil = Math.ceil;
+var floor = Math.floor;
+
+// `Math.trunc` method
+// https://tc39.es/ecma262/#sec-math.trunc
+// eslint-disable-next-line es/no-math-trunc -- safe
+var mathTrunc = Math.trunc || function trunc(x) {
+  var n = +x;
+  return (n > 0 ? floor : ceil)(n);
+};
+
+// `ToIntegerOrInfinity` abstract operation
+// https://tc39.es/ecma262/#sec-tointegerorinfinity
+var toIntegerOrInfinity = function (argument) {
+  var number = +argument;
+  // eslint-disable-next-line no-self-compare -- NaN check
+  return number !== number || number === 0 ? 0 : mathTrunc(number);
+};
+
+var max = Math.max;
+var min = Math.min;
+
+// Helper for a popular repeating case of the spec:
+// Let integer be ? ToInteger(index).
+// If integer < 0, let result be max((length + integer), 0); else let result be min(integer, length).
+var toAbsoluteIndex = function (index, length) {
+  var integer = toIntegerOrInfinity(index);
+  return integer < 0 ? max(integer + length, 0) : min(integer, length);
+};
+
+var min$1 = Math.min;
+
+// `ToLength` abstract operation
+// https://tc39.es/ecma262/#sec-tolength
+var toLength = function (argument) {
+  var len = toIntegerOrInfinity(argument);
+  return len > 0 ? min$1(len, 0x1FFFFFFFFFFFFF) : 0; // 2 ** 53 - 1 == 9007199254740991
+};
+
+// `LengthOfArrayLike` abstract operation
+// https://tc39.es/ecma262/#sec-lengthofarraylike
+var lengthOfArrayLike = function (obj) {
+  return toLength(obj.length);
+};
+
+// `Array.prototype.{ indexOf, includes }` methods implementation
+var createMethod = function (IS_INCLUDES) {
+  return function ($this, el, fromIndex) {
+    var O = toIndexedObject($this);
+    var length = lengthOfArrayLike(O);
+    if (length === 0) return !IS_INCLUDES && -1;
+    var index = toAbsoluteIndex(fromIndex, length);
+    var value;
+    // Array#includes uses SameValueZero equality algorithm
+    // eslint-disable-next-line no-self-compare -- NaN check
+    if (IS_INCLUDES && el !== el) while (length > index) {
+      value = O[index++];
+      // eslint-disable-next-line no-self-compare -- NaN check
+      if (value !== value) return true;
+    // Array#indexOf ignores holes, Array#includes - not
+    } else for (;length > index; index++) {
+      if ((IS_INCLUDES || index in O) && O[index] === el) return IS_INCLUDES || index || 0;
+    } return !IS_INCLUDES && -1;
+  };
+};
+
+var arrayIncludes = {
+  // `Array.prototype.includes` method
+  // https://tc39.es/ecma262/#sec-array.prototype.includes
+  includes: createMethod(true),
+  // `Array.prototype.indexOf` method
+  // https://tc39.es/ecma262/#sec-array.prototype.indexof
+  indexOf: createMethod(false)
+};
+
+var indexOf = arrayIncludes.indexOf;
+
+
+var push = functionUncurryThis([].push);
+
+var objectKeysInternal = function (object, names) {
+  var O = toIndexedObject(object);
+  var i = 0;
+  var result = [];
+  var key;
+  for (key in O) !hasOwnProperty_1(hiddenKeys, key) && hasOwnProperty_1(O, key) && push(result, key);
+  // Don't enum bug & hidden keys
+  while (names.length > i) if (hasOwnProperty_1(O, key = names[i++])) {
+    ~indexOf(result, key) || push(result, key);
+  }
+  return result;
+};
+
+// IE8- don't enum bug keys
+var enumBugKeys = [
+  'constructor',
+  'hasOwnProperty',
+  'isPrototypeOf',
+  'propertyIsEnumerable',
+  'toLocaleString',
+  'toString',
+  'valueOf'
+];
+
+var hiddenKeys$1 = enumBugKeys.concat('length', 'prototype');
+
+// `Object.getOwnPropertyNames` method
+// https://tc39.es/ecma262/#sec-object.getownpropertynames
+// eslint-disable-next-line es/no-object-getownpropertynames -- safe
+var f$3 = Object.getOwnPropertyNames || function getOwnPropertyNames(O) {
+  return objectKeysInternal(O, hiddenKeys$1);
+};
+
+var objectGetOwnPropertyNames = {
+	f: f$3
+};
+
+// eslint-disable-next-line es/no-object-getownpropertysymbols -- safe
+var f$4 = Object.getOwnPropertySymbols;
+
+var objectGetOwnPropertySymbols = {
+	f: f$4
+};
+
+var concat = functionUncurryThis([].concat);
+
+// all object keys, includes non-enumerable and symbols
+var ownKeys = getBuiltIn('Reflect', 'ownKeys') || function ownKeys(it) {
+  var keys = objectGetOwnPropertyNames.f(anObject(it));
+  var getOwnPropertySymbols = objectGetOwnPropertySymbols.f;
+  return getOwnPropertySymbols ? concat(keys, getOwnPropertySymbols(it)) : keys;
+};
+
+var copyConstructorProperties = function (target, source, exceptions) {
+  var keys = ownKeys(source);
+  var defineProperty = objectDefineProperty.f;
+  var getOwnPropertyDescriptor = objectGetOwnPropertyDescriptor.f;
+  for (var i = 0; i < keys.length; i++) {
+    var key = keys[i];
+    if (!hasOwnProperty_1(target, key) && !(exceptions && hasOwnProperty_1(exceptions, key))) {
+      defineProperty(target, key, getOwnPropertyDescriptor(source, key));
+    }
+  }
+};
+
+var replacement = /#|\.prototype\./;
+
+var isForced = function (feature, detection) {
+  var value = data[normalize(feature)];
+  return value === POLYFILL ? true
+    : value === NATIVE ? false
+    : isCallable(detection) ? fails(detection)
+    : !!detection;
+};
+
+var normalize = isForced.normalize = function (string) {
+  return String(string).replace(replacement, '.').toLowerCase();
+};
+
+var data = isForced.data = {};
+var NATIVE = isForced.NATIVE = 'N';
+var POLYFILL = isForced.POLYFILL = 'P';
+
+var isForced_1 = isForced;
+
+var getOwnPropertyDescriptor$1 = objectGetOwnPropertyDescriptor.f;
+
+
+
+
+
+
+/*
+  options.target         - name of the target object
+  options.global         - target is the global object
+  options.stat           - export as static methods of target
+  options.proto          - export as prototype methods of target
+  options.real           - real prototype method for the `pure` version
+  options.forced         - export even if the native feature is available
+  options.bind           - bind methods to the target, required for the `pure` version
+  options.wrap           - wrap constructors to preventing global pollution, required for the `pure` version
+  options.unsafe         - use the simple assignment of property instead of delete + defineProperty
+  options.sham           - add a flag to not completely full polyfills
+  options.enumerable     - export as enumerable property
+  options.dontCallGetSet - prevent calling a getter on target
+  options.name           - the .name of the function if it does not match the key
+*/
+var _export = function (options, source) {
+  var TARGET = options.target;
+  var GLOBAL = options.global;
+  var STATIC = options.stat;
+  var FORCED, target, key, targetProperty, sourceProperty, descriptor;
+  if (GLOBAL) {
+    target = globalThis_1;
+  } else if (STATIC) {
+    target = globalThis_1[TARGET] || defineGlobalProperty(TARGET, {});
+  } else {
+    target = globalThis_1[TARGET] && globalThis_1[TARGET].prototype;
+  }
+  if (target) for (key in source) {
+    sourceProperty = source[key];
+    if (options.dontCallGetSet) {
+      descriptor = getOwnPropertyDescriptor$1(target, key);
+      targetProperty = descriptor && descriptor.value;
+    } else targetProperty = target[key];
+    FORCED = isForced_1(GLOBAL ? key : TARGET + (STATIC ? '.' : '#') + key, options.forced);
+    // contained in target
+    if (!FORCED && targetProperty !== undefined) {
+      if (typeof sourceProperty == typeof targetProperty) continue;
+      copyConstructorProperties(sourceProperty, targetProperty);
+    }
+    // add a flag to not completely full polyfills
+    if (options.sham || (targetProperty && targetProperty.sham)) {
+      createNonEnumerableProperty(sourceProperty, 'sham', true);
+    }
+    defineBuiltIn(target, key, sourceProperty, options);
+  }
+};
+
+var TO_STRING_TAG = wellKnownSymbol('toStringTag');
+var test = {};
+// eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
+test[TO_STRING_TAG] = 'z';
+
+var toStringTagSupport = String(test) === '[object z]';
+
+var TO_STRING_TAG$1 = wellKnownSymbol('toStringTag');
+var $Object$3 = Object;
+
+// ES3 wrong here
+var CORRECT_ARGUMENTS = classofRaw(function () { return arguments; }()) === 'Arguments';
+
+// fallback for IE11 Script Access Denied error
+var tryGet = function (it, key) {
+  try {
+    return it[key];
+  } catch (error) { /* empty */ }
+};
+
+// getting tag from ES6+ `Object.prototype.toString`
+var classof = toStringTagSupport ? classofRaw : function (it) {
+  var O, tag, result;
+  return it === undefined ? 'Undefined' : it === null ? 'Null'
+    // @@toStringTag case
+    : typeof (tag = tryGet(O = $Object$3(it), TO_STRING_TAG$1)) == 'string' ? tag
+    // builtinTag case
+    : CORRECT_ARGUMENTS ? classofRaw(O)
+    // ES3 arguments fallback
+    : (result = classofRaw(O)) === 'Object' && isCallable(O.callee) ? 'Arguments' : result;
+};
+
+var $String$3 = String;
+
+var toString_1 = function (argument) {
+  if (classof(argument) === 'Symbol') throw new TypeError('Cannot convert a Symbol value to a string');
+  return $String$3(argument);
+};
+
+// `Object.keys` method
+// https://tc39.es/ecma262/#sec-object.keys
+// eslint-disable-next-line es/no-object-keys -- safe
+var objectKeys = Object.keys || function keys(O) {
+  return objectKeysInternal(O, enumBugKeys);
+};
+
+// `Object.defineProperties` method
+// https://tc39.es/ecma262/#sec-object.defineproperties
+// eslint-disable-next-line es/no-object-defineproperties -- safe
+var f$5 = descriptors && !v8PrototypeDefineBug ? Object.defineProperties : function defineProperties(O, Properties) {
+  anObject(O);
+  var props = toIndexedObject(Properties);
+  var keys = objectKeys(Properties);
+  var length = keys.length;
+  var index = 0;
+  var key;
+  while (length > index) objectDefineProperty.f(O, key = keys[index++], props[key]);
+  return O;
+};
+
+var objectDefineProperties = {
+	f: f$5
+};
+
+var html = getBuiltIn('document', 'documentElement');
+
+/* global ActiveXObject -- old IE, WSH */
+
+
+
+
+
+
+
+
+var GT = '>';
+var LT = '<';
+var PROTOTYPE = 'prototype';
+var SCRIPT = 'script';
+var IE_PROTO = sharedKey('IE_PROTO');
+
+var EmptyConstructor = function () { /* empty */ };
+
+var scriptTag = function (content) {
+  return LT + SCRIPT + GT + content + LT + '/' + SCRIPT + GT;
+};
+
+// Create object with fake `null` prototype: use ActiveX Object with cleared prototype
+var NullProtoObjectViaActiveX = function (activeXDocument) {
+  activeXDocument.write(scriptTag(''));
+  activeXDocument.close();
+  var temp = activeXDocument.parentWindow.Object;
+  // eslint-disable-next-line no-useless-assignment -- avoid memory leak
+  activeXDocument = null;
+  return temp;
+};
+
+// Create object with fake `null` prototype: use iframe Object with cleared prototype
+var NullProtoObjectViaIFrame = function () {
+  // Thrash, waste and sodomy: IE GC bug
+  var iframe = documentCreateElement('iframe');
+  var JS = 'java' + SCRIPT + ':';
+  var iframeDocument;
+  iframe.style.display = 'none';
+  html.appendChild(iframe);
+  // https://github.com/zloirock/core-js/issues/475
+  iframe.src = String(JS);
+  iframeDocument = iframe.contentWindow.document;
+  iframeDocument.open();
+  iframeDocument.write(scriptTag('document.F=Object'));
+  iframeDocument.close();
+  return iframeDocument.F;
+};
+
+// Check for document.domain and active x support
+// No need to use active x approach when document.domain is not set
+// see https://github.com/es-shims/es5-shim/issues/150
+// variation of https://github.com/kitcambridge/es5-shim/commit/4f738ac066346
+// avoid IE GC bug
+var activeXDocument;
+var NullProtoObject = function () {
+  try {
+    activeXDocument = new ActiveXObject('htmlfile');
+  } catch (error) { /* ignore */ }
+  NullProtoObject = typeof document != 'undefined'
+    ? document.domain && activeXDocument
+      ? NullProtoObjectViaActiveX(activeXDocument) // old IE
+      : NullProtoObjectViaIFrame()
+    : NullProtoObjectViaActiveX(activeXDocument); // WSH
+  var length = enumBugKeys.length;
+  while (length--) delete NullProtoObject[PROTOTYPE][enumBugKeys[length]];
+  return NullProtoObject();
+};
+
+hiddenKeys[IE_PROTO] = true;
+
+// `Object.create` method
+// https://tc39.es/ecma262/#sec-object.create
+// eslint-disable-next-line es/no-object-create -- safe
+var objectCreate = Object.create || function create(O, Properties) {
+  var result;
+  if (O !== null) {
+    EmptyConstructor[PROTOTYPE] = anObject(O);
+    result = new EmptyConstructor();
+    EmptyConstructor[PROTOTYPE] = null;
+    // add "__proto__" for Object.getPrototypeOf polyfill
+    result[IE_PROTO] = O;
+  } else result = NullProtoObject();
+  return Properties === undefined ? result : objectDefineProperties.f(result, Properties);
+};
+
+var arraySlice = functionUncurryThis([].slice);
+
+/* eslint-disable es/no-object-getownpropertynames -- safe */
+
+
+var $getOwnPropertyNames = objectGetOwnPropertyNames.f;
+
+
+var windowNames = typeof window == 'object' && window && Object.getOwnPropertyNames
+  ? Object.getOwnPropertyNames(window) : [];
+
+var getWindowNames = function (it) {
+  try {
+    return $getOwnPropertyNames(it);
+  } catch (error) {
+    return arraySlice(windowNames);
+  }
+};
+
+// fallback for IE11 buggy Object.getOwnPropertyNames with iframe and window
+var f$6 = function getOwnPropertyNames(it) {
+  return windowNames && classofRaw(it) === 'Window'
+    ? getWindowNames(it)
+    : $getOwnPropertyNames(toIndexedObject(it));
+};
+
+var objectGetOwnPropertyNamesExternal = {
+	f: f$6
+};
+
+var defineBuiltInAccessor = function (target, name, descriptor) {
+  if (descriptor.get) makeBuiltIn_1(descriptor.get, name, { getter: true });
+  if (descriptor.set) makeBuiltIn_1(descriptor.set, name, { setter: true });
+  return objectDefineProperty.f(target, name, descriptor);
+};
+
+var f$7 = wellKnownSymbol;
+
+var wellKnownSymbolWrapped = {
+	f: f$7
+};
+
+var path = globalThis_1;
+
+var defineProperty$1 = objectDefineProperty.f;
+
+var wellKnownSymbolDefine = function (NAME) {
+  var Symbol = path.Symbol || (path.Symbol = {});
+  if (!hasOwnProperty_1(Symbol, NAME)) defineProperty$1(Symbol, NAME, {
+    value: wellKnownSymbolWrapped.f(NAME)
+  });
+};
+
+var symbolDefineToPrimitive = function () {
+  var Symbol = getBuiltIn('Symbol');
+  var SymbolPrototype = Symbol && Symbol.prototype;
+  var valueOf = SymbolPrototype && SymbolPrototype.valueOf;
+  var TO_PRIMITIVE = wellKnownSymbol('toPrimitive');
+
+  if (SymbolPrototype && !SymbolPrototype[TO_PRIMITIVE]) {
+    // `Symbol.prototype[@@toPrimitive]` method
+    // https://tc39.es/ecma262/#sec-symbol.prototype-@@toprimitive
+    // eslint-disable-next-line no-unused-vars -- required for .length
+    defineBuiltIn(SymbolPrototype, TO_PRIMITIVE, function (hint) {
+      return functionCall(valueOf, this);
+    }, { arity: 1 });
+  }
+};
+
+var defineProperty$2 = objectDefineProperty.f;
+
+
+
+var TO_STRING_TAG$2 = wellKnownSymbol('toStringTag');
+
+var setToStringTag = function (target, TAG, STATIC) {
+  if (target && !STATIC) target = target.prototype;
+  if (target && !hasOwnProperty_1(target, TO_STRING_TAG$2)) {
+    defineProperty$2(target, TO_STRING_TAG$2, { configurable: true, value: TAG });
+  }
+};
+
+var functionUncurryThisClause = function (fn) {
+  // Nashorn bug:
+  //   https://github.com/zloirock/core-js/issues/1128
+  //   https://github.com/zloirock/core-js/issues/1130
+  if (classofRaw(fn) === 'Function') return functionUncurryThis(fn);
+};
+
+var bind = functionUncurryThisClause(functionUncurryThisClause.bind);
+
+// optional / simple context binding
+var functionBindContext = function (fn, that) {
+  aCallable(fn);
+  return that === undefined ? fn : functionBindNative ? bind(fn, that) : function (/* ...args */) {
+    return fn.apply(that, arguments);
+  };
+};
+
+// `IsArray` abstract operation
+// https://tc39.es/ecma262/#sec-isarray
+// eslint-disable-next-line es/no-array-isarray -- safe
+var isArray = Array.isArray || function isArray(argument) {
+  return classofRaw(argument) === 'Array';
+};
+
+var noop = function () { /* empty */ };
+var construct = getBuiltIn('Reflect', 'construct');
+var constructorRegExp = /^\s*(?:class|function)\b/;
+var exec = functionUncurryThis(constructorRegExp.exec);
+var INCORRECT_TO_STRING = !constructorRegExp.test(noop);
+
+var isConstructorModern = function isConstructor(argument) {
+  if (!isCallable(argument)) return false;
+  try {
+    construct(noop, [], argument);
+    return true;
+  } catch (error) {
+    return false;
+  }
+};
+
+var isConstructorLegacy = function isConstructor(argument) {
+  if (!isCallable(argument)) return false;
+  switch (classof(argument)) {
+    case 'AsyncFunction':
+    case 'GeneratorFunction':
+    case 'AsyncGeneratorFunction': return false;
+  }
+  try {
+    // we can't check .prototype since constructors produced by .bind haven't it
+    // `Function#toString` throws on some built-it function in some legacy engines
+    // (for example, `DOMQuad` and similar in FF41-)
+    return INCORRECT_TO_STRING || !!exec(constructorRegExp, inspectSource(argument));
+  } catch (error) {
+    return true;
+  }
+};
+
+isConstructorLegacy.sham = true;
+
+// `IsConstructor` abstract operation
+// https://tc39.es/ecma262/#sec-isconstructor
+var isConstructor = !construct || fails(function () {
+  var called;
+  return isConstructorModern(isConstructorModern.call)
+    || !isConstructorModern(Object)
+    || !isConstructorModern(function () { called = true; })
+    || called;
+}) ? isConstructorLegacy : isConstructorModern;
+
+var SPECIES = wellKnownSymbol('species');
+var $Array = Array;
+
+// a part of `ArraySpeciesCreate` abstract operation
+// https://tc39.es/ecma262/#sec-arrayspeciescreate
+var arraySpeciesConstructor = function (originalArray) {
+  var C;
+  if (isArray(originalArray)) {
+    C = originalArray.constructor;
+    // cross-realm fallback
+    if (isConstructor(C) && (C === $Array || isArray(C.prototype))) C = undefined;
+    else if (isObject(C)) {
+      C = C[SPECIES];
+      if (C === null) C = undefined;
+    }
+  } return C === undefined ? $Array : C;
+};
+
+// `ArraySpeciesCreate` abstract operation
+// https://tc39.es/ecma262/#sec-arrayspeciescreate
+var arraySpeciesCreate = function (originalArray, length) {
+  return new (arraySpeciesConstructor(originalArray))(length === 0 ? 0 : length);
+};
+
+var createProperty = function (object, key, value) {
+  if (descriptors) objectDefineProperty.f(object, key, createPropertyDescriptor(0, value));
+  else object[key] = value;
+};
+
+// `Array.prototype.{ forEach, map, filter, some, every, find, findIndex, filterReject }` methods implementation
+var createMethod$1 = function (TYPE) {
+  var IS_MAP = TYPE === 1;
+  var IS_FILTER = TYPE === 2;
+  var IS_SOME = TYPE === 3;
+  var IS_EVERY = TYPE === 4;
+  var IS_FIND_INDEX = TYPE === 6;
+  var IS_FILTER_REJECT = TYPE === 7;
+  var NO_HOLES = TYPE === 5 || IS_FIND_INDEX;
+  return function ($this, callbackfn, that) {
+    var O = toObject($this);
+    var self = indexedObject(O);
+    var length = lengthOfArrayLike(self);
+    var boundFunction = functionBindContext(callbackfn, that);
+    var index = 0;
+    var resIndex = 0;
+    var target = IS_MAP ? arraySpeciesCreate($this, length) : IS_FILTER || IS_FILTER_REJECT ? arraySpeciesCreate($this, 0) : undefined;
+    var value, result;
+    for (;length > index; index++) if (NO_HOLES || index in self) {
+      value = self[index];
+      result = boundFunction(value, index, O);
+      if (TYPE) {
+        if (IS_MAP) createProperty(target, index, result);    // map
+        else if (result) switch (TYPE) {
+          case 3: return true;                                // some
+          case 5: return value;                               // find
+          case 6: return index;                               // findIndex
+          case 2: createProperty(target, resIndex++, value);  // filter
+        } else switch (TYPE) {
+          case 4: return false;                               // every
+          case 7: createProperty(target, resIndex++, value);  // filterReject
+        }
+      }
+    }
+    return IS_FIND_INDEX ? -1 : IS_SOME || IS_EVERY ? IS_EVERY : target;
+  };
+};
+
+var arrayIteration = {
+  // `Array.prototype.forEach` method
+  // https://tc39.es/ecma262/#sec-array.prototype.foreach
+  forEach: createMethod$1(0),
+  // `Array.prototype.map` method
+  // https://tc39.es/ecma262/#sec-array.prototype.map
+  map: createMethod$1(1),
+  // `Array.prototype.filter` method
+  // https://tc39.es/ecma262/#sec-array.prototype.filter
+  filter: createMethod$1(2),
+  // `Array.prototype.some` method
+  // https://tc39.es/ecma262/#sec-array.prototype.some
+  some: createMethod$1(3),
+  // `Array.prototype.every` method
+  // https://tc39.es/ecma262/#sec-array.prototype.every
+  every: createMethod$1(4),
+  // `Array.prototype.find` method
+  // https://tc39.es/ecma262/#sec-array.prototype.find
+  find: createMethod$1(5),
+  // `Array.prototype.findIndex` method
+  // https://tc39.es/ecma262/#sec-array.prototype.findIndex
+  findIndex: createMethod$1(6),
+  // `Array.prototype.filterReject` method
+  // https://github.com/tc39/proposal-array-filtering
+  filterReject: createMethod$1(7)
+};
+
+var $forEach = arrayIteration.forEach;
+
+var HIDDEN = sharedKey('hidden');
+var SYMBOL = 'Symbol';
+var PROTOTYPE$1 = 'prototype';
+
+var setInternalState = internalState.set;
+var getInternalState = internalState.getterFor(SYMBOL);
+
+var ObjectPrototype = Object[PROTOTYPE$1];
+var $Symbol = globalThis_1.Symbol;
+var SymbolPrototype = $Symbol && $Symbol[PROTOTYPE$1];
+var RangeError = globalThis_1.RangeError;
+var TypeError$2 = globalThis_1.TypeError;
+var QObject = globalThis_1.QObject;
+var nativeGetOwnPropertyDescriptor = objectGetOwnPropertyDescriptor.f;
+var nativeDefineProperty = objectDefineProperty.f;
+var nativeGetOwnPropertyNames = objectGetOwnPropertyNamesExternal.f;
+var nativePropertyIsEnumerable = objectPropertyIsEnumerable.f;
+var push$1 = functionUncurryThis([].push);
+
+var AllSymbols = shared('symbols');
+var ObjectPrototypeSymbols = shared('op-symbols');
+var WellKnownSymbolsStore$1 = shared('wks');
+
+// Don't use setters in Qt Script, https://github.com/zloirock/core-js/issues/173
+var USE_SETTER = !QObject || !QObject[PROTOTYPE$1] || !QObject[PROTOTYPE$1].findChild;
+
+// fallback for old Android, https://code.google.com/p/v8/issues/detail?id=687
+var fallbackDefineProperty = function (O, P, Attributes) {
+  var ObjectPrototypeDescriptor = nativeGetOwnPropertyDescriptor(ObjectPrototype, P);
+  if (ObjectPrototypeDescriptor) delete ObjectPrototype[P];
+  nativeDefineProperty(O, P, Attributes);
+  if (ObjectPrototypeDescriptor && O !== ObjectPrototype) {
+    nativeDefineProperty(ObjectPrototype, P, ObjectPrototypeDescriptor);
+  } return O;
+};
+
+var setSymbolDescriptor = descriptors && fails(function () {
+  return objectCreate(nativeDefineProperty({}, 'a', {
+    get: function () { return nativeDefineProperty(this, 'a', { value: 7 }).a; }
+  })).a !== 7;
+}) ? fallbackDefineProperty : nativeDefineProperty;
+
+var wrap = function (tag, description) {
+  var symbol = AllSymbols[tag] = objectCreate(SymbolPrototype);
+  setInternalState(symbol, {
+    type: SYMBOL,
+    tag: tag,
+    description: description
+  });
+  if (!descriptors) symbol.description = description;
+  return symbol;
+};
+
+var $defineProperty$1 = function defineProperty(O, P, Attributes) {
+  if (O === ObjectPrototype) $defineProperty$1(ObjectPrototypeSymbols, P, Attributes);
+  anObject(O);
+  var key = toPropertyKey(P);
+  anObject(Attributes);
+  if (hasOwnProperty_1(AllSymbols, key)) {
+    // first definition - default non-enumerable; redefinition - preserve existing state
+    if (!('enumerable' in Attributes) ? !hasOwnProperty_1(O, key) || (hasOwnProperty_1(O, HIDDEN) && O[HIDDEN][key]) : !Attributes.enumerable) {
+      if (!hasOwnProperty_1(O, HIDDEN)) nativeDefineProperty(O, HIDDEN, createPropertyDescriptor(1, objectCreate(null)));
+      O[HIDDEN][key] = true;
+    } else {
+      if (hasOwnProperty_1(O, HIDDEN) && O[HIDDEN][key]) O[HIDDEN][key] = false;
+      Attributes = objectCreate(Attributes, { enumerable: createPropertyDescriptor(0, false) });
+    } return setSymbolDescriptor(O, key, Attributes);
+  } return nativeDefineProperty(O, key, Attributes);
+};
+
+var $defineProperties = function defineProperties(O, Properties) {
+  anObject(O);
+  var properties = toIndexedObject(Properties);
+  var keys = objectKeys(properties).concat($getOwnPropertySymbols(properties));
+  $forEach(keys, function (key) {
+    if (!descriptors || functionCall($propertyIsEnumerable$1, properties, key)) $defineProperty$1(O, key, properties[key]);
+  });
+  return O;
+};
+
+var $create = function create(O, Properties) {
+  return Properties === undefined ? objectCreate(O) : $defineProperties(objectCreate(O), Properties);
+};
+
+var $propertyIsEnumerable$1 = function propertyIsEnumerable(V) {
+  var P = toPropertyKey(V);
+  var enumerable = functionCall(nativePropertyIsEnumerable, this, P);
+  if (this === ObjectPrototype && hasOwnProperty_1(AllSymbols, P) && !hasOwnProperty_1(ObjectPrototypeSymbols, P)) return false;
+  return enumerable || !hasOwnProperty_1(this, P) || !hasOwnProperty_1(AllSymbols, P) || hasOwnProperty_1(this, HIDDEN) && this[HIDDEN][P]
+    ? enumerable : true;
+};
+
+var $getOwnPropertyDescriptor$2 = function getOwnPropertyDescriptor(O, P) {
+  var it = toIndexedObject(O);
+  var key = toPropertyKey(P);
+  if (it === ObjectPrototype && hasOwnProperty_1(AllSymbols, key) && !hasOwnProperty_1(ObjectPrototypeSymbols, key)) return;
+  var descriptor = nativeGetOwnPropertyDescriptor(it, key);
+  if (descriptor && hasOwnProperty_1(AllSymbols, key) && !(hasOwnProperty_1(it, HIDDEN) && it[HIDDEN][key])) {
+    descriptor.enumerable = true;
+  }
+  return descriptor;
+};
+
+var $getOwnPropertyNames$1 = function getOwnPropertyNames(O) {
+  var names = nativeGetOwnPropertyNames(toIndexedObject(O));
+  var result = [];
+  $forEach(names, function (key) {
+    if (!hasOwnProperty_1(AllSymbols, key) && !hasOwnProperty_1(hiddenKeys, key)) push$1(result, key);
+  });
+  return result;
+};
+
+var $getOwnPropertySymbols = function (O) {
+  var IS_OBJECT_PROTOTYPE = O === ObjectPrototype;
+  var names = nativeGetOwnPropertyNames(IS_OBJECT_PROTOTYPE ? ObjectPrototypeSymbols : toIndexedObject(O));
+  var result = [];
+  $forEach(names, function (key) {
+    if (hasOwnProperty_1(AllSymbols, key) && (!IS_OBJECT_PROTOTYPE || hasOwnProperty_1(ObjectPrototype, key))) {
+      push$1(result, AllSymbols[key]);
+    }
+  });
+  return result;
+};
+
+// `Symbol` constructor
+// https://tc39.es/ecma262/#sec-symbol-constructor
+if (!symbolConstructorDetection) {
+  $Symbol = function Symbol() {
+    if (objectIsPrototypeOf(SymbolPrototype, this)) throw new TypeError$2('Symbol is not a constructor');
+    var description = !arguments.length || arguments[0] === undefined ? undefined : toString_1(arguments[0]);
+    var tag = uid(description);
+    var setter = function (value) {
+      var $this = this === undefined ? globalThis_1 : this;
+      if ($this === ObjectPrototype) functionCall(setter, ObjectPrototypeSymbols, value);
+      if (hasOwnProperty_1($this, HIDDEN) && hasOwnProperty_1($this[HIDDEN], tag)) $this[HIDDEN][tag] = false;
+      var descriptor = createPropertyDescriptor(1, value);
+      try {
+        setSymbolDescriptor($this, tag, descriptor);
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        fallbackDefineProperty($this, tag, descriptor);
+      }
+    };
+    if (descriptors && USE_SETTER) setSymbolDescriptor(ObjectPrototype, tag, { configurable: true, set: setter });
+    return wrap(tag, description);
+  };
+
+  SymbolPrototype = $Symbol[PROTOTYPE$1];
+
+  defineBuiltIn(SymbolPrototype, 'toString', function toString() {
+    return getInternalState(this).tag;
+  });
+
+  defineBuiltIn($Symbol, 'withoutSetter', function (description) {
+    return wrap(uid(description), description);
+  });
+
+  objectPropertyIsEnumerable.f = $propertyIsEnumerable$1;
+  objectDefineProperty.f = $defineProperty$1;
+  objectDefineProperties.f = $defineProperties;
+  objectGetOwnPropertyDescriptor.f = $getOwnPropertyDescriptor$2;
+  objectGetOwnPropertyNames.f = objectGetOwnPropertyNamesExternal.f = $getOwnPropertyNames$1;
+  objectGetOwnPropertySymbols.f = $getOwnPropertySymbols;
+
+  wellKnownSymbolWrapped.f = function (name) {
+    return wrap(wellKnownSymbol(name), name);
+  };
+
+  if (descriptors) {
+    // https://tc39.es/ecma262/#sec-symbol.prototype.description
+    defineBuiltInAccessor(SymbolPrototype, 'description', {
+      configurable: true,
+      get: function description() {
+        return getInternalState(this).description;
+      }
+    });
+    {
+      defineBuiltIn(ObjectPrototype, 'propertyIsEnumerable', $propertyIsEnumerable$1, { unsafe: true });
+    }
+  }
+}
+
+_export({ global: true, constructor: true, wrap: true, forced: !symbolConstructorDetection, sham: !symbolConstructorDetection }, {
+  Symbol: $Symbol
+});
+
+$forEach(objectKeys(WellKnownSymbolsStore$1), function (name) {
+  wellKnownSymbolDefine(name);
+});
+
+_export({ target: SYMBOL, stat: true, forced: !symbolConstructorDetection }, {
+  useSetter: function () { USE_SETTER = true; },
+  useSimple: function () { USE_SETTER = false; }
+});
+
+_export({ target: 'Object', stat: true, forced: !symbolConstructorDetection, sham: !descriptors }, {
+  // `Object.create` method
+  // https://tc39.es/ecma262/#sec-object.create
+  create: $create,
+  // `Object.defineProperty` method
+  // https://tc39.es/ecma262/#sec-object.defineproperty
+  defineProperty: $defineProperty$1,
+  // `Object.defineProperties` method
+  // https://tc39.es/ecma262/#sec-object.defineproperties
+  defineProperties: $defineProperties,
+  // `Object.getOwnPropertyDescriptor` method
+  // https://tc39.es/ecma262/#sec-object.getownpropertydescriptors
+  getOwnPropertyDescriptor: $getOwnPropertyDescriptor$2
+});
+
+_export({ target: 'Object', stat: true, forced: !symbolConstructorDetection }, {
+  // `Object.getOwnPropertyNames` method
+  // https://tc39.es/ecma262/#sec-object.getownpropertynames
+  getOwnPropertyNames: $getOwnPropertyNames$1
+});
+
+// `Symbol.prototype[@@toPrimitive]` method
+// https://tc39.es/ecma262/#sec-symbol.prototype-@@toprimitive
+symbolDefineToPrimitive();
+
+// `Symbol.prototype[@@toStringTag]` property
+// https://tc39.es/ecma262/#sec-symbol.prototype-@@tostringtag
+setToStringTag($Symbol, SYMBOL);
+
+hiddenKeys[HIDDEN] = true;
+
+/* eslint-disable es/no-symbol -- safe */
+var symbolRegistryDetection = symbolConstructorDetection && !!Symbol['for'] && !!Symbol.keyFor;
+
+var StringToSymbolRegistry = shared('string-to-symbol-registry');
+var SymbolToStringRegistry = shared('symbol-to-string-registry');
+
+// `Symbol.for` method
+// https://tc39.es/ecma262/#sec-symbol.for
+_export({ target: 'Symbol', stat: true, forced: !symbolRegistryDetection }, {
+  'for': function (key) {
+    var string = toString_1(key);
+    if (hasOwnProperty_1(StringToSymbolRegistry, string)) return StringToSymbolRegistry[string];
+    var symbol = getBuiltIn('Symbol')(string);
+    StringToSymbolRegistry[string] = symbol;
+    SymbolToStringRegistry[symbol] = string;
+    return symbol;
+  }
+});
+
+var SymbolToStringRegistry$1 = shared('symbol-to-string-registry');
+
+// `Symbol.keyFor` method
+// https://tc39.es/ecma262/#sec-symbol.keyfor
+_export({ target: 'Symbol', stat: true, forced: !symbolRegistryDetection }, {
+  keyFor: function keyFor(sym) {
+    if (!isSymbol(sym)) throw new TypeError(tryToString(sym) + ' is not a symbol');
+    if (hasOwnProperty_1(SymbolToStringRegistry$1, sym)) return SymbolToStringRegistry$1[sym];
+  }
+});
+
+var getInternalState$1 = internalState.get;
+
+var isRawJson = function isRawJSON(O) {
+  if (!isObject(O)) return false;
+  var state = getInternalState$1(O);
+  return !!state && state.type === 'RawJSON';
+};
+
+// `thisNumberValue` abstract operation
+// https://tc39.es/ecma262/#sec-thisnumbervalue
+var thisNumberValue = functionUncurryThis(1.1.valueOf);
+
+var $SyntaxError = SyntaxError;
+var $parseInt = parseInt;
+var fromCharCode = String.fromCharCode;
+var at = functionUncurryThis(''.charAt);
+var slice = functionUncurryThis(''.slice);
+var exec$1 = functionUncurryThis(/./.exec);
+
+var codePoints = {
+  '\\"': '"',
+  '\\\\': '\\',
+  '\\/': '/',
+  '\\b': '\b',
+  '\\f': '\f',
+  '\\n': '\n',
+  '\\r': '\r',
+  '\\t': '\t'
+};
+
+var IS_4_HEX_DIGITS = /^[\da-f]{4}$/i;
+// eslint-disable-next-line regexp/no-control-character -- safe
+var IS_C0_CONTROL_CODE = /^[\u0000-\u001F]$/;
+
+var parseJsonString = function (source, i) {
+  var unterminated = true;
+  var value = '';
+  while (i < source.length) {
+    var chr = at(source, i);
+    if (chr === '\\') {
+      var twoChars = slice(source, i, i + 2);
+      if (hasOwnProperty_1(codePoints, twoChars)) {
+        value += codePoints[twoChars];
+        i += 2;
+      } else if (twoChars === '\\u') {
+        i += 2;
+        var fourHexDigits = slice(source, i, i + 4);
+        if (!exec$1(IS_4_HEX_DIGITS, fourHexDigits)) throw new $SyntaxError('Bad Unicode escape at: ' + i);
+        value += fromCharCode($parseInt(fourHexDigits, 16));
+        i += 4;
+      } else throw new $SyntaxError('Unknown escape sequence: "' + twoChars + '"');
+    } else if (chr === '"') {
+      unterminated = false;
+      i++;
+      break;
+    } else {
+      if (exec$1(IS_C0_CONTROL_CODE, chr)) throw new $SyntaxError('Bad control character in string literal at: ' + i);
+      value += chr;
+      i++;
+    }
+  }
+  if (unterminated) throw new $SyntaxError('Unterminated string at: ' + i);
+  return { value: value, end: i };
+};
+
+/* eslint-disable es/no-json -- safe */
+
+
+var nativeRawJson = !fails(function () {
+  var unsafeInt = '9007199254740993';
+  // eslint-disable-next-line es/no-json-rawjson -- feature detection
+  var raw = JSON.rawJSON(unsafeInt);
+  // eslint-disable-next-line es/no-json-israwjson -- feature detection
+  return !JSON.isRawJSON(raw) || JSON.stringify(raw) !== unsafeInt;
+});
+
+var includes = arrayIncludes.includes;
+
+
+
+
+
+
+
+var $String$4 = String;
+var $TypeError$6 = TypeError;
+var $stringify = getBuiltIn('JSON', 'stringify');
+var $BigInt = getBuiltIn('BigInt');
+var stringValueOf = functionUncurryThis(''.valueOf);
+var booleanValueOf = functionUncurryThis(true.valueOf);
+var bigIntValueOf = $BigInt && functionUncurryThis($BigInt.prototype.valueOf);
+var exec$2 = functionUncurryThis(/./.exec);
+var charAt = functionUncurryThis(''.charAt);
+var charCodeAt = functionUncurryThis(''.charCodeAt);
+var replace = functionUncurryThis(''.replace);
+var slice$1 = functionUncurryThis(''.slice);
+var push$2 = functionUncurryThis([].push);
+var pop = functionUncurryThis([].pop);
+var numberToString = functionUncurryThis(1.1.toString);
+
+var surrogates = /[\uD800-\uDFFF]/g;
+var leadingSurrogates = /^[\uD800-\uDBFF]$/;
+var trailingSurrogates = /^[\uDC00-\uDFFF]$/;
+var digits = /^\d+$/;
+
+// a placeholder of a raw JSON value
+var RAW_MARK = uid();
+// a prefix of keys of a reordered object, see `createOrderedObject`
+var KEY_MARK = uid();
+// the last key of a reordered object, marks the end of its serialization
+var END_MARK = uid();
+var RAW_MARK_LENGTH = RAW_MARK.length;
+var KEY_MARK_LENGTH = KEY_MARK.length;
+
+var WRONG_SYMBOLS_CONVERSION = !symbolConstructorDetection || fails(function () {
+  var symbol = getBuiltIn('Symbol')('stringify detection');
+  // MS Edge converts symbol values to JSON as {}
+  return $stringify([symbol]) !== '[null]'
+    // WebKit converts symbol values to JSON as null
+    || $stringify({ a: symbol }) !== '{}'
+    // V8 throws on boxed symbols
+    || $stringify(Object(symbol)) !== '{}';
+});
+
+// https://github.com/tc39/proposal-well-formed-stringify
+var ILL_FORMED_UNICODE = fails(function () {
+  return $stringify('\uDF06\uD834') !== '"\\udf06\\ud834"'
+    || $stringify('\uDEAD') !== '"\\udead"';
+});
+
+var isRawJSONValue = nativeRawJson ? getBuiltIn('JSON', 'isRawJSON') : isRawJson;
+
+var stringifyWithProperSymbolsConversion = WRONG_SYMBOLS_CONVERSION ? function (it, replacer, space) {
+  return $stringify(it, function (key, value) {
+    var replaced = functionCall(replacer, this, key, value);
+    if (!isSymbol(replaced)) return replaced;
+  }, space);
+} : $stringify;
+
+var fixIllFormedJSON = function (match, offset, string) {
+  var prev = charAt(string, offset - 1);
+  var next = charAt(string, offset + 1);
+  if (
+    (exec$2(leadingSurrogates, match) && !exec$2(trailingSurrogates, next)) ||
+    (exec$2(trailingSurrogates, match) && !exec$2(leadingSurrogates, prev))
+  ) {
+    return '\\u' + numberToString(charCodeAt(match, 0), 16);
+  } return match;
+};
+
+// `PropertyList` of `JSON.stringify`
+// https://tc39.es/ecma262/#sec-json.stringify
+var getPropertyList = function (replacer) {
+  if (!isArray(replacer)) return;
+  var rawLength = replacer.length;
+  var propertyList = [];
+  // a null prototype object is used as a set of already added keys to keep the deduplication linear
+  var addedKeys = objectCreate(null);
+  for (var i = 0; i < rawLength; i++) {
+    var element = replacer[i];
+    var key;
+    if (typeof element == 'string') key = element;
+    else if (typeof element == 'number' || classofRaw(element) === 'Number' || classofRaw(element) === 'String') key = toString_1(element);
+    else continue;
+    if (!hasOwnProperty_1(addedKeys, key)) {
+      addedKeys[key] = true;
+      push$2(propertyList, key);
+    }
+  }
+  return propertyList;
+};
+
+// values with such an internal slot are unwrapped by `SerializeJSONProperty` instead of being serialized as objects
+var hasInternalSlot = function (valueOf, it) {
+  try {
+    valueOf(it);
+    return true;
+  } catch (error) {
+    return false;
+  }
+};
+
+// the slot check is expensive, so it's performed only for the kind reported by the value itself -
+// a value lying about its kind via `Symbol.toStringTag` is serialized as an ordinary object
+var isBoxedPrimitive = function (it) {
+  var kind = classofRaw(it);
+  return (kind === 'Number' && hasInternalSlot(thisNumberValue, it))
+    || (kind === 'String' && hasInternalSlot(stringValueOf, it))
+    || (kind === 'Boolean' && hasInternalSlot(booleanValueOf, it))
+    || (!!bigIntValueOf && kind === 'BigInt' && hasInternalSlot(bigIntValueOf, it));
+};
+
+// only objects serialized by `SerializeJSONObject` are affected by the property list
+var isSerializedAsObject = function (it) {
+  if (!isObject(it) || isCallable(it) || isArray(it)) return false;
+  try {
+    return !isBoxedPrimitive(it);
+  // `classof` reads `Symbol.toStringTag`, so a proxy could throw - it has no internal slots anyway
+  } catch (error) {
+    return true;
+  }
+};
+
+// the engine unwraps it in the same order as it would read the original property,
+// so the property is read lazily and `toJSON` is called once and with the original key
+var createElementHolder = function (holder, key) {
+  return {
+    toJSON: function () {
+      var element = holder[key];
+      if (isObject(element) || typeof element == 'bigint') {
+        var elementToJSON = element.toJSON;
+        if (isCallable(elementToJSON)) element = functionCall(elementToJSON, element, key);
+      } return element;
+    }
+  };
+};
+
+// own keys of objects are sorted - integer-like keys are moved to the beginning,
+// so such keys should be marked and restored in the serialized string
+var getKeyPrefix = function (propertyList) {
+  for (var i = 0, length = propertyList.length; i < length; i++) {
+    if (exec$2(digits, propertyList[i])) return KEY_MARK;
+  } return '';
+};
+
+// `SerializeJSONObject` iterates the property list, so the value is replaced with an object with keys in this order
+var createOrderedObject = function (value, propertyList, keyPrefix) {
+  // keys are not marked if the property list has no integer-like keys, so `Object.prototype`
+  // with a setter, a non-writable property or `__proto__` should not intercept the assignment
+  var ordered = objectCreate(null);
+  for (var i = 0, length = propertyList.length; i < length; i++) {
+    var key = propertyList[i];
+    ordered[keyPrefix + key] = createElementHolder(value, key);
+  }
+  ordered[END_MARK] = null;
+  return ordered;
+};
+
+// `JSON.stringify` method
+// https://tc39.es/ecma262/#sec-json.stringify
+// https://github.com/tc39/proposal-json-parse-with-source
+if ($stringify) _export({ target: 'JSON', stat: true, arity: 3, forced: WRONG_SYMBOLS_CONVERSION || ILL_FORMED_UNICODE || !nativeRawJson }, {
+  stringify: function stringify(text, replacer, space) {
+    var replacerFunction = isCallable(replacer) ? replacer : undefined;
+    var propertyList = replacerFunction ? undefined : getPropertyList(replacer);
+    var keyPrefix = propertyList && getKeyPrefix(propertyList);
+    var rawStrings = [];
+    var openObjects = [];
+    var parentOrdered = [];
+    var currentOrdered;
+    var marked = false;
+    var root = true;
+
+    var json = stringifyWithProperSymbolsConversion(text, function (key, value) {
+      // some old implementations (like WebKit) could pass numbers as keys
+      key = $String$4(key);
+
+      if (propertyList) {
+        if (key === END_MARK) {
+          pop(openObjects);
+          currentOrdered = pop(parentOrdered);
+          return;
+        }
+        if (root) root = false;
+        // the innermost reordered object already contains only keys of the property list and arrays are not
+        // affected by it, the rest of objects (like objects with a fake `Symbol.toStringTag`) are filtered here
+        else if (this !== currentOrdered && !isArray(this) && !includes(propertyList, key)) return;
+      } else if (replacerFunction) value = functionCall(replacerFunction, this, key, value);
+
+      if (isRawJSONValue(value)) {
+        if (nativeRawJson) return value;
+        marked = true;
+        return RAW_MARK + (push$2(rawStrings, value.rawJSON) - 1);
+      }
+
+      if (propertyList && isSerializedAsObject(value)) {
+        // reordered objects are new each time, so cycles should be detected before the engine does it
+        if (includes(openObjects, value)) throw new $TypeError$6('Converting circular structure to JSON');
+        var ordered = createOrderedObject(value, propertyList, keyPrefix);
+        push$2(openObjects, value);
+        push$2(parentOrdered, currentOrdered);
+        currentOrdered = ordered;
+        if (keyPrefix) marked = true;
+        return ordered;
+      }
+
+      return value;
+    }, space);
+
+    if (typeof json != 'string') return json;
+
+    if (ILL_FORMED_UNICODE) json = replace(json, surrogates, fixIllFormedJSON);
+
+    if (!marked) return json;
+
+    var result = '';
+    var length = json.length;
+
+    for (var i = 0; i < length; i++) {
+      var chr = charAt(json, i);
+      if (chr === '"') {
+        var end = parseJsonString(json, ++i).end - 1;
+        var string = slice$1(json, i, end);
+        if (slice$1(string, 0, RAW_MARK_LENGTH) === RAW_MARK) result += rawStrings[slice$1(string, RAW_MARK_LENGTH)];
+        else if (slice$1(string, 0, KEY_MARK_LENGTH) === KEY_MARK) result += '"' + slice$1(string, KEY_MARK_LENGTH) + '"';
+        else result += '"' + string + '"';
+        i = end;
+      } else result += chr;
+    }
+
+    return result;
+  }
+});
+
+// V8 ~ Chrome 38 and 39 `Object.getOwnPropertySymbols` fails on primitives
+// https://bugs.chromium.org/p/v8/issues/detail?id=3443
+var FORCED = !symbolConstructorDetection || fails(function () { objectGetOwnPropertySymbols.f(1); });
+
+// `Object.getOwnPropertySymbols` method
+// https://tc39.es/ecma262/#sec-object.getownpropertysymbols
+_export({ target: 'Object', stat: true, forced: FORCED }, {
+  getOwnPropertySymbols: function getOwnPropertySymbols(it) {
+    var $getOwnPropertySymbols = objectGetOwnPropertySymbols.f;
+    return $getOwnPropertySymbols ? $getOwnPropertySymbols(toObject(it)) : [];
+  }
+});
+
+var NativeSymbol = globalThis_1.Symbol;
+var SymbolPrototype$1 = NativeSymbol && NativeSymbol.prototype;
+
+if (descriptors && isCallable(NativeSymbol) && (!('description' in SymbolPrototype$1) ||
+  // Safari 12 bug
+  NativeSymbol().description !== undefined
+)) {
+  var EmptyStringDescriptionStore = {};
+  // wrap Symbol constructor for correct work with undefined description
+  var SymbolWrapper = function Symbol() {
+    var description = arguments.length < 1 || arguments[0] === undefined ? undefined : toString_1(arguments[0]);
+    var result = objectIsPrototypeOf(SymbolPrototype$1, this)
+      // eslint-disable-next-line sonarjs/inconsistent-function-call -- ok
+      ? new NativeSymbol(description)
+      // in Edge 13, String(Symbol(undefined)) === 'Symbol(undefined)'
+      : description === undefined ? NativeSymbol() : NativeSymbol(description);
+    if (description === '') EmptyStringDescriptionStore[result] = true;
+    return result;
+  };
+
+  copyConstructorProperties(SymbolWrapper, NativeSymbol);
+  // wrap Symbol.for for correct handling of empty string descriptions
+  var nativeFor = SymbolWrapper['for'];
+  SymbolWrapper['for'] = { 'for': function (key) {
+    var stringKey = toString_1(key);
+    var symbol = functionCall(nativeFor, this, stringKey);
+    if (stringKey === '') EmptyStringDescriptionStore[symbol] = true;
+    return symbol;
+  } }['for'];
+  SymbolWrapper.prototype = SymbolPrototype$1;
+  SymbolPrototype$1.constructor = SymbolWrapper;
+
+  var NATIVE_SYMBOL = String(NativeSymbol('description detection')) === 'Symbol(description detection)';
+  var thisSymbolValue = functionUncurryThis(SymbolPrototype$1.valueOf);
+  var symbolDescriptiveString = functionUncurryThis(SymbolPrototype$1.toString);
+  var regexp = /^Symbol\((.*)\)[^)]+$/;
+  var replace$1 = functionUncurryThis(''.replace);
+  var stringSlice$1 = functionUncurryThis(''.slice);
+
+  defineBuiltInAccessor(SymbolPrototype$1, 'description', {
+    configurable: true,
+    get: function description() {
+      var symbol = thisSymbolValue(this);
+      if (hasOwnProperty_1(EmptyStringDescriptionStore, symbol)) return '';
+      var string = symbolDescriptiveString(symbol);
+      var desc = NATIVE_SYMBOL ? stringSlice$1(string, 7, -1) : replace$1(string, regexp, '$1');
+      return desc === '' ? undefined : desc;
+    }
+  });
+
+  _export({ global: true, constructor: true, forced: true }, {
+    Symbol: SymbolWrapper
+  });
+}
+
+// `Symbol.iterator` well-known symbol
+// https://tc39.es/ecma262/#sec-symbol.iterator
+wellKnownSymbolDefine('iterator');
+
+// `Symbol.toPrimitive` well-known symbol
+// https://tc39.es/ecma262/#sec-symbol.toprimitive
+wellKnownSymbolDefine('toPrimitive');
+
+// `Symbol.prototype[@@toPrimitive]` method
+// https://tc39.es/ecma262/#sec-symbol.prototype-@@toprimitive
+symbolDefineToPrimitive();
+
+var $TypeError$7 = TypeError;
+var MAX_SAFE_INTEGER = 0x1FFFFFFFFFFFFF; // 2 ** 53 - 1 == 9007199254740991
+
+var doesNotExceedSafeInteger = function (it) {
+  if (it > MAX_SAFE_INTEGER) throw new $TypeError$7('Maximum allowed index exceeded');
+  return it;
+};
+
+var $TypeError$8 = TypeError;
+// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+var getOwnPropertyDescriptor$2 = Object.getOwnPropertyDescriptor;
+
+// Safari < 13 does not throw an error in this case
+var SILENT_ON_NON_WRITABLE_LENGTH_SET = descriptors && !function () {
+  // makes no sense without proper strict mode support
+  if (this !== undefined) return true;
+  try {
+    // eslint-disable-next-line es/no-object-defineproperty -- safe
+    Object.defineProperty([], 'length', { writable: false }).length = 1;
+  } catch (error) {
+    return error instanceof TypeError;
+  }
+}();
+
+var arraySetLength = SILENT_ON_NON_WRITABLE_LENGTH_SET ? function (O, length) {
+  if (isArray(O) && !getOwnPropertyDescriptor$2(O, 'length').writable) {
+    throw new $TypeError$8('Cannot set read only .length');
+  } return O.length = length;
+} : function (O, length) {
+  return O.length = length;
+};
+
+var SPECIES$1 = wellKnownSymbol('species');
+
+var arrayMethodHasSpeciesSupport = function (METHOD_NAME) {
+  // We can't use this feature detection in V8 since it causes
+  // deoptimization and serious performance degradation
+  // https://github.com/zloirock/core-js/issues/677
+  return environmentV8Version >= 51 || !fails(function () {
+    var array = [];
+    var constructor = array.constructor = {};
+    constructor[SPECIES$1] = function () {
+      return { foo: 1 };
+    };
+    return array[METHOD_NAME](Boolean).foo !== 1;
+  });
+};
+
+var IS_CONCAT_SPREADABLE = wellKnownSymbol('isConcatSpreadable');
+
+// We can't use this feature detection in V8 since it causes
+// deoptimization and serious performance degradation
+// https://github.com/zloirock/core-js/issues/679
+var IS_CONCAT_SPREADABLE_SUPPORT = environmentV8Version >= 51 || !fails(function () {
+  var array = [];
+  array[IS_CONCAT_SPREADABLE] = false;
+  return array.concat()[0] !== array;
+});
+
+var isConcatSpreadable = function (O) {
+  if (!isObject(O)) return false;
+  var spreadable = O[IS_CONCAT_SPREADABLE];
+  return spreadable !== undefined ? !!spreadable : isArray(O);
+};
+
+var FORCED$1 = !IS_CONCAT_SPREADABLE_SUPPORT || !arrayMethodHasSpeciesSupport('concat');
+
+// `Array.prototype.concat` method
+// https://tc39.es/ecma262/#sec-array.prototype.concat
+// with adding support of @@isConcatSpreadable and @@species
+_export({ target: 'Array', proto: true, arity: 1, forced: FORCED$1 }, {
+  // eslint-disable-next-line no-unused-vars -- required for `.length`
+  concat: function concat(arg) {
+    var O = toObject(this);
+    var A = arraySpeciesCreate(O, 0);
+    var n = 0;
+    var i, k, length, len, E;
+    for (i = -1, length = arguments.length; i < length; i++) {
+      E = i === -1 ? O : arguments[i];
+      if (isConcatSpreadable(E)) {
+        len = lengthOfArrayLike(E);
+        doesNotExceedSafeInteger(n + len);
+        for (k = 0; k < len; k++, n++) if (k in E) createProperty(A, n, E[k]);
+      } else {
+        doesNotExceedSafeInteger(n + 1);
+        createProperty(A, n++, E);
+      }
+    }
+    arraySetLength(A, n);
+    return A;
+  }
+});
+
+var $filter = arrayIteration.filter;
+
+
+var HAS_SPECIES_SUPPORT = arrayMethodHasSpeciesSupport('filter');
+
+// `Array.prototype.filter` method
+// https://tc39.es/ecma262/#sec-array.prototype.filter
+// with adding support of @@species
+_export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT }, {
+  filter: function filter(callbackfn /* , thisArg */) {
+    return $filter(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
+  }
+});
+
+var defineProperty$3 = objectDefineProperty.f;
+
+var UNSCOPABLES = wellKnownSymbol('unscopables');
+var ArrayPrototype = Array.prototype;
+
+// Array.prototype[@@unscopables]
+// https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
+if (ArrayPrototype[UNSCOPABLES] === undefined) {
+  defineProperty$3(ArrayPrototype, UNSCOPABLES, {
+    configurable: true,
+    value: objectCreate(null)
+  });
+}
+
+// add a key to Array.prototype[@@unscopables]
+var addToUnscopables = function (key) {
+  ArrayPrototype[UNSCOPABLES][key] = true;
+};
+
+var iterators = Object.create ? Object.create(null) : {};
+
+var correctPrototypeGetter = !fails(function () {
+  function F() { /* empty */ }
+  F.prototype.constructor = null;
+  // eslint-disable-next-line es/no-object-getprototypeof -- required for testing
+  return Object.getPrototypeOf(new F()) !== F.prototype;
+});
+
+var IE_PROTO$1 = sharedKey('IE_PROTO');
+var $Object$4 = Object;
+var ObjectPrototype$1 = $Object$4.prototype;
+
+// `Object.getPrototypeOf` method
+// https://tc39.es/ecma262/#sec-object.getprototypeof
+// eslint-disable-next-line es/no-object-getprototypeof -- safe
+var objectGetPrototypeOf = correctPrototypeGetter ? $Object$4.getPrototypeOf : function (O) {
+  var object = toObject(O);
+  if (hasOwnProperty_1(object, IE_PROTO$1)) return object[IE_PROTO$1];
+  var constructor = object.constructor;
+  if (isCallable(constructor) && object instanceof constructor) {
+    return constructor.prototype;
+  } return object instanceof $Object$4 ? ObjectPrototype$1 : null;
+};
+
+var ITERATOR = wellKnownSymbol('iterator');
+var BUGGY_SAFARI_ITERATORS = false;
+
+// `%IteratorPrototype%` object
+// https://tc39.es/ecma262/#sec-%iteratorprototype%-object
+var IteratorPrototype, PrototypeOfArrayIteratorPrototype, arrayIterator;
+
+/* eslint-disable es/no-array-prototype-keys -- safe */
+if ([].keys) {
+  arrayIterator = [].keys();
+  // Safari 8 has buggy iterators w/o `next`
+  if (!('next' in arrayIterator)) BUGGY_SAFARI_ITERATORS = true;
+  else {
+    PrototypeOfArrayIteratorPrototype = objectGetPrototypeOf(objectGetPrototypeOf(arrayIterator));
+    if (PrototypeOfArrayIteratorPrototype !== Object.prototype) IteratorPrototype = PrototypeOfArrayIteratorPrototype;
+  }
+}
+
+var NEW_ITERATOR_PROTOTYPE = !isObject(IteratorPrototype) || fails(function () {
+  var test = {};
+  // FF44- legacy iterators case
+  return IteratorPrototype[ITERATOR].call(test) !== test;
+});
+
+if (NEW_ITERATOR_PROTOTYPE) IteratorPrototype = {};
+
+// `%IteratorPrototype%[@@iterator]()` method
+// https://tc39.es/ecma262/#sec-%iteratorprototype%-@@iterator
+if (!isCallable(IteratorPrototype[ITERATOR])) {
+  defineBuiltIn(IteratorPrototype, ITERATOR, function () {
+    return this;
+  });
+}
+
+var iteratorsCore = {
+  IteratorPrototype: IteratorPrototype,
+  BUGGY_SAFARI_ITERATORS: BUGGY_SAFARI_ITERATORS
+};
+
+var IteratorPrototype$1 = iteratorsCore.IteratorPrototype;
+
+
+
+
+
+var returnThis = function () { return this; };
+
+var iteratorCreateConstructor = function (IteratorConstructor, NAME, next, ENUMERABLE_NEXT) {
+  var TO_STRING_TAG = NAME + ' Iterator';
+  IteratorConstructor.prototype = objectCreate(IteratorPrototype$1, { next: createPropertyDescriptor(+!ENUMERABLE_NEXT, next) });
+  setToStringTag(IteratorConstructor, TO_STRING_TAG, false);
+  iterators[TO_STRING_TAG] = returnThis;
+  return IteratorConstructor;
+};
+
+var functionUncurryThisAccessor = function (object, key, method) {
+  try {
+    // eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+    return functionUncurryThis(aCallable(Object.getOwnPropertyDescriptor(object, key)[method]));
+  } catch (error) { /* empty */ }
+};
+
+var isPossiblePrototype = function (argument) {
+  return isObject(argument) || argument === null;
+};
+
+var $String$5 = String;
+var $TypeError$9 = TypeError;
+
+var aPossiblePrototype = function (argument) {
+  if (isPossiblePrototype(argument)) return argument;
+  throw new $TypeError$9("Can't set " + $String$5(argument) + ' as a prototype');
+};
+
+/* eslint-disable no-proto -- safe */
+
+
+
+
+
+// `Object.setPrototypeOf` method
+// https://tc39.es/ecma262/#sec-object.setprototypeof
+// Works with __proto__ only. Old v8 can't work with null proto objects.
+// eslint-disable-next-line es/no-object-setprototypeof -- safe
+var objectSetPrototypeOf = Object.setPrototypeOf || ('__proto__' in {} ? function () {
+  var CORRECT_SETTER = false;
+  var test = {};
+  var setter;
+  try {
+    setter = functionUncurryThisAccessor(Object.prototype, '__proto__', 'set');
+    setter(test, []);
+    CORRECT_SETTER = test instanceof Array;
+  } catch (error) { /* empty */ }
+  return function setPrototypeOf(O, proto) {
+    requireObjectCoercible(O);
+    aPossiblePrototype(proto);
+    if (!isObject(O)) return O;
+    if (CORRECT_SETTER) setter(O, proto);
+    else O.__proto__ = proto;
+    return O;
+  };
+}() : undefined);
+
+var PROPER_FUNCTION_NAME = functionName.PROPER;
+var CONFIGURABLE_FUNCTION_NAME = functionName.CONFIGURABLE;
+var IteratorPrototype$2 = iteratorsCore.IteratorPrototype;
+var BUGGY_SAFARI_ITERATORS$1 = iteratorsCore.BUGGY_SAFARI_ITERATORS;
+var ITERATOR$1 = wellKnownSymbol('iterator');
+var KEYS = 'keys';
+var VALUES = 'values';
+var ENTRIES = 'entries';
+
+var returnThis$1 = function () { return this; };
+
+var iteratorDefine = function (Iterable, NAME, IteratorConstructor, next, DEFAULT, IS_SET, FORCED) {
+  iteratorCreateConstructor(IteratorConstructor, NAME, next);
+
+  var getIterationMethod = function (KIND) {
+    if (KIND === DEFAULT && defaultIterator) return defaultIterator;
+    if (!BUGGY_SAFARI_ITERATORS$1 && KIND && KIND in IterablePrototype) return IterablePrototype[KIND];
+
+    switch (KIND) {
+      case KEYS: return function keys() { return new IteratorConstructor(this, KIND); };
+      case VALUES: return function values() { return new IteratorConstructor(this, KIND); };
+      case ENTRIES: return function entries() { return new IteratorConstructor(this, KIND); };
+    }
+
+    return function () { return new IteratorConstructor(this); };
+  };
+
+  var TO_STRING_TAG = NAME + ' Iterator';
+  var INCORRECT_VALUES_NAME = false;
+  var IterablePrototype = Iterable.prototype;
+  var nativeIterator = IterablePrototype[ITERATOR$1]
+    || IterablePrototype['@@iterator']
+    || DEFAULT && IterablePrototype[DEFAULT];
+  var defaultIterator = !BUGGY_SAFARI_ITERATORS$1 && nativeIterator || getIterationMethod(DEFAULT);
+  var anyNativeIterator = NAME === 'Array' ? IterablePrototype.entries || nativeIterator : nativeIterator;
+  var CurrentIteratorPrototype, methods, KEY;
+
+  // fix native
+  if (anyNativeIterator) {
+    CurrentIteratorPrototype = objectGetPrototypeOf(anyNativeIterator.call(new Iterable()));
+    if (CurrentIteratorPrototype !== Object.prototype && CurrentIteratorPrototype.next) {
+      if ( objectGetPrototypeOf(CurrentIteratorPrototype) !== IteratorPrototype$2) {
+        if (objectSetPrototypeOf) {
+          objectSetPrototypeOf(CurrentIteratorPrototype, IteratorPrototype$2);
+        } else if (!isCallable(CurrentIteratorPrototype[ITERATOR$1])) {
+          defineBuiltIn(CurrentIteratorPrototype, ITERATOR$1, returnThis$1);
+        }
+      }
+      // Set @@toStringTag to native iterators
+      setToStringTag(CurrentIteratorPrototype, TO_STRING_TAG, true);
+    }
+  }
+
+  // fix Array.prototype.{ values, @@iterator }.name in V8 / FF
+  if (PROPER_FUNCTION_NAME && DEFAULT === VALUES && nativeIterator && nativeIterator.name !== VALUES) {
+    if ( CONFIGURABLE_FUNCTION_NAME) {
+      createNonEnumerableProperty(IterablePrototype, 'name', VALUES);
+    } else {
+      INCORRECT_VALUES_NAME = true;
+      defaultIterator = function values() { return functionCall(nativeIterator, this); };
+    }
+  }
+
+  // export additional methods
+  if (DEFAULT) {
+    methods = {
+      values: getIterationMethod(VALUES),
+      keys: IS_SET ? defaultIterator : getIterationMethod(KEYS),
+      entries: getIterationMethod(ENTRIES)
+    };
+    if (FORCED) for (KEY in methods) {
+      if (BUGGY_SAFARI_ITERATORS$1 || INCORRECT_VALUES_NAME || !(KEY in IterablePrototype)) {
+        defineBuiltIn(IterablePrototype, KEY, methods[KEY]);
+      }
+    } else _export({ target: NAME, proto: true, forced: BUGGY_SAFARI_ITERATORS$1 || INCORRECT_VALUES_NAME }, methods);
+  }
+
+  // define iterator
+  if ( IterablePrototype[ITERATOR$1] !== defaultIterator) {
+    defineBuiltIn(IterablePrototype, ITERATOR$1, defaultIterator, { name: DEFAULT });
+  }
+  iterators[NAME] = defaultIterator;
+
+  return methods;
+};
+
+// `CreateIterResultObject` abstract operation
+// https://tc39.es/ecma262/#sec-createiterresultobject
+var createIterResultObject = function (value, done) {
+  return { value: value, done: done };
+};
+
+var defineProperty$4 = objectDefineProperty.f;
+
+
+
+
+
+var ARRAY_ITERATOR = 'Array Iterator';
+var setInternalState$1 = internalState.set;
+var getInternalState$2 = internalState.getterFor(ARRAY_ITERATOR);
+
+// `Array.prototype.entries` method
+// https://tc39.es/ecma262/#sec-array.prototype.entries
+// `Array.prototype.keys` method
+// https://tc39.es/ecma262/#sec-array.prototype.keys
+// `Array.prototype.values` method
+// https://tc39.es/ecma262/#sec-array.prototype.values
+// `Array.prototype[@@iterator]` method
+// https://tc39.es/ecma262/#sec-array.prototype-@@iterator
+// `CreateArrayIterator` internal method
+// https://tc39.es/ecma262/#sec-createarrayiterator
+var es_array_iterator = iteratorDefine(Array, 'Array', function (iterated, kind) {
+  setInternalState$1(this, {
+    type: ARRAY_ITERATOR,
+    target: toIndexedObject(iterated), // target
+    index: 0,                          // next index
+    kind: kind                         // kind
+  });
+// `%ArrayIteratorPrototype%.next` method
+// https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
+}, function () {
+  var state = getInternalState$2(this);
+  var target = state.target;
+  var index = state.index++;
+  if (!target || index >= target.length) {
+    state.target = null;
+    return createIterResultObject(undefined, true);
+  }
+  switch (state.kind) {
+    case 'keys': return createIterResultObject(index, false);
+    case 'values': return createIterResultObject(target[index], false);
+  } return createIterResultObject([index, target[index]], false);
+}, 'values');
+
+// argumentsList[@@iterator] is %ArrayProto_values%
+// https://tc39.es/ecma262/#sec-createunmappedargumentsobject
+// https://tc39.es/ecma262/#sec-createmappedargumentsobject
+var values = iterators.Arguments = iterators.Array;
+
+// https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
+addToUnscopables('keys');
+addToUnscopables('values');
+addToUnscopables('entries');
+
+// V8 ~ Chrome 45- bug
+if ( descriptors && values.name !== 'values') try {
+  defineProperty$4(values, 'name', { value: 'values' });
+} catch (error) { /* empty */ }
+
+var $TypeError$a = TypeError;
+
+// `Date.prototype[@@toPrimitive](hint)` method implementation
+// https://tc39.es/ecma262/#sec-date.prototype-@@toprimitive
+var dateToPrimitive = function (hint) {
+  anObject(this);
+  if (hint === 'string' || hint === 'default') hint = 'string';
+  else if (hint !== 'number') throw new $TypeError$a('Incorrect hint');
+  return ordinaryToPrimitive(this, hint);
+};
+
+var TO_PRIMITIVE$1 = wellKnownSymbol('toPrimitive');
+var DatePrototype = Date.prototype;
+
+// `Date.prototype[@@toPrimitive]` method
+// https://tc39.es/ecma262/#sec-date.prototype-@@toprimitive
+if (!hasOwnProperty_1(DatePrototype, TO_PRIMITIVE$1)) {
+  defineBuiltIn(DatePrototype, TO_PRIMITIVE$1, dateToPrimitive);
+}
+
+var FUNCTION_NAME_EXISTS = functionName.EXISTS;
+
+
+
+var FunctionPrototype$2 = Function.prototype;
+var functionToString$1 = functionUncurryThis(FunctionPrototype$2.toString);
+var nameRE = /function\b(?:\s|\/\*[\S\s]*?\*\/|\/\/[^\n\r]*[\n\r]+)*([^\s(/]*)/;
+var regExpExec = functionUncurryThis(nameRE.exec);
+var NAME = 'name';
+
+// Function instances `.name` property
+// https://tc39.es/ecma262/#sec-function-instances-name
+if (descriptors && !FUNCTION_NAME_EXISTS) {
+  defineBuiltInAccessor(FunctionPrototype$2, NAME, {
+    configurable: true,
+    get: function () {
+      try {
+        return regExpExec(nameRE, functionToString$1(this))[1];
+      } catch (error) {
+        return '';
+      }
+    }
+  });
+}
+
+// makes subclassing work correct for wrapped built-ins
+var inheritIfRequired = function ($this, dummy, Wrapper) {
+  var NewTarget, NewTargetPrototype;
+  if (
+    // it can work only with native `setPrototypeOf`
+    objectSetPrototypeOf &&
+    // we haven't completely correct pre-ES6 way for getting `new.target`, so use this
+    isCallable(NewTarget = dummy.constructor) &&
+    NewTarget !== Wrapper &&
+    isObject(NewTargetPrototype = NewTarget.prototype) &&
+    NewTargetPrototype !== Wrapper.prototype
+  ) objectSetPrototypeOf($this, NewTargetPrototype);
+  return $this;
+};
+
+// a string of all valid unicode whitespaces
+var whitespaces = '\u0009\u000A\u000B\u000C\u000D\u0020\u00A0\u1680\u2000\u2001\u2002' +
+  '\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000\u2028\u2029\uFEFF';
+
+var replace$2 = functionUncurryThis(''.replace);
+var ltrim = RegExp('^[' + whitespaces + ']+');
+var rtrim = RegExp('(^|[^' + whitespaces + '])[' + whitespaces + ']+$');
+
+// `String.prototype.{ trim, trimStart, trimEnd, trimLeft, trimRight }` methods implementation
+var createMethod$2 = function (TYPE) {
+  return function ($this) {
+    var string = toString_1(requireObjectCoercible($this));
+    if (TYPE & 1) string = replace$2(string, ltrim, '');
+    if (TYPE & 2) string = replace$2(string, rtrim, '$1');
+    return string;
+  };
+};
+
+var stringTrim = {
+  // `String.prototype.{ trimLeft, trimStart }` methods
+  // https://tc39.es/ecma262/#sec-string.prototype.trimstart
+  start: createMethod$2(1),
+  // `String.prototype.{ trimRight, trimEnd }` methods
+  // https://tc39.es/ecma262/#sec-string.prototype.trimend
+  end: createMethod$2(2),
+  // `String.prototype.trim` method
+  // https://tc39.es/ecma262/#sec-string.prototype.trim
+  trim: createMethod$2(3)
+};
+
+var getOwnPropertyNames = objectGetOwnPropertyNames.f;
+var getOwnPropertyDescriptor$3 = objectGetOwnPropertyDescriptor.f;
+var defineProperty$5 = objectDefineProperty.f;
+
+var trim = stringTrim.trim;
+
+var NUMBER = 'Number';
+var NativeNumber = globalThis_1[NUMBER];
+var PureNumberNamespace = path[NUMBER];
+var NumberPrototype = NativeNumber.prototype;
+var TypeError$3 = globalThis_1.TypeError;
+var stringSlice$2 = functionUncurryThis(''.slice);
+var charCodeAt$1 = functionUncurryThis(''.charCodeAt);
+
+// `ToNumeric` abstract operation
+// https://tc39.es/ecma262/#sec-tonumeric
+var toNumeric = function (value) {
+  var primValue = toPrimitive(value, 'number');
+  return typeof primValue == 'bigint' ? primValue : toNumber(primValue);
+};
+
+// `ToNumber` abstract operation
+// https://tc39.es/ecma262/#sec-tonumber
+var toNumber = function (argument) {
+  var it = toPrimitive(argument, 'number');
+  var first, third, radix, maxCode, digits, length, index, code;
+  if (isSymbol(it)) throw new TypeError$3('Cannot convert a Symbol value to a number');
+  if (typeof it == 'string' && it.length > 2) {
+    it = trim(it);
+    first = charCodeAt$1(it, 0);
+    if (first === 43 || first === 45) {
+      third = charCodeAt$1(it, 2);
+      if (third === 88 || third === 120) return NaN; // Number('+0x1') should be NaN, old V8 fix
+    } else if (first === 48) {
+      switch (charCodeAt$1(it, 1)) {
+        // fast equal of /^0b[01]+$/i
+        case 66:
+        case 98:
+          radix = 2;
+          maxCode = 49;
+          break;
+        // fast equal of /^0o[0-7]+$/i
+        case 79:
+        case 111:
+          radix = 8;
+          maxCode = 55;
+          break;
+        default:
+          return +it;
+      }
+      digits = stringSlice$2(it, 2);
+      length = digits.length;
+      for (index = 0; index < length; index++) {
+        code = charCodeAt$1(digits, index);
+        // parseInt parses a string to a first unavailable symbol
+        // but ToNumber should return NaN if a string contains unavailable symbols
+        if (code < 48 || code > maxCode) return NaN;
+      } return parseInt(digits, radix);
+    }
+  } return +it;
+};
+
+var FORCED$2 = isForced_1(NUMBER, !NativeNumber(' 0o1') || !NativeNumber('0b1') || NativeNumber('+0x1'));
+
+var calledWithNew = function (dummy) {
+  // includes check on 1..constructor(foo) case
+  return objectIsPrototypeOf(NumberPrototype, dummy) && fails(function () { thisNumberValue(dummy); });
+};
+
+// `Number` constructor
+// https://tc39.es/ecma262/#sec-number-constructor
+var NumberWrapper = function Number(value) {
+  var n = arguments.length < 1 ? 0 : NativeNumber(toNumeric(value));
+  return calledWithNew(this) ? inheritIfRequired(Object(n), this, NumberWrapper) : n;
+};
+
+NumberWrapper.prototype = NumberPrototype;
+if (FORCED$2 && !isPure) NumberPrototype.constructor = NumberWrapper;
+
+_export({ global: true, constructor: true, wrap: true, forced: FORCED$2 }, {
+  Number: NumberWrapper
+});
+
+// Use `internal/copy-constructor-properties` helper in `core-js@4`
+var copyConstructorProperties$1 = function (target, source) {
+  for (var keys = descriptors ? getOwnPropertyNames(source) : (
+    // ES3:
+    'MAX_VALUE,MIN_VALUE,NaN,NEGATIVE_INFINITY,POSITIVE_INFINITY,' +
+    // ES2015 (in case, if modules with ES2015 Number statics required before):
+    'EPSILON,MAX_SAFE_INTEGER,MIN_SAFE_INTEGER,isFinite,isInteger,isNaN,isSafeInteger,parseFloat,parseInt,' +
+    // ESNext
+    'fromString,range'
+  ).split(','), j = 0, key; keys.length > j; j++) {
+    if (hasOwnProperty_1(source, key = keys[j]) && !hasOwnProperty_1(target, key)) {
+      defineProperty$5(target, key, getOwnPropertyDescriptor$3(source, key));
+    }
+  }
+};
+if (FORCED$2 || isPure) copyConstructorProperties$1(path[NUMBER], NativeNumber);
+
+var nativeGetOwnPropertyDescriptor$1 = objectGetOwnPropertyDescriptor.f;
+
+
+var FORCED$3 = !descriptors || fails(function () { nativeGetOwnPropertyDescriptor$1(1); });
+
+// `Object.getOwnPropertyDescriptor` method
+// https://tc39.es/ecma262/#sec-object.getownpropertydescriptor
+_export({ target: 'Object', stat: true, forced: FORCED$3, sham: !descriptors }, {
+  getOwnPropertyDescriptor: function getOwnPropertyDescriptor(it, key) {
+    return nativeGetOwnPropertyDescriptor$1(toIndexedObject(it), key);
+  }
+});
+
+// `Object.getOwnPropertyDescriptors` method
+// https://tc39.es/ecma262/#sec-object.getownpropertydescriptors
+_export({ target: 'Object', stat: true, sham: !descriptors }, {
+  getOwnPropertyDescriptors: function getOwnPropertyDescriptors(object) {
+    var O = toIndexedObject(object);
+    var getOwnPropertyDescriptor = objectGetOwnPropertyDescriptor.f;
+    var keys = ownKeys(O);
+    var result = {};
+    var index = 0;
+    var key, descriptor;
+    while (keys.length > index) {
+      descriptor = getOwnPropertyDescriptor(O, key = keys[index++]);
+      if (descriptor !== undefined) createProperty(result, key, descriptor);
+    }
+    return result;
+  }
+});
+
+var FAILS_ON_PRIMITIVES = fails(function () { objectKeys(1); });
+
+// `Object.keys` method
+// https://tc39.es/ecma262/#sec-object.keys
+_export({ target: 'Object', stat: true, forced: FAILS_ON_PRIMITIVES }, {
+  keys: function keys(it) {
+    return objectKeys(toObject(it));
+  }
+});
+
+// `Object.prototype.toString` method implementation
+// https://tc39.es/ecma262/#sec-object.prototype.tostring
+var objectToString = toStringTagSupport ? {}.toString : function toString() {
+  return '[object ' + classof(this) + ']';
+};
+
+// `Object.prototype.toString` method
+// https://tc39.es/ecma262/#sec-object.prototype.tostring
+if (!toStringTagSupport) {
+  defineBuiltIn(Object.prototype, 'toString', objectToString, { unsafe: true });
+}
+
+// babel-minify and Closure Compiler transpiles RegExp('.', 'd') -> /./d and it causes SyntaxError
+var RegExp$1 = globalThis_1.RegExp;
+
+var FLAGS_GETTER_IS_CORRECT = !fails(function () {
+  var INDICES_SUPPORT = true;
+  try {
+    RegExp$1('.', 'd');
+  } catch (error) {
+    INDICES_SUPPORT = false;
+  }
+
+  var O = {};
+  // modern V8 bug
+  var calls = '';
+  var expected = INDICES_SUPPORT ? 'dgimsy' : 'gimsy';
+
+  var addGetter = function (key, chr) {
+    // eslint-disable-next-line es/no-object-defineproperty -- safe
+    Object.defineProperty(O, key, { get: function () {
+      calls += chr;
+      return true;
+    } });
+  };
+
+  var pairs = {
+    dotAll: 's',
+    global: 'g',
+    ignoreCase: 'i',
+    multiline: 'm',
+    sticky: 'y'
+  };
+
+  if (INDICES_SUPPORT) pairs.hasIndices = 'd';
+
+  for (var key in pairs) addGetter(key, pairs[key]);
+
+  // eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+  var result = Object.getOwnPropertyDescriptor(RegExp$1.prototype, 'flags').get.call(O);
+
+  return result !== expected || calls !== expected;
+});
+
+var regexpFlagsDetection = { correct: FLAGS_GETTER_IS_CORRECT };
+
+// `RegExp.prototype.flags` getter implementation
+// https://tc39.es/ecma262/#sec-get-regexp.prototype.flags
+var regexpFlags = function () {
+  var that = anObject(this);
+  var result = '';
+  if (that.hasIndices) result += 'd';
+  if (that.global) result += 'g';
+  if (that.ignoreCase) result += 'i';
+  if (that.multiline) result += 'm';
+  if (that.dotAll) result += 's';
+  if (that.unicode) result += 'u';
+  if (that.unicodeSets) result += 'v';
+  if (that.sticky) result += 'y';
+  return result;
+};
+
+var RegExpPrototype = RegExp.prototype;
+
+var regexpGetFlags = regexpFlagsDetection.correct ? function (it) {
+  return it.flags;
+} : function (it) {
+  return (!regexpFlagsDetection.correct && objectIsPrototypeOf(RegExpPrototype, it) && !hasOwnProperty_1(it, 'flags'))
+    ? functionCall(regexpFlags, it)
+    : it.flags;
+};
+
+var PROPER_FUNCTION_NAME$1 = functionName.PROPER;
+
+
+
+
+
+
+var TO_STRING = 'toString';
+var RegExpPrototype$1 = RegExp.prototype;
+var nativeToString = RegExpPrototype$1[TO_STRING];
+
+var NOT_GENERIC = fails(function () { return nativeToString.call({ source: 'a', flags: 'b' }) !== '/a/b'; });
+// FF44- RegExp#toString has a wrong name
+var INCORRECT_NAME = PROPER_FUNCTION_NAME$1 && nativeToString.name !== TO_STRING;
+
+// `RegExp.prototype.toString` method
+// https://tc39.es/ecma262/#sec-regexp.prototype.tostring
+if (NOT_GENERIC || INCORRECT_NAME) {
+  defineBuiltIn(RegExpPrototype$1, TO_STRING, function toString() {
+    var R = anObject(this);
+    var pattern = toString_1(R.source);
+    var flags = toString_1(regexpGetFlags(R));
+    return '/' + pattern + '/' + flags;
+  }, { unsafe: true });
+}
+
+var charAt$1 = functionUncurryThis(''.charAt);
+var charCodeAt$2 = functionUncurryThis(''.charCodeAt);
+var stringSlice$3 = functionUncurryThis(''.slice);
+
+var createMethod$3 = function (CONVERT_TO_STRING) {
+  return function ($this, pos) {
+    var S = toString_1(requireObjectCoercible($this));
+    var position = toIntegerOrInfinity(pos);
+    var size = S.length;
+    var first, second;
+    if (position < 0 || position >= size) return CONVERT_TO_STRING ? '' : undefined;
+    first = charCodeAt$2(S, position);
+    return first < 0xD800 || first > 0xDBFF || position + 1 === size
+      || (second = charCodeAt$2(S, position + 1)) < 0xDC00 || second > 0xDFFF
+        ? CONVERT_TO_STRING
+          ? charAt$1(S, position)
+          : first
+        : CONVERT_TO_STRING
+          ? stringSlice$3(S, position, position + 2)
+          : (first - 0xD800 << 10) + (second - 0xDC00) + 0x10000;
+  };
+};
+
+var stringMultibyte = {
+  // `String.prototype.codePointAt` method
+  // https://tc39.es/ecma262/#sec-string.prototype.codepointat
+  codeAt: createMethod$3(false),
+  // `String.prototype.at` method
+  // https://github.com/mathiasbynens/String.prototype.at
+  charAt: createMethod$3(true)
+};
+
+var charAt$2 = stringMultibyte.charAt;
+
+
+
+
+
+var STRING_ITERATOR = 'String Iterator';
+var setInternalState$2 = internalState.set;
+var getInternalState$3 = internalState.getterFor(STRING_ITERATOR);
+
+// `String.prototype[@@iterator]` method
+// https://tc39.es/ecma262/#sec-string.prototype-@@iterator
+iteratorDefine(String, 'String', function (iterated) {
+  setInternalState$2(this, {
+    type: STRING_ITERATOR,
+    string: toString_1(iterated),
+    index: 0
+  });
+// `%StringIteratorPrototype%.next` method
+// https://tc39.es/ecma262/#sec-%stringiteratorprototype%.next
+}, function next() {
+  var state = getInternalState$3(this);
+  var string = state.string;
+  var index = state.index;
+  var point;
+  if (index >= string.length) return createIterResultObject(undefined, true);
+  point = charAt$2(string, index);
+  state.index += point.length;
+  return createIterResultObject(point, false);
+});
+
+// iterable DOM collections
+// flag - `iterable` interface - 'entries', 'keys', 'values', 'forEach' methods
+var domIterables = {
+  CSSRuleList: 0,
+  CSSStyleDeclaration: 0,
+  CSSValueList: 0,
+  ClientRectList: 0,
+  DOMRectList: 0,
+  DOMStringList: 0,
+  DOMTokenList: 1,
+  DataTransferItemList: 0,
+  FileList: 0,
+  HTMLAllCollection: 0,
+  HTMLCollection: 0,
+  HTMLFormElement: 0,
+  HTMLSelectElement: 0,
+  MediaList: 0,
+  MimeTypeArray: 0,
+  NamedNodeMap: 0,
+  NodeList: 1,
+  PaintRequestList: 0,
+  Plugin: 0,
+  PluginArray: 0,
+  SVGLengthList: 0,
+  SVGNumberList: 0,
+  SVGPathSegList: 0,
+  SVGPointList: 0,
+  SVGStringList: 0,
+  SVGTransformList: 0,
+  SourceBufferList: 0,
+  StyleSheetList: 0,
+  TextTrackCueList: 0,
+  TextTrackList: 0,
+  TouchList: 0
+};
+
+// in old WebKit versions, `element.classList` is not an instance of global `DOMTokenList`
+
+
+var classList = documentCreateElement('span').classList;
+var DOMTokenListPrototype = classList && classList.constructor && classList.constructor.prototype;
+
+var domTokenListPrototype = DOMTokenListPrototype === Object.prototype ? undefined : DOMTokenListPrototype;
+
+var arrayMethodIsStrict = function (METHOD_NAME, argument) {
+  var method = [][METHOD_NAME];
+  return !!method && fails(function () {
+    // eslint-disable-next-line no-useless-call -- required for testing
+    method.call(null, argument || function () { return 1; }, 1);
+  });
+};
+
+var $forEach$1 = arrayIteration.forEach;
+
+
+var STRICT_METHOD = arrayMethodIsStrict('forEach');
+
+// `Array.prototype.forEach` method implementation
+// https://tc39.es/ecma262/#sec-array.prototype.foreach
+var arrayForEach = !STRICT_METHOD ? function forEach(callbackfn /* , thisArg */) {
+  return $forEach$1(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
+// eslint-disable-next-line es/no-array-prototype-foreach -- safe
+} : [].forEach;
+
+var handlePrototype = function (CollectionPrototype) {
+  // some Chrome versions have non-configurable methods on DOMTokenList
+  if (CollectionPrototype && CollectionPrototype.forEach !== arrayForEach) try {
+    createNonEnumerableProperty(CollectionPrototype, 'forEach', arrayForEach);
+  } catch (error) {
+    CollectionPrototype.forEach = arrayForEach;
+  }
+};
+
+for (var COLLECTION_NAME in domIterables) {
+  if (domIterables[COLLECTION_NAME]) {
+    handlePrototype(globalThis_1[COLLECTION_NAME] && globalThis_1[COLLECTION_NAME].prototype);
+  }
+}
+
+handlePrototype(domTokenListPrototype);
+
+var ITERATOR$2 = wellKnownSymbol('iterator');
+var ArrayValues = es_array_iterator.values;
+
+var handlePrototype$1 = function (CollectionPrototype, COLLECTION_NAME) {
+  if (CollectionPrototype) {
+    // some Chrome versions have non-configurable methods on DOMTokenList
+    if (CollectionPrototype[ITERATOR$2] !== ArrayValues) try {
+      createNonEnumerableProperty(CollectionPrototype, ITERATOR$2, ArrayValues);
+    } catch (error) {
+      CollectionPrototype[ITERATOR$2] = ArrayValues;
+    }
+    setToStringTag(CollectionPrototype, COLLECTION_NAME, true);
+    if (domIterables[COLLECTION_NAME]) for (var METHOD_NAME in es_array_iterator) {
+      // some Chrome versions have non-configurable methods on DOMTokenList
+      if (CollectionPrototype[METHOD_NAME] !== es_array_iterator[METHOD_NAME]) try {
+        createNonEnumerableProperty(CollectionPrototype, METHOD_NAME, es_array_iterator[METHOD_NAME]);
+      } catch (error) {
+        CollectionPrototype[METHOD_NAME] = es_array_iterator[METHOD_NAME];
+      }
+    }
+  }
+};
+
+for (var COLLECTION_NAME$1 in domIterables) {
+  handlePrototype$1(globalThis_1[COLLECTION_NAME$1] && globalThis_1[COLLECTION_NAME$1].prototype, COLLECTION_NAME$1);
+}
+
+handlePrototype$1(domTokenListPrototype, 'DOMTokenList');
+
+(window["webpackJsonp"]=window["webpackJsonp"]||[]).push([["detail_product"],{
+
+/***/"./node_modules/babel-loader/lib/index.js?!./node_modules/vue-loader/lib/index.js?!./resources/src/views/app/pages/products/Detail_Product.vue?vue&type=script&lang=js":(
+/*!***************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib??ref--4-0!./node_modules/vue-loader/lib??vue-loader-options!./resources/src/views/app/pages/products/Detail_Product.vue?vue&type=script&lang=js ***!
+  \***************************************************************************************************************************************************************************************/
+/*! exports provided: default */
+/***/function _node_modules_babelLoader_lib_indexJs_node_modules_vueLoader_lib_indexJs_resources_src_views_app_pages_products_Detail_ProductVueVueTypeScriptLangJs(module,__webpack_exports__,__webpack_require__){
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */var vue_barcode__WEBPACK_IMPORTED_MODULE_0__=__webpack_require__(/*! vue-barcode */"./node_modules/vue-barcode/index.js");
+/* harmony import */var vue_barcode__WEBPACK_IMPORTED_MODULE_0___default=/*#__PURE__*/__webpack_require__.n(vue_barcode__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */var vuex__WEBPACK_IMPORTED_MODULE_1__=__webpack_require__(/*! vuex */"./node_modules/vuex/dist/vuex.esm.js");
+function _typeof(o){"@babel/helpers - typeof";return _typeof="function"==typeof Symbol&&"symbol"==typeof Symbol.iterator?function(o){return typeof o;}:function(o){return o&&"function"==typeof Symbol&&o.constructor===Symbol&&o!==Symbol.prototype?"symbol":typeof o;},_typeof(o);}
+function ownKeys(e,r){var t=Object.keys(e);if(Object.getOwnPropertySymbols){var o=Object.getOwnPropertySymbols(e);r&&(o=o.filter(function(r){return Object.getOwnPropertyDescriptor(e,r).enumerable;})),t.push.apply(t,o);}return t;}
+function _objectSpread(e){for(var r=1;r<arguments.length;r++){var t=null!=arguments[r]?arguments[r]:{};r%2?ownKeys(Object(t),!0).forEach(function(r){_defineProperty(e,r,t[r]);}):Object.getOwnPropertyDescriptors?Object.defineProperties(e,Object.getOwnPropertyDescriptors(t)):ownKeys(Object(t)).forEach(function(r){Object.defineProperty(e,r,Object.getOwnPropertyDescriptor(t,r));});}return e;}
+function _defineProperty(e,r,t){return (r=_toPropertyKey(r))in e?Object.defineProperty(e,r,{value:t,enumerable:!0,configurable:!0,writable:!0}):e[r]=t,e;}
+function _toPropertyKey(t){var i=_toPrimitive(t,"string");return "symbol"==_typeof(i)?i:i+"";}
+function _toPrimitive(t,r){if("object"!=_typeof(t)||!t)return t;var e=t[Symbol.toPrimitive];if(void 0!==e){var i=e.call(t,r||"default");if("object"!=_typeof(i))return i;throw new TypeError("@@toPrimitive must return a primitive value.");}return ("string"===r?String:Number)(t);}
+
+
+/* harmony default export */__webpack_exports__["default"]={
+metaInfo:{
+title:"Detail Product"
+},
+components:{
+barcode:vue_barcode__WEBPACK_IMPORTED_MODULE_0___default.a
+},
+data:function data(){
+return {
+len:8,
+images:[],
+imageArray:[],
+isLoading:true,
+product:{},
+roles:{},
+variants:[]
+};
+},
+computed:_objectSpread({},Object(vuex__WEBPACK_IMPORTED_MODULE_1__["mapGetters"])(["currentUser"])),
+methods:{
+//------- printproduct
+print_product:function print_product(){
+var divContents=document.getElementById("print_product").innerHTML;
+var a=window.open("","","height=500, width=500");
+a.document.write('<link rel="stylesheet" href="/assets_setup/css/bootstrap.css"><html>');
+a.document.write("<body >");
+a.document.write(divContents);
+a.document.write("</body></html>");
+a.document.close();
+a.print();
+},
+//------------------------------Formetted Numbers -------------------------\\
+formatNumber:function formatNumber(number,dec){
+var value=(typeof number==="string"?number:number.toString()).split(".");
+if(dec<=0)return value[0];
+var formated=value[1]||"";
+if(formated.length>dec)return "".concat(value[0],".").concat(formated.substr(0,dec));
+while(formated.length<dec)formated+="0";
+return "".concat(value[0],".").concat(formated);
+},
+//----------------------------------- Get Details Product ------------------------------\\
+showDetails:function showDetails(){
+var _this=this;
+var id=this.$route.params.id;
+axios.get("Products/Detail/".concat(id)).then(function(response){
+_this.product=response.data;
+_this.isLoading=false;
+})["catch"](function(response){
+setTimeout(function(){
+_this.isLoading=false;
+},500);
+});
+}
+},
+//end Methods
+
+//-----------------------------Created function-------------------
+
+created:function created(){
+this.showDetails();
+}
+};
+
+/***/}),
+
+/***/"./node_modules/babel-loader/lib/index.js?!./node_modules/vue-loader/lib/loaders/templateLoader.js?!./node_modules/vue-loader/lib/index.js?!./resources/src/views/app/pages/products/Detail_Product.vue?vue&type=template&id=97219482":(
+/*!*************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib??ref--4-0!./node_modules/vue-loader/lib/loaders/templateLoader.js??ref--6!./node_modules/vue-loader/lib??vue-loader-options!./resources/src/views/app/pages/products/Detail_Product.vue?vue&type=template&id=97219482 ***!
+  \*************************************************************************************************************************************************************************************************************************************************************/
+/*! exports provided: render, staticRenderFns */
+/***/function _node_modules_babelLoader_lib_indexJs_node_modules_vueLoader_lib_loaders_templateLoaderJs_node_modules_vueLoader_lib_indexJs_resources_src_views_app_pages_products_Detail_ProductVueVueTypeTemplateId97219482(module,__webpack_exports__,__webpack_require__){
+__webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */__webpack_require__.d(__webpack_exports__,"render",function(){return render;});
+/* harmony export (binding) */__webpack_require__.d(__webpack_exports__,"staticRenderFns",function(){return staticRenderFns;});
+var render=function render(){
+var _vm=this,
+_c=_vm._self._c;
+return _c("div",{
+staticClass:"main-content"
+},[_c("breadcumb",{
+attrs:{
+page:_vm.$t("ProductDetails"),
+folder:_vm.$t("Products")
+}
+}),_vm._v(" "),_vm.isLoading?_c("div",{
+staticClass:"loading_page spinner spinner-primary mr-3"
+}):_vm._e(),_vm._v(" "),!_vm.isLoading?_c("b-card",{
+attrs:{
+"no-body":""
+}
+},[_c("b-card-header",[_c("button",{
+staticClass:"btn btn-outline-primary",
+on:{
+click:function click($event){
+return _vm.print_product();
+}
+}
+},[_c("i",{
+staticClass:"i-Billing"
+}),_vm._v("\n        "+_vm._s(_vm.$t("print"))+"\n      ")])]),_vm._v(" "),_c("b-card-body",[_c("b-row",{
+attrs:{
+id:"print_product"
+}
+},[_c("b-col",{
+staticClass:"mb-5",
+attrs:{
+md:"12"
+}
+},[_c("barcode",{
+staticClass:"barcode",
+attrs:{
+format:_vm.product.Type_barcode,
+value:_vm.product.code,
+textmargin:"0",
+fontoptions:"bold"
+}
+})],1),_vm._v(" "),_c("b-col",{
+attrs:{
+md:"8"
+}
+},[_c("table",{
+staticClass:"table table-hover table-bordered table-md"
+},[_c("tbody",[_c("tr",[_c("td",[_vm._v(_vm._s(_vm.$t("CodeProduct")))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.product.code))])]),_vm._v(" "),_c("tr",[_c("td",[_vm._v(_vm._s(_vm.$t("ProductName")))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.product.name))])]),_vm._v(" "),_c("tr",[_c("td",[_vm._v(_vm._s(_vm.$t("Categorie")))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.product.category))])]),_vm._v(" "),_c("tr",[_c("td",[_vm._v(_vm._s(_vm.$t("Brand")))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.product.brand))])]),_vm._v(" "),_c("tr",[_c("td",[_vm._v(_vm._s(_vm.$t("Cost")))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.currentUser.currency)+" "+_vm._s(_vm.formatNumber(_vm.product.cost,2)))])]),_vm._v(" "),_c("tr",[_c("td",[_vm._v(_vm._s(_vm.$t("Price")))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.currentUser.currency)+" "+_vm._s(_vm.formatNumber(_vm.product.price,2)))])]),_vm._v(" "),_c("tr",[_c("td",[_vm._v(_vm._s(_vm.$t("Unit")))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.product.unit))])]),_vm._v(" "),_c("tr",[_c("td",[_vm._v(_vm._s(_vm.$t("Tax")))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.formatNumber(_vm.product.taxe,2))+" %")])]),_vm._v(" "),_vm.product.taxe!="0.00"?_c("tr",[_c("td",[_vm._v(_vm._s(_vm.$t("TaxMethod")))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.product.tax_method))])]):_vm._e(),_vm._v(" "),_c("tr",[_c("td",[_vm._v(_vm._s(_vm.$t("StockAlert")))]),_vm._v(" "),_c("th",[_c("span",{
+staticClass:"badge badge-outline-warning"
+},[_vm._v(_vm._s(_vm.formatNumber(_vm.product.stock_alert,2)))])])]),_vm._v(" "),_vm.product.is_variant=="yes"?_c("tr",[_c("td",[_vm._v(_vm._s(_vm.$t("ProductVariant")))]),_vm._v(" "),_c("th",_vm._l(_vm.product.ProductVariant,function(variant){
+return _c("span",[_vm._v(_vm._s(variant)+",")]);
+}),0)]):_vm._e()])])]),_vm._v(" "),_c("b-col",{
+staticClass:"mb-30",
+attrs:{
+md:"4"
+}
+},[_c("div",{
+staticClass:"carousel_wrap"
+},[_c("b-carousel",{
+attrs:{
+id:"carousel-1",
+interval:2000,
+controls:"",
+background:"#ababab",
+"img-width":"1024",
+"img-height":"480"
+},
+on:{
+"sliding-start":_vm.onSlideStart,
+"sliding-end":_vm.onSlideEnd
+}
+},_vm._l(_vm.product.images,function(image,index){
+return _c("b-carousel-slide",{
+key:index,
+attrs:{
+"img-src":"/images/products/"+image
+}
+});
+}),1)],1)]),_vm._v(" "),_c("b-col",{
+staticClass:"mt-4",
+attrs:{
+md:"5"
+}
+},[_c("table",{
+staticClass:"table table-hover table-sm"
+},[_c("thead",[_c("tr",[_c("th",[_vm._v(_vm._s(_vm.$t("warehouse")))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.$t("Quantity")))])])]),_vm._v(" "),_c("tbody",_vm._l(_vm.product.CountQTY,function(PROD_W){
+return _c("tr",[_c("td",[_vm._v(_vm._s(PROD_W.mag))]),_vm._v(" "),_c("td",[_vm._v(_vm._s(_vm.formatNumber(PROD_W.qte,2))+" "+_vm._s(_vm.product.unit))])]);
+}),0)])]),_vm._v(" "),_vm.product.is_variant=="yes"?_c("b-col",{
+staticClass:"mt-4",
+attrs:{
+md:"7"
+}
+},[_c("table",{
+staticClass:"table table-hover table-sm"
+},[_c("thead",[_c("tr",[_c("th",[_vm._v(_vm._s(_vm.$t("warehouse")))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.$t("Variant")))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.$t("Quantity")))])])]),_vm._v(" "),_c("tbody",_vm._l(_vm.product.CountQTY_variants,function(PROD_V){
+return _c("tr",[_c("td",[_vm._v(_vm._s(PROD_V.mag))]),_vm._v(" "),_c("td",[_vm._v(_vm._s(PROD_V.variant))]),_vm._v(" "),_c("td",[_vm._v(_vm._s(_vm.formatNumber(PROD_V.qte,2))+" "+_vm._s(_vm.product.unit))])]);
+}),0)])]):_vm._e()],1)],1)],1):_vm._e()],1);
+};
+var staticRenderFns=[];
+render._withStripped=true;
+
+
+/***/}),
+
+/***/"./resources/src/views/app/pages/products/Detail_Product.vue":(
+/*!*******************************************************************!*\
+  !*** ./resources/src/views/app/pages/products/Detail_Product.vue ***!
+  \*******************************************************************/
+/*! exports provided: default */
+/***/function _resources_src_views_app_pages_products_Detail_ProductVue(module,__webpack_exports__,__webpack_require__){
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */var _Detail_Product_vue_vue_type_template_id_97219482__WEBPACK_IMPORTED_MODULE_0__=__webpack_require__(/*! ./Detail_Product.vue?vue&type=template&id=97219482 */"./resources/src/views/app/pages/products/Detail_Product.vue?vue&type=template&id=97219482");
+/* harmony import */var _Detail_Product_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__=__webpack_require__(/*! ./Detail_Product.vue?vue&type=script&lang=js */"./resources/src/views/app/pages/products/Detail_Product.vue?vue&type=script&lang=js");
+/* empty/unused harmony star reexport *//* harmony import */var _node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_2__=__webpack_require__(/*! ../../../../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js */"./node_modules/vue-loader/lib/runtime/componentNormalizer.js");
+
+
+
+
+
+/* normalize component */
+
+var component=Object(_node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_2__["default"])(
+_Detail_Product_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__["default"],
+_Detail_Product_vue_vue_type_template_id_97219482__WEBPACK_IMPORTED_MODULE_0__["render"],
+_Detail_Product_vue_vue_type_template_id_97219482__WEBPACK_IMPORTED_MODULE_0__["staticRenderFns"],
+false,
+null,
+null,
+null
+
+);
+component.options.__file="resources/src/views/app/pages/products/Detail_Product.vue";
+/* harmony default export */__webpack_exports__["default"]=component.exports;
+
+/***/}),
+
+/***/"./resources/src/views/app/pages/products/Detail_Product.vue?vue&type=script&lang=js":(
+/*!*******************************************************************************************!*\
+  !*** ./resources/src/views/app/pages/products/Detail_Product.vue?vue&type=script&lang=js ***!
+  \*******************************************************************************************/
+/*! exports provided: default */
+/***/function _resources_src_views_app_pages_products_Detail_ProductVueVueTypeScriptLangJs(module,__webpack_exports__,__webpack_require__){
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */var _node_modules_babel_loader_lib_index_js_ref_4_0_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_Product_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__=__webpack_require__(/*! -!../../../../../../node_modules/babel-loader/lib??ref--4-0!../../../../../../node_modules/vue-loader/lib??vue-loader-options!./Detail_Product.vue?vue&type=script&lang=js */"./node_modules/babel-loader/lib/index.js?!./node_modules/vue-loader/lib/index.js?!./resources/src/views/app/pages/products/Detail_Product.vue?vue&type=script&lang=js");
+/* empty/unused harmony star reexport *//* harmony default export */__webpack_exports__["default"]=_node_modules_babel_loader_lib_index_js_ref_4_0_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_Product_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__["default"];
+
+/***/}),
+
+/***/"./resources/src/views/app/pages/products/Detail_Product.vue?vue&type=template&id=97219482":(
+/*!*************************************************************************************************!*\
+  !*** ./resources/src/views/app/pages/products/Detail_Product.vue?vue&type=template&id=97219482 ***!
+  \*************************************************************************************************/
+/*! exports provided: render, staticRenderFns */
+/***/function _resources_src_views_app_pages_products_Detail_ProductVueVueTypeTemplateId97219482(module,__webpack_exports__,__webpack_require__){
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */var _node_modules_babel_loader_lib_index_js_ref_4_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ref_6_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_Product_vue_vue_type_template_id_97219482__WEBPACK_IMPORTED_MODULE_0__=__webpack_require__(/*! -!../../../../../../node_modules/babel-loader/lib??ref--4-0!../../../../../../node_modules/vue-loader/lib/loaders/templateLoader.js??ref--6!../../../../../../node_modules/vue-loader/lib??vue-loader-options!./Detail_Product.vue?vue&type=template&id=97219482 */"./node_modules/babel-loader/lib/index.js?!./node_modules/vue-loader/lib/loaders/templateLoader.js?!./node_modules/vue-loader/lib/index.js?!./resources/src/views/app/pages/products/Detail_Product.vue?vue&type=template&id=97219482");
+/* harmony reexport (safe) */__webpack_require__.d(__webpack_exports__,"render",function(){return _node_modules_babel_loader_lib_index_js_ref_4_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ref_6_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_Product_vue_vue_type_template_id_97219482__WEBPACK_IMPORTED_MODULE_0__["render"];});
+
+/* harmony reexport (safe) */__webpack_require__.d(__webpack_exports__,"staticRenderFns",function(){return _node_modules_babel_loader_lib_index_js_ref_4_0_node_modules_vue_loader_lib_loaders_templateLoader_js_ref_6_node_modules_vue_loader_lib_index_js_vue_loader_options_Detail_Product_vue_vue_type_template_id_97219482__WEBPACK_IMPORTED_MODULE_0__["staticRenderFns"];});
+
+
+
+/***/})
+
+}]);
+
+}());

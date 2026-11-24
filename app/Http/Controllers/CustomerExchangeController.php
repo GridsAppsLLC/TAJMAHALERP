@@ -24,7 +24,11 @@ class CustomerExchangeController extends BaseController
 
     public function alert(Request $request, $id, CustomerExchangeService $service)
     {
-        $this->authorizeForUser($request->user('api'), 'view', Sale::class);
+        // POS loads this for the selected customer, so POS access is enough.
+        $user = $request->user('api');
+        if (!$user->can('view', Sale::class)) {
+            $this->authorizeForUser($user, 'Sales_pos', Sale::class);
+        }
         $client = Client::where('deleted_at', '=', null)->findOrFail($id);
 
         return response()->json($service->alert($client));
@@ -32,7 +36,11 @@ class CustomerExchangeController extends BaseController
 
     public function report(Request $request, CustomerExchangeService $service)
     {
-        $this->authorizeForUser($request->user('api'), 'view', Sale::class);
+        // The sidebar shows this report under the customers report permission.
+        $user = $request->user('api');
+        if (!$user->can('view', Sale::class)) {
+            $this->authorizeForUser($user, 'Reports_customers', Client::class);
+        }
         list($from, $to) = $this->periodDates($request);
 
         return response()->json([

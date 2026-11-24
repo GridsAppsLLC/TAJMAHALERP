@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ReservationDepositCashService;
+
 use App\Models\ReservationDeposit;
+use App\Models\Reservation;
 use App\Models\ReservationDepositLog;
 use App\Models\Client;
 use App\Models\Role;
@@ -17,7 +20,7 @@ class ReservationDepositController extends BaseController
 {
     public function index(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'view', Sale::class);
+        $this->authorizeFeatureOr($request, 'reservation_deposits_admin', 'view', Sale::class);
 
         $perPage = $request->limit ?: 25;
         $pageStart = \Request::get('page', 1);
@@ -84,7 +87,7 @@ class ReservationDepositController extends BaseController
 
     public function show(Request $request, $id)
     {
-        $this->authorizeForUser($request->user('api'), 'view', Sale::class);
+        $this->authorizeFeatureOr($request, 'reservation_deposits_admin', 'view', Sale::class);
         $deposit = ReservationDeposit::with(
             'reservation', 'client', 'receiver', 'refunder', 'approver', 'logs.user'
         )->findOrFail($id);
@@ -95,7 +98,7 @@ class ReservationDepositController extends BaseController
                 'action' => $log->action,
                 'user_name' => optional($log->user)->username,
                 'notes' => $log->notes,
-                'created_at' => $log->created_at,
+                'created_at' => optional($log->created_at)->format('Y-m-d H:i'),
             ];
         });
 
@@ -104,7 +107,7 @@ class ReservationDepositController extends BaseController
 
     public function clients(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'view', Sale::class);
+        $this->authorizeFeatureOr($request, 'reservation_deposits_admin', 'view', Sale::class);
 
         $search = trim((string) $request->get('search', ''));
 
@@ -124,7 +127,7 @@ class ReservationDepositController extends BaseController
 
     public function store(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'create', Sale::class);
+        $this->authorizeFeatureOr($request, 'reservation_deposits_admin', 'create', Sale::class);
 
         $request->validate([
             'client_name' => 'required|string|max:192',
@@ -162,6 +165,7 @@ class ReservationDepositController extends BaseController
                     'phone' => $clientPhone,
                     'registered_at' => Carbon::now(),
                     'reward_status' => 'active',
+                    'created_by' => Auth::id(),
                 ]);
             }
 
@@ -179,6 +183,7 @@ class ReservationDepositController extends BaseController
                 'notes' => $request->notes,
             ]);
 
+            app(ReservationDepositCashService::class)->sync($deposit, Auth::id());
             $this->log($deposit, 'created', 'Standalone reservation deposit');
 
             return $deposit->load('reservation', 'client', 'receiver', 'refunder', 'approver');
@@ -196,11 +201,17 @@ class ReservationDepositController extends BaseController
         $request->validate(['refund_reason' => 'required|string']);
 
         $deposit = DB::transaction(function () use ($request, $id) {
+            // Use the same lock order as delivery/update so a refund cannot race delivery.
+            $reservationId = ReservationDeposit::findOrFail($id)->reservation_id;
+            if ($reservationId) {
+                Reservation::whereKey($reservationId)->lockForUpdate()->firstOrFail();
+            }
             $deposit = ReservationDeposit::with('reservation')->lockForUpdate()->findOrFail($id);
             if ($deposit->status !== ReservationDeposit::STATUS_ACTIVE) {
                 throw ValidationException::withMessages(['deposit' => 'لا يمكن إرجاع عربون غير فعال.']);
             }
 
+            app(ReservationDepositCashService::class)->sync($deposit, Auth::id());
             $deposit->update([
                 'status' => ReservationDeposit::STATUS_REFUNDED,
                 'refunded_at' => Carbon::now(),
@@ -216,6 +227,7 @@ class ReservationDepositController extends BaseController
                 ]);
             }
 
+            app(ReservationDepositCashService::class)->sync($deposit, Auth::id());
             $this->log($deposit, 'refunded', $request->refund_reason);
             return $deposit;
         }, 10);
@@ -250,11 +262,11 @@ class ReservationDepositController extends BaseController
             'status' => $deposit->status,
             'paid_date' => $deposit->paid_at ? $deposit->paid_at->format('Y-m-d') : null,
             'paid_time' => $deposit->paid_at ? $deposit->paid_at->format('H:i') : null,
-            'paid_at' => $deposit->paid_at,
+            'paid_at' => optional($deposit->paid_at)->format('Y-m-d H:i'),
             'received_by_name' => optional($deposit->receiver)->username,
             'refunded_by_name' => optional($deposit->refunder)->username,
             'approved_by_name' => optional($deposit->approver)->username,
-            'refunded_at' => $deposit->refunded_at,
+            'refunded_at' => optional($deposit->refunded_at)->format('Y-m-d H:i'),
             'refund_reason' => $deposit->refund_reason,
             'notes' => $deposit->notes,
         ];
@@ -272,8 +284,6 @@ class ReservationDepositController extends BaseController
 
     private function authorizeAdmin(Request $request)
     {
-        if (!$request->user('api') || !$request->user('api')->hasAdminFeatureAccess()) {
-            abort(403);
-        }
+        $this->authorizeFeature($request, 'reservation_deposits_admin');
     }
 }

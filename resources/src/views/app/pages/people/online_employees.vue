@@ -1,15 +1,15 @@
 <template>
   <div class="main-content">
-    <breadcumb page="موظفو الأونلاين" :folder="$t('People')" />
+    <breadcumb :page="$t('new_ui_23745a9133')" :folder="$t('People')" />
     <div v-if="isLoading" class="loading_page spinner spinner-primary mr-3"></div>
     <div v-else>
       <b-card class="mb-3">
         <b-row align-v="end">
           <b-col md="8" sm="12">
-            <b-form-group label="اسم موظف أونلاين">
+            <b-form-group :label="$t('new_ui_35fc300ccd')">
               <b-form-input
                 v-model="online_employee.display_name"
-                placeholder="اسم موظف الأونلاين"
+                :placeholder="$t('new_ui_9f24cce7e7')"
               ></b-form-input>
             </b-form-group>
           </b-col>
@@ -86,7 +86,7 @@ export default {
     columns() {
       return [
         {
-          label: "موظف الأونلاين",
+          label: this.$t('new_ui_2427fda86c'),
           field: "display_name",
           tdClass: "text-left",
           thClass: "text-left"
@@ -130,7 +130,7 @@ export default {
 
     Create_Online_Employee() {
       if (!this.online_employee.display_name) {
-        this.makeToast("warning", "اكتب اسم موظف الأونلاين", this.$t("Warning"));
+        this.makeToast("warning", this.$t('new_ui_dc8607aabf'), this.$t("Warning"));
         return;
       }
 
@@ -141,7 +141,7 @@ export default {
           this.SubmitProcessing = false;
           this.online_employee = { display_name: "" };
           this.Get_Online_Employees();
-          this.makeToast("success", "تم تحديث موظفي الأونلاين", this.$t("Success"));
+          this.makeToast("success", this.$t('new_ui_8a70d92b73'), this.$t("Success"));
         })
         .catch(() => {
           this.SubmitProcessing = false;
@@ -152,7 +152,7 @@ export default {
     Remove_Online_Employee(id) {
       this.$swal({
         title: this.$t("Delete.Title"),
-        text: "سيتم حذفه من قائمة الأونلاين فقط",
+        text: this.$t('new_ui_661548910c'),
         type: "warning",
         showCancelButton: true,
         confirmButtonColor: "#3085d6",
@@ -163,7 +163,7 @@ export default {
         if (result.value) {
           axios.delete("users/online-employees/" + id).then(() => {
             this.Get_Online_Employees();
-            this.$swal(this.$t("Delete.Deleted"), "تم حذف الموظف من الأونلاين فقط", "success");
+            this.$swal(this.$t("Delete.Deleted"), this.$t('new_ui_e2cd19ff34'), "success");
           });
         }
       });

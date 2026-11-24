@@ -1,49 +1,49 @@
 <template>
     <div class="main-content reservations-page">
-        <breadcumb page="الحجوزات" :folder="$t('Sales')"/>
+        <breadcumb :page="$t('new_ui_fdf32a6cda')" :folder="$t('Sales')"/>
 
         <div v-if="isLoading" class="loading_page spinner spinner-primary mr-3"></div>
         <div v-else>
             <b-card class="mb-3">
                 <b-row class="align-items-end">
                     <b-col lg="4" md="6" sm="12">
-                        <b-form-group label="الزبون">
+                        <b-form-group :label="$t('new_ui_348dc87edc')">
                             <v-select
                                 v-model="reservation.client_id"
                                 :reduce="client => client.id"
                                 :options="clients"
                                 :get-option-label="customerLabel"
-                                placeholder="اختر الزبون"
+                                :placeholder="$t('new_ui_8567635ee6')"
                             />
                         </b-form-group>
                     </b-col>
                     <b-col lg="3" md="6" sm="12">
-                        <b-form-group label="المخزن">
+                        <b-form-group :label="$t('new_ui_01d5584274')">
                             <v-select
                                 v-model="reservation.warehouse_id"
                                 :reduce="warehouse => warehouse.id"
                                 :options="warehouses"
                                 label="name"
-                                placeholder="اختر المخزن"
+                                :placeholder="$t('new_ui_4ecc6b65eb')"
                             />
                         </b-form-group>
                     </b-col>
                     <b-col lg="2" md="4" sm="12">
-                        <b-form-group label="مدة الحجز">
+                        <b-form-group :label="$t('new_ui_a720cf0abb')">
                             <b-form-select v-model="reservation.duration_days" :options="durationOptions"></b-form-select>
                         </b-form-group>
                     </b-col>
                     <b-col lg="3" md="8" sm="12">
-                        <b-form-group label="بحث منتج">
+                        <b-form-group :label="$t('new_ui_1ed0d3b2c9')">
                             <b-input-group>
                                 <b-form-input
                                     v-model="productSearch"
                                     :disabled="!reservation.warehouse_id"
                                     @keyup.enter="searchProducts"
-                                    placeholder="اسم المنتج أو الباركود"
+                                    :placeholder="$t('new_ui_4ecc22bcfb')"
                                 ></b-form-input>
                                 <b-input-group-append>
-                                    <b-button variant="primary" @click="searchProducts">بحث</b-button>
+                                    <b-button variant="primary" @click="searchProducts">{{$t('new_ui_ba3add1420')}}</b-button>
                                 </b-input-group-append>
                             </b-input-group>
                         </b-form-group>
@@ -54,23 +54,23 @@
                     <table class="table table-sm table-hover">
                         <thead>
                         <tr>
-                            <th>المنتج</th>
-                            <th>الكود</th>
-                            <th>المتاح</th>
-                            <th>محجوز</th>
-                            <th>السعر</th>
+                            <th>{{$t('new_ui_e91b56f11b')}}</th>
+                            <th>{{$t('new_ui_9fcc5a6d60')}}</th>
+                            <th>{{$t('new_ui_eccebf16eb')}}</th>
+                            <th>{{$t('new_ui_d82b5a76ae')}}</th>
+                            <th>{{$t('new_ui_b6aa0c7d7a')}}</th>
                             <th></th>
                         </tr>
                         </thead>
                         <tbody>
                         <tr v-for="product in products" :key="product.id + '-' + product.product_variant_id">
-                            <td>{{product.name}}</td>
+                            <td>{{product.name}}<span v-if="product.Variant"> - {{product.Variant}}</span></td>
                             <td>{{product.code}}</td>
                             <td>{{formatNumber(product.qte_sale)}}</td>
                             <td>{{formatNumber(product.reserved_qte || 0)}}</td>
                             <td>{{formatNumber(product.Net_price)}}</td>
                             <td>
-                                <b-button size="sm" variant="success" @click="addProduct(product)">إضافة</b-button>
+                                <b-button size="sm" variant="success" @click="addProduct(product)">{{$t('new_ui_5e3a3fdfce')}}</b-button>
                             </td>
                         </tr>
                         </tbody>
@@ -81,17 +81,17 @@
                     <table class="table table-sm table-bordered">
                         <thead>
                         <tr>
-                            <th>المنتج</th>
-                            <th>الكمية</th>
-                            <th>السعر</th>
-                            <th>الخصم</th>
-                            <th>المجموع</th>
+                            <th>{{$t('new_ui_e91b56f11b')}}</th>
+                            <th>{{$t('new_ui_a95134401a')}}</th>
+                            <th>{{$t('new_ui_b6aa0c7d7a')}}</th>
+                            <th>{{$t('new_ui_57092dd218')}}</th>
+                            <th>{{$t('new_ui_1e0455cba6')}}</th>
                             <th></th>
                         </tr>
                         </thead>
                         <tbody>
                         <tr v-if="!details.length">
-                            <td colspan="6" class="text-center text-muted">لا يوجد قطع بالحجز</td>
+                            <td colspan="6" class="text-center text-muted">{{$t('new_ui_c30e6ea811')}}</td>
                         </tr>
                         <tr v-for="(detail, index) in details" :key="index">
                             <td>{{detail.name}}</td>
@@ -106,7 +106,7 @@
                             </td>
                             <td>{{formatNumber(detail.subtotal)}}</td>
                             <td>
-                                <b-button size="sm" variant="danger" @click="details.splice(index, 1)">حذف</b-button>
+                                <b-button size="sm" variant="danger" @click="details.splice(index, 1); calculateTotals()">{{$t('new_ui_2d2bbdc2d6')}}</b-button>
                             </td>
                         </tr>
                         </tbody>
@@ -115,32 +115,32 @@
 
                 <b-row class="align-items-end">
                     <b-col lg="3" md="6" sm="12">
-                        <b-form-group label="العربون">
+                        <b-form-group :label="$t('new_ui_dd660c3a59')">
                             <b-form-input type="number" min="0" v-model.number="reservation.deposit_amount" @input="calculateTotals"></b-form-input>
                         </b-form-group>
                     </b-col>
                     <b-col lg="3" md="6" sm="12">
-                        <b-form-group label="طريقة دفع العربون">
+                        <b-form-group :label="$t('new_ui_1277d53ab8')">
                             <b-form-select v-model="reservation.deposit_reglement" :options="paymentOptions"></b-form-select>
                         </b-form-group>
                     </b-col>
                     <b-col lg="3" md="6" sm="12">
                         <div class="total-box">
-                            <span>الإجمالي</span>
+                            <span>{{$t('new_ui_413c51af19')}}</span>
                             <strong>{{formatNumber(reservation.GrandTotal)}}</strong>
                         </div>
                     </b-col>
                     <b-col lg="3" md="6" sm="12">
                         <div class="total-box">
-                            <span>المتبقي</span>
+                            <span>{{$t('new_ui_557f737dff')}}</span>
                             <strong>{{formatNumber(remainingAmount)}}</strong>
                         </div>
                     </b-col>
                     <b-col cols="12" class="mt-2">
                         <b-button variant="primary" :disabled="saving" @click="saveReservation">
-                            {{editingReservationId ? "تحديث الحجز" : "حفظ الحجز"}}
+                            {{editingReservationId ? $t('new_ui_b29347446e') : $t('new_ui_2e578bde9e')}}
                         </b-button>
-                        <b-button v-if="editingReservationId" variant="outline-secondary" class="ml-2" :disabled="saving" @click="resetReservationForm">إلغاء التعديل</b-button>
+                        <b-button v-if="editingReservationId" variant="outline-secondary" class="ml-2" :disabled="saving" @click="resetReservationForm">{{$t('new_ui_5c3d18b690')}}</b-button>
                     </b-col>
                 </b-row>
             </b-card>
@@ -148,12 +148,12 @@
             <b-card>
                 <b-row class="align-items-end mb-3">
                     <b-col lg="4" md="8" sm="12">
-                        <b-form-group label="بحث عن حجز">
-                            <b-form-input v-model="filter.search" @keyup.enter="loadReservations" placeholder="رقم الحجز، الاسم، أو الهاتف"></b-form-input>
+                        <b-form-group :label="$t('new_ui_ea9b7c442c')">
+                            <b-form-input v-model="filter.search" @keyup.enter="loadReservations" :placeholder="$t('new_ui_c1df956ce7')"></b-form-input>
                         </b-form-group>
                     </b-col>
                     <b-col lg="2" md="4" sm="12">
-                        <b-button block variant="primary" @click="loadReservations">بحث</b-button>
+                        <b-button block variant="primary" @click="loadReservations">{{$t('new_ui_ba3add1420')}}</b-button>
                     </b-col>
                 </b-row>
 
@@ -161,21 +161,22 @@
                     <table class="table table-hover table-sm">
                         <thead>
                         <tr>
-                            <th>رقم الحجز</th>
-                            <th>الزبون</th>
-                            <th>الهاتف</th>
-                            <th>تاريخ الحجز</th>
-                            <th>انتهاء الحجز</th>
-                            <th>الإجمالي</th>
-                            <th>العربون</th>
-                            <th>المتبقي</th>
-                            <th>الحالة</th>
-                            <th>الإجراءات</th>
+                            <th>{{$t('new_ui_f1f68df99d')}}</th>
+                            <th>{{$t('new_ui_348dc87edc')}}</th>
+                            <th>{{$t('new_ui_760c65a1fa')}}</th>
+                            <th>{{$t('new_ui_ee3403e4df')}}</th>
+                            <th>{{$t('new_ui_79c202bbd7')}}</th>
+                            <th>{{$t('new_ui_413c51af19')}}</th>
+                            <th>{{$t('new_ui_dd660c3a59')}}</th>
+                            <th>{{$t('new_ui_557f737dff')}}</th>
+                            <th>{{$t('new_ui_d637040114')}}</th>
+                            <th v-if="showUserColumn">{{$t("username")}}</th>
+                            <th>{{$t('new_ui_732b0b6afc')}}</th>
                         </tr>
                         </thead>
                         <tbody>
                         <tr v-if="!reservations.length">
-                            <td colspan="10" class="text-center text-muted">لا يوجد حجوزات</td>
+                            <td :colspan="showUserColumn ? 11 : 10" class="text-center text-muted">{{$t('new_ui_30716b218b')}}</td>
                         </tr>
                         <tr v-for="row in reservations" :key="row.id">
                             <td>{{row.Ref}}</td>
@@ -187,11 +188,12 @@
                             <td>{{row.deposit_amount}}</td>
                             <td>{{row.remaining_amount}}</td>
                             <td><span :class="'badge badge-' + statusVariant(row.display_status)">{{statusLabel(row.display_status)}}</span></td>
+                            <td v-if="showUserColumn">{{row.user_name}}</td>
                             <td class="actions">
-                                <b-button size="sm" variant="outline-primary" @click="editReservation(row)">تعديل</b-button>
-                                <b-button size="sm" variant="outline-info" @click="openReservation(row)">عرض</b-button>
-                                <b-button v-if="row.status === 'active'" size="sm" variant="outline-success" @click="deliverReservation(row)">تسليم</b-button>
-                                <b-button v-if="row.status === 'active'" size="sm" variant="outline-danger" @click="cancelReservation(row)">إلغاء</b-button>
+                                <b-button size="sm" variant="outline-primary" @click="editReservation(row)">{{$t('new_ui_b4f76c3aa2')}}</b-button>
+                                <b-button size="sm" variant="outline-info" @click="openReservation(row)">{{$t('new_ui_3c77984f2d')}}</b-button>
+                                <b-button v-if="row.status === 'active'" size="sm" variant="outline-success" @click="deliverReservation(row)">{{$t('new_ui_bd2c9f99f6')}}</b-button>
+                                <b-button v-if="row.status === 'active'" size="sm" variant="outline-danger" @click="cancelReservation(row)">{{$t('new_ui_e776b0209b')}}</b-button>
                             </td>
                         </tr>
                         </tbody>
@@ -199,40 +201,40 @@
                 </div>
             </b-card>
 
-            <b-modal id="reservation-details" title="فاتورة حجز" size="sm" hide-footer>
+            <b-modal id="reservation-details" :title="$t('new_ui_8763d39b0f')" size="sm" hide-footer>
                 <div v-if="selectedReservation">
                     <div id="reservation-invoice" class="reservation-invoice">
                         <div class="invoice-header">
                             <img src="/images/logo_black.png" alt="" class="invoice-logo">
-                            <h4>فاتورة حجز</h4>
+                            <h4>{{$t('new_ui_8763d39b0f')}}</h4>
                             <p>0529007337 / 0597979072</p>
-                            <p>هاتف: <span dir="ltr">02 - 2794343</span></p>
+                            <p>{{$t('new_ui_f5574bded7')}} <span dir="ltr">02 - 2794343</span></p>
                             <p>www.tajmahal.ps</p>
                         </div>
 
                         <div class="invoice-meta">
                             <div>
-                                <span>رقم الحجز</span>
+                                <span>{{$t('new_ui_f1f68df99d')}}</span>
                                 <strong>{{selectedReservation.Ref}}</strong>
                             </div>
                             <div>
-                                <span>الزبون</span>
+                                <span>{{$t('new_ui_348dc87edc')}}</span>
                                 <strong>{{selectedReservation.client_name}}</strong>
                             </div>
                             <div>
-                                <span>الهاتف</span>
+                                <span>{{$t('new_ui_760c65a1fa')}}</span>
                                 <strong>{{selectedReservation.client_phone}}</strong>
                             </div>
                             <div>
-                                <span>تاريخ الحجز</span>
+                                <span>{{$t('new_ui_ee3403e4df')}}</span>
                                 <strong>{{formatDate(selectedReservation.date)}}</strong>
                             </div>
                             <div>
-                                <span>انتهاء الحجز</span>
+                                <span>{{$t('new_ui_79c202bbd7')}}</span>
                                 <strong>{{formatDate(selectedReservation.expires_at)}}</strong>
                             </div>
                             <div>
-                                <span>مدة الحجز</span>
+                                <span>{{$t('new_ui_a720cf0abb')}}</span>
                                 <strong>{{reservationDurationLabel(selectedReservation)}}</strong>
                             </div>
                         </div>
@@ -240,11 +242,11 @@
                         <table class="invoice-table">
                             <thead>
                             <tr>
-                                <th>اسم المنتج</th>
-                                <th>الكمية</th>
-                                <th>السعر</th>
-                                <th>الخصم</th>
-                                <th>المجموع</th>
+                                <th>{{$t('new_ui_864c0780af')}}</th>
+                                <th>{{$t('new_ui_a95134401a')}}</th>
+                                <th>{{$t('new_ui_b6aa0c7d7a')}}</th>
+                                <th>{{$t('new_ui_57092dd218')}}</th>
+                                <th>{{$t('new_ui_1e0455cba6')}}</th>
                             </tr>
                             </thead>
                             <tbody>
@@ -261,21 +263,21 @@
                         <table class="invoice-totals">
                             <tbody>
                             <tr>
-                                <td>المجموع النهائي</td>
+                                <td>{{$t('new_ui_05eda46382')}}</td>
                                 <td>{{formatNumber(selectedReservation.GrandTotal)}}</td>
                             </tr>
                             <tr>
-                                <td>العربون</td>
+                                <td>{{$t('new_ui_dd660c3a59')}}</td>
                                 <td>{{formatNumber(selectedReservation.deposit_amount)}}</td>
                             </tr>
                             <tr>
-                                <td>المبلغ المتبقي</td>
+                                <td>{{$t('new_ui_5dcb82e9ed')}}</td>
                                 <td>{{formatNumber(selectedReservation.remaining_amount)}}</td>
                             </tr>
                             </tbody>
                         </table>
                     </div>
-                    <b-button block variant="primary" class="mt-3" @click="printReservationInvoice">طباعة</b-button>
+                    <b-button block variant="primary" class="mt-3" @click="printReservationInvoice">{{$t('new_ui_a37bb682e5')}}</b-button>
                 </div>
             </b-modal>
         </div>
@@ -284,6 +286,7 @@
 
 <script>
 import NProgress from "nprogress";
+import {mapGetters} from "vuex";
 
 export default {
     metaInfo: {
@@ -318,22 +321,26 @@ export default {
                 notes: ""
             },
             durationOptions: [
-                { value: 1, text: "24 ساعة" },
-                { value: 2, text: "48 ساعة" },
-                { value: 3, text: "3 أيام" },
-                { value: 5, text: "5 أيام" },
-                { value: 7, text: "أسبوع" },
-                { value: 14, text: "أسبوعين" }
+                { value: 1, text: this.$t('new_ui_bef1af5126') },
+                { value: 2, text: this.$t('new_ui_b91bbb186b') },
+                { value: 3, text: this.$t('new_ui_2fcbe13f86') },
+                { value: 5, text: this.$t('new_ui_36633be71c') },
+                { value: 7, text: this.$t('new_ui_b9028253de') },
+                { value: 14, text: this.$t('new_ui_22160971aa') }
             ],
             paymentOptions: [
-                { value: "cash", text: "نقدي" },
-                { value: "cheque", text: "شيك" },
-                { value: "credit card", text: "بطاقة" },
-                { value: "bank transfer", text: "تحويل" }
+                { value: "cash", text: this.$t('new_ui_baaa80b22e') },
+                { value: "cheque", text: this.$t('new_ui_687e70f84c') },
+                { value: "credit card", text: this.$t('new_ui_2a1dc8c70b') },
+                { value: "bank transfer", text: this.$t('new_ui_0326e4ed17') }
             ]
         };
     },
     computed: {
+        ...mapGetters(["currentUserPermissions"]),
+        showUserColumn() {
+            return !!this.currentUserPermissions && this.currentUserPermissions.includes("record_view");
+        },
         remainingAmount() {
             return Math.max(0, Number(this.reservation.GrandTotal || 0) - Number(this.reservation.deposit_amount || 0));
         }
@@ -373,13 +380,24 @@ export default {
                     encodeURIComponent(this.productSearch)
                 )
                 .then(response => {
-                    this.products = response.data.products || [];
+                    const products = response.data.products || [];
+                    // Scanner behaviour like POS: one exact barcode match (sub barcode first, then main) is added at once
+                    const term = this.productSearch.trim();
+                    const exact = products.filter(product => product.code === term);
+                    const matches = exact.length ? exact : products.filter(product => (product.barcode || "") === term);
+                    if (matches.length === 1) {
+                        this.addProduct(matches[0]);
+                        this.products = [];
+                        this.productSearch = "";
+                        return;
+                    }
+                    this.products = products;
                 })
                 .finally(() => NProgress.done());
         },
         addProduct(product) {
             if (Number(product.qte_sale || 0) <= 0) {
-                this.$bvToast && this.$bvToast.toast("الكمية غير متاحة للبيع", { variant: "warning" });
+                this.$bvToast && this.$bvToast.toast(this.$t('new_ui_889f800a20'), { variant: "warning" });
                 return;
             }
             // Same product and same variant already on the reservation: bump its quantity
@@ -390,7 +408,7 @@ export default {
             );
             if (existing) {
                 if (Number(existing.quantity || 0) + 1 > Number(product.qte_sale)) {
-                    this.$bvToast && this.$bvToast.toast("لا توجد كمية إضافية متاحة من هذا الصنف", { variant: "warning" });
+                    this.$bvToast && this.$bvToast.toast(this.$t('new_ui_f1fe49f92a'), { variant: "warning" });
                     return;
                 }
                 existing.quantity = Number(existing.quantity || 0) + 1;
@@ -401,7 +419,7 @@ export default {
                 product_id: product.id,
                 product_variant_id: product.product_variant_id,
                 sale_unit_id: product.unitSale_id || product.sale_unit_id,
-                name: product.name,
+                name: product.Variant ? product.name + " - " + product.Variant : product.name,
                 code: product.code,
                 quantity: 1,
                 Unit_price: Number(product.Net_price || 0),
@@ -426,7 +444,7 @@ export default {
         },
         saveReservation() {
             if (!this.reservation.client_id || !this.reservation.warehouse_id || !this.details.length) {
-                this.$bvToast && this.$bvToast.toast("اختار الزبون والمخزن وأضف قطع للحجز", { variant: "warning" });
+                this.$bvToast && this.$bvToast.toast(this.$t('new_ui_28603dc144'), { variant: "warning" });
                 return;
             }
             this.saving = true;
@@ -517,13 +535,13 @@ export default {
                 .finally(() => NProgress.done());
         },
         cancelReservation(row) {
-            if (!confirm("تأكيد إلغاء الحجز؟")) {
+            if (!confirm(this.$t('new_ui_661c3a1c28'))) {
                 return;
             }
             axios.post("reservations/" + row.id + "/cancel").then(() => this.loadReservations());
         },
         deliverReservation(row) {
-            const amount = prompt("المبلغ المتبقي للدفع", row.remaining_amount);
+            const amount = prompt(this.$t('new_ui_bb68bb55d5'), row.remaining_amount);
             if (amount === null) {
                 return;
             }
@@ -555,11 +573,11 @@ export default {
             const hours = Math.max(0, Math.round((end - start) / (1000 * 60 * 60)));
 
             if (hours < 24) {
-                return hours + " ساعة";
+                return hours + this.$t('new_ui_4544fc859b');
             }
 
             const days = Math.round(hours / 24);
-            return days === 1 ? "24 ساعة" : days + " أيام";
+            return days === 1 ? this.$t('new_ui_bef1af5126') : days + this.$t('new_ui_43562f9f1d');
         },
         printReservationInvoice() {
             const invoice = document.getElementById("reservation-invoice");
@@ -576,7 +594,7 @@ export default {
             printWindow.document.write(`
                 <html dir="rtl">
                     <head>
-                        <title>فاتورة حجز</title>
+                        <title>${this.$t('new_ui_8763d39b0f')}</title>
                         <style>
                             @page { size: 72mm auto; margin: 0; }
                             * { box-sizing: border-box; }
@@ -617,11 +635,11 @@ export default {
         },
         statusLabel(status) {
             const labels = {
-                active: "فعال",
-                ends_today: "ينتهي اليوم",
-                expired: "منتهي",
-                delivered: "تم التسليم",
-                canceled: "ملغي"
+                active: this.$t('new_ui_6f63796667'),
+                ends_today: this.$t('new_ui_4c9ae70065'),
+                expired: this.$t('new_ui_a6ed2a7162'),
+                delivered: this.$t('new_ui_ea16c0e6c0'),
+                canceled: this.$t('new_ui_91b1e14592')
             };
             return labels[status] || status;
         },

@@ -1,79 +1,79 @@
 <template>
     <div class="main-content cashier-discrepancies-page">
-        <breadcumb page="خلل كاشير" :folder="$t('Takes')"/>
+        <breadcumb :page="$t('new_ui_5eac527908')" :folder="$t('Takes')"/>
 
         <b-card class="mb-3">
             <b-row>
                 <b-col lg="3" md="6" sm="12">
-                    <div class="total-box positive"><span>إجمالي الزيادات</span><strong>{{formatNumber(totals.total_overage)}}</strong></div>
+                    <div class="total-box positive"><span>{{$t('new_ui_1f8c8d4196')}}</span><strong>{{formatNumber(totals.total_overage)}}</strong></div>
                 </b-col>
                 <b-col lg="3" md="6" sm="12">
-                    <div class="total-box negative"><span>إجمالي النواقص</span><strong>{{formatNumber(totals.total_shortage)}}</strong></div>
+                    <div class="total-box negative"><span>{{$t('new_ui_f3f8bc4f94')}}</span><strong>{{formatNumber(totals.total_shortage)}}</strong></div>
                 </b-col>
                 <b-col lg="3" md="6" sm="12">
-                    <div class="total-box"><span>صافي خلل الكاش</span><strong>{{formatNumber(totals.net_total)}}</strong></div>
+                    <div class="total-box"><span>{{$t('new_ui_ef23877cae')}}</span><strong>{{formatNumber(totals.net_total)}}</strong></div>
                 </b-col>
                 <b-col lg="3" md="6" sm="12" class="text-right">
-                    <b-button variant="outline-danger" @click="closeCycle">تصفير خلل الكاش</b-button>
+                    <b-button variant="outline-danger" @click="closeCycle">{{$t('new_ui_217464b9d5')}}</b-button>
                 </b-col>
             </b-row>
         </b-card>
 
         <b-card class="mb-3">
-            <h5 class="mb-3">إضافة خلل كاشير</h5>
+            <h5 class="mb-3">{{$t('new_ui_9d098fcdbf')}}</h5>
             <b-row class="align-items-end">
                 <b-col lg="3" md="6" sm="12">
-                    <b-form-group label="اسم موظف الكاشير">
+                    <b-form-group :label="$t('new_ui_560bf927f7')">
                         <v-select
                             v-model="form.cashier_id"
                             :reduce="cashier => cashier.id"
                             :options="cashiers"
                             :get-option-label="cashierLabel"
-                            placeholder="اختر كاشير"
+                            :placeholder="$t('new_ui_117a6a5ac8')"
                         />
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-form-group :label="form.cashier_id ? 'أو اسم يدوي (غير مطلوب)' : 'أو اسم يدوي'">
+                    <b-form-group :label="form.cashier_id ? $t('new_ui_e253d6dcb2') : $t('new_ui_d19e69ae66')">
                         <b-form-input
                             v-model="form.cashier_name"
                             :disabled="!!form.cashier_id"
-                            :placeholder="form.cashier_id ? 'تم اختيار موظف' : ''"
+                            :placeholder="form.cashier_id ? $t('new_ui_1d5e6991f2') : ''"
                         ></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-form-group label="تاريخ الخلل">
+                    <b-form-group :label="$t('new_ui_69ef702099')">
                         <b-form-input type="date" v-model="form.date"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-form-group label="الوردية">
+                    <b-form-group :label="$t('new_ui_e86802684e')">
                         <b-form-select v-model="form.shift" :options="shiftOptions"></b-form-select>
                     </b-form-group>
                 </b-col>
                 <b-col lg="1" md="6" sm="12">
-                    <b-form-group label="النوع">
+                    <b-form-group :label="$t('new_ui_033626158b')">
                         <b-form-select v-model="form.type" :options="typeOptions"></b-form-select>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-form-group label="المبلغ">
+                    <b-form-group :label="$t('new_ui_070521f0f9')">
                         <b-form-input type="number" min="0.01" v-model.number="form.amount"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="3" md="6" sm="12">
-                    <b-form-group label="رقم تسكيرة الكاش">
+                    <b-form-group :label="$t('new_ui_4037a68f54')">
                         <b-form-input v-model="form.cash_closing_ref"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="7" md="12" sm="12">
-                    <b-form-group label="ملاحظات / تفاصيل">
+                    <b-form-group :label="$t('new_ui_3e67c9a417')">
                         <b-form-input v-model="form.notes"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="12" sm="12">
-                    <b-button block variant="primary" :disabled="saving" @click="save">حفظ الخلل</b-button>
+                    <b-button block variant="primary" :disabled="saving" @click="save">{{$t('new_ui_56fbfb028d')}}</b-button>
                 </b-col>
             </b-row>
         </b-card>
@@ -81,32 +81,32 @@
         <b-card class="mb-3">
             <b-row class="align-items-end">
                 <b-col lg="2" md="6" sm="12">
-                    <b-form-group label="الكاشير">
+                    <b-form-group :label="$t('new_ui_0d8be0fd37')">
                         <b-form-input v-model="filter.cashier"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-form-group label="من تاريخ">
+                    <b-form-group :label="$t('new_ui_24ae935801')">
                         <b-form-input type="date" v-model="filter.date_from"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-form-group label="إلى تاريخ">
+                    <b-form-group :label="$t('new_ui_67db7b1cb6')">
                         <b-form-input type="date" v-model="filter.date_to"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-form-group label="الشهر">
+                    <b-form-group :label="$t('new_ui_b1472f66e2')">
                         <b-form-input type="month" v-model="filter.month"></b-form-input>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-form-group label="النوع">
+                    <b-form-group :label="$t('new_ui_033626158b')">
                         <b-form-select v-model="filter.type" :options="filterTypeOptions"></b-form-select>
                     </b-form-group>
                 </b-col>
                 <b-col lg="2" md="6" sm="12">
-                    <b-button block variant="primary" @click="load">بحث</b-button>
+                    <b-button block variant="primary" @click="load">{{$t('new_ui_ba3add1420')}}</b-button>
                 </b-col>
             </b-row>
 
@@ -114,21 +114,21 @@
                 <table class="table table-sm table-bordered">
                     <thead>
                     <tr>
-                        <th>التاريخ</th>
-                        <th>الكاشير</th>
-                        <th>الوردية</th>
-                        <th>النوع</th>
-                        <th>المبلغ</th>
-                        <th>الرصيد بعد الحركة</th>
-                        <th>تسكيرة الكاش</th>
-                        <th>الملاحظات</th>
-                        <th>سجلها</th>
-                        <th>الإجراءات</th>
+                        <th>{{$t('new_ui_d94d702d83')}}</th>
+                        <th>{{$t('new_ui_0d8be0fd37')}}</th>
+                        <th>{{$t('new_ui_e86802684e')}}</th>
+                        <th>{{$t('new_ui_033626158b')}}</th>
+                        <th>{{$t('new_ui_070521f0f9')}}</th>
+                        <th>{{$t('new_ui_130548604e')}}</th>
+                        <th>{{$t('new_ui_de62503459')}}</th>
+                        <th>{{$t('new_ui_b172fc1d3b')}}</th>
+                        <th>{{$t('new_ui_01ebe063d1')}}</th>
+                        <th>{{$t('new_ui_732b0b6afc')}}</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr v-if="!entries.length">
-                        <td colspan="10" class="text-center text-muted">لا توجد حركات</td>
+                        <td colspan="10" class="text-center text-muted">{{$t('new_ui_89d2b6f741')}}</td>
                     </tr>
                     <tr v-for="entry in entries" :key="entry.id">
                         <td>{{entry.date}}</td>
@@ -141,7 +141,7 @@
                         <td>{{entry.notes || entry.reversal_reason || '-'}}</td>
                         <td>{{entry.created_by_name || '-'}}</td>
                         <td>
-                            <b-button v-if="entry.type !== 'reversal' && !entry.reversal_of_id" size="sm" variant="outline-danger" @click="reverseEntry(entry)">عكس</b-button>
+                            <b-button v-if="entry.type !== 'reversal' && !entry.reversal_of_id" size="sm" variant="outline-danger" @click="reverseEntry(entry)">{{$t('new_ui_def20622b0')}}</b-button>
                         </td>
                     </tr>
                     </tbody>
@@ -151,26 +151,26 @@
 
         <b-card>
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="mb-0">أرشيف خلل الكاشير</h5>
-                <b-button size="sm" variant="primary" @click="closeCycle">أرشفة الدورة الحالية</b-button>
+                <h5 class="mb-0">{{$t('new_ui_1084c04f46')}}</h5>
+                <b-button size="sm" variant="primary" @click="closeCycle">{{$t('new_ui_4bcc349a36')}}</b-button>
             </div>
             <div class="table-responsive">
                 <table class="table table-sm table-bordered">
                     <thead>
                     <tr>
-                        <th>الدورة</th>
-                        <th>البداية</th>
-                        <th>النهاية</th>
-                        <th>الزيادات</th>
-                        <th>النواقص</th>
-                        <th>الصافي</th>
-                        <th>أغلقها</th>
-                        <th>ملاحظات الجرد</th>
+                        <th>{{$t('new_ui_61c80eb87c')}}</th>
+                        <th>{{$t('new_ui_76f96eb943')}}</th>
+                        <th>{{$t('new_ui_4d4677688e')}}</th>
+                        <th>{{$t('new_ui_9ec186470e')}}</th>
+                        <th>{{$t('new_ui_046bc67151')}}</th>
+                        <th>{{$t('new_ui_d72beaf029')}}</th>
+                        <th>{{$t('new_ui_cdd6c4e568')}}</th>
+                        <th>{{$t('new_ui_f1d8917a65')}}</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr v-if="!archive.length">
-                        <td colspan="8" class="text-center text-muted">لا يوجد أرشيف</td>
+                        <td colspan="8" class="text-center text-muted">{{$t('new_ui_b26429686a')}}</td>
                     </tr>
                     <tr v-for="cycle in archive" :key="cycle.id">
                         <td>{{cycle.Ref}}</td>
@@ -219,22 +219,22 @@ export default {
                 type: ""
             },
             typeOptions: [
-                { value: "shortage", text: "نقص" },
-                { value: "overage", text: "زيادة" }
+                { value: "shortage", text: this.$t('new_ui_f823bea2af') },
+                { value: "overage", text: this.$t('new_ui_ea26c1bf94') }
             ],
             shiftOptions: [
-                { value: "", text: "اختر الوردية" },
-                { value: "صباحي", text: "صباحي" },
-                { value: "ظهر", text: "ظهر" },
-                { value: "مسائي", text: "مسائي" },
-                { value: "كامل", text: "كامل" },
-                { value: "اخرى", text: "اخرى" }
+                { value: "", text: this.$t('new_ui_6ec809ca62') },
+                { value: this.$t('new_ui_871e19f899'), text: this.$t('new_ui_871e19f899') },
+                { value: this.$t('new_ui_1925e3f6c6'), text: this.$t('new_ui_1925e3f6c6') },
+                { value: this.$t('new_ui_4804f096ea'), text: this.$t('new_ui_4804f096ea') },
+                { value: this.$t('new_ui_16b3e96188'), text: this.$t('new_ui_16b3e96188') },
+                { value: this.$t('new_ui_c9b75c91f9'), text: this.$t('new_ui_c9b75c91f9') }
             ],
             filterTypeOptions: [
-                { value: "", text: "الكل" },
-                { value: "shortage", text: "نقص" },
-                { value: "overage", text: "زيادة" },
-                { value: "reversal", text: "عكس" }
+                { value: "", text: this.$t('new_ui_11fdef2dc5') },
+                { value: "shortage", text: this.$t('new_ui_f823bea2af') },
+                { value: "overage", text: this.$t('new_ui_ea26c1bf94') },
+                { value: "reversal", text: this.$t('new_ui_def20622b0') }
             ]
         };
     },
@@ -265,7 +265,7 @@ export default {
         save() {
             const cashierId = this.cashierIdValue(this.form.cashier_id);
             if (!cashierId && !String(this.form.cashier_name || "").trim()) {
-                this.toast("اختر الكاشير أو أدخل الاسم", "warning");
+                this.toast(this.$t('new_ui_81cc996c11'), "warning");
                 return;
             }
             const payload = Object.assign({}, this.form, {
@@ -276,7 +276,7 @@ export default {
             axios.post("cashier-discrepancies", payload).then(() => {
                 this.form.amount = "";
                 this.form.notes = "";
-                this.toast("تم حفظ خلل الكاشير بنجاح", "success");
+                this.toast(this.$t('new_ui_3523690419'), "success");
                 this.load();
             }).catch(error => this.handleError(error))
                 .finally(() => {
@@ -284,29 +284,29 @@ export default {
                 });
         },
         reverseEntry(entry) {
-            const reason = prompt("سبب عكس الحركة");
+            const reason = prompt(this.$t('new_ui_f78f6f1138'));
             if (!reason) {
                 return;
             }
             axios.post("cashier-discrepancies/" + entry.id + "/reverse", { reversal_reason: reason })
                 .then(() => {
-                    this.toast("تم عكس الحركة بنجاح", "success");
+                    this.toast(this.$t('new_ui_42571dd78b'), "success");
                     this.load();
                 })
                 .catch(error => this.handleError(error));
         },
         closeCycle() {
-            if (!confirm("هل أنت متأكد من إغلاق دورة خلل الكاش الحالية وبدء دورة جديدة برصيد صفر؟")) {
+            if (!confirm(this.$t('new_ui_3041c380bc'))) {
                 return;
             }
-            const password = prompt("أدخل كلمة سر تصفير خلل الكاش");
+            const password = prompt(this.$t('new_ui_882bc69b60'));
             if (!password) {
                 return;
             }
-            const notes = prompt("ملاحظات الجرد / سبب التصفير") || "";
+            const notes = prompt(this.$t('new_ui_4272159e6f')) || "";
             axios.post("cashier-discrepancies/close-cycle", { closing_notes: notes, password: password })
                 .then(() => {
-                    this.toast("تم تصفير خلل الكاش وفتح دورة جديدة", "success");
+                    this.toast(this.$t('new_ui_fe8c6cc296'), "success");
                     this.load();
                 })
                 .catch(error => this.handleError(error));
@@ -318,7 +318,7 @@ export default {
             return value && typeof value === "object" ? value.id : value;
         },
         typeLabel(type) {
-            return { overage: "زيادة", shortage: "نقص", reversal: "عكس" }[type] || type;
+            return { overage: this.$t('new_ui_ea26c1bf94'), shortage: this.$t('new_ui_f823bea2af'), reversal: this.$t('new_ui_def20622b0') }[type] || type;
         },
         typeVariant(type) {
             return { overage: "success", shortage: "danger", reversal: "warning" }[type] || "secondary";
@@ -334,7 +334,7 @@ export default {
         handleError(error) {
             const response = error && error.response ? error.response : {};
             const data = response.data || {};
-            let message = data.message || "لم تكتمل العملية، يرجى التحقق من البيانات";
+            let message = data.message || this.$t('new_ui_c16671520c');
 
             if (data.errors) {
                 const firstKey = Object.keys(data.errors)[0];
@@ -344,7 +344,7 @@ export default {
             }
 
             if (response.status === 403) {
-                message = "لا توجد صلاحية لإدارة خلل الكاشير";
+                message = this.$t('new_ui_fd7cd77743');
             }
 
             this.toast(message, "danger");

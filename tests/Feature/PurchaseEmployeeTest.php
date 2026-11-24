@@ -183,7 +183,7 @@ class PurchaseEmployeeTest extends TestCase
         $employeeId = $this->storeEmployee(['name' => 'ساميه', 'code' => '1']);
         $cycle = $this->openAccount($employeeId);
 
-        $this->controller()->update($this->request(['name' => 'سامية أحمد', 'code' => '77']), $employeeId);
+        $this->controller()->update($this->request(['name' => 'سامية أحمد', 'code' => '77', 'phone' => '0590000000']), $employeeId);
 
         $account = EmployeePurchaseAccount::find($cycle);
         $this->assertSame('سامية أحمد', $account->employee_name);
@@ -274,7 +274,7 @@ class PurchaseEmployeeTest extends TestCase
     private function storeEmployee(array $data)
     {
         static $nextCode = 5000;
-        $data += ['code' => (string) $nextCode++];
+        $data += ['code' => (string) $nextCode++, 'phone' => '0590000000'];
 
         return $this->controller()->store($this->request($data))->getData(true)['id'];
     }

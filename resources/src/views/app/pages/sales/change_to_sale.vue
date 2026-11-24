@@ -1097,12 +1097,15 @@ export default {
 
     //--------------------------------- Create Sale -------------------------\\
     Create_Sale() {
+      if (this.SubmitProcessing) return;
       if (this.verifiedForm()) {
          this.SubmitProcessing = true;
         NProgress.start();
         NProgress.set(0.1);
         axios
           .post("sales", {
+            // Identify the source quotation so the server can complete it atomically.
+            quotation_id: Number(this.$route.params.id),
             date: this.sale.date,
             client_id: this.sale.client_id,
             warehouse_id: this.sale.warehouse_id,
@@ -1130,7 +1133,14 @@ export default {
           })
           .catch(error => {
             NProgress.done();
-            this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
+            if (error.response && error.response.status === 422 &&
+                error.response.data && error.response.data.errors &&
+                error.response.data.errors.quotation_id) {
+              this.makeToast("warning", this.$t("QuoteAlready"), this.$t("Warning"));
+              this.$router.push({ name: "index_quotation" });
+            } else {
+              this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
+            }
             this.SubmitProcessing = false;
           });
       }
@@ -1181,10 +1191,14 @@ export default {
           this.Calcul_Total();
           this.isLoading = false;
         })
-        .catch(response => {
-          setTimeout(() => {
-            this.isLoading = false;
-          }, 500);
+        .catch(error => {
+          this.isLoading = false;
+          if (error.response && error.response.status === 422) {
+            this.makeToast("warning", this.$t("QuoteAlready"), this.$t("Warning"));
+            this.$router.push({ name: "index_quotation" });
+          } else {
+            this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
+          }
         });
     }
   },

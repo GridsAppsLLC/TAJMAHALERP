@@ -10,7 +10,7 @@ class CashMovementReasonController extends BaseController
 {
     public function index(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'view', Take::class);
+        $this->authorizeFeatureOr($request, 'cash_additions_admin', 'view', Take::class);
 
         $query = CashMovementReason::where('deleted_at', '=', null)
             ->orderBy('type')
@@ -27,7 +27,7 @@ class CashMovementReasonController extends BaseController
 
     public function store(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'create', Take::class);
+        $this->authorizeFeatureOr($request, 'cash_additions_admin', 'create', Take::class);
 
         $data = $request->validate([
             'name' => 'required|string|max:192',
@@ -45,7 +45,7 @@ class CashMovementReasonController extends BaseController
 
     public function update(Request $request, $id)
     {
-        $this->authorizeForUser($request->user('api'), 'update', Take::class);
+        $this->authorizeFeatureOr($request, 'cash_additions_admin', 'update', Take::class);
 
         $data = $request->validate([
             'name' => 'required|string|max:192',
@@ -63,7 +63,7 @@ class CashMovementReasonController extends BaseController
 
     public function destroy(Request $request, $id)
     {
-        $this->authorizeForUser($request->user('api'), 'delete', Take::class);
+        $this->authorizeFeatureOr($request, 'cash_additions_admin', 'delete', Take::class);
 
         CashMovementReason::where('deleted_at', '=', null)->findOrFail($id)->delete();
 

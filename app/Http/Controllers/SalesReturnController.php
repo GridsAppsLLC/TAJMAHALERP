@@ -13,6 +13,7 @@ use App\Models\product_warehouse;
 use App\Models\Role;
 use App\Models\SaleReturn;
 use App\Models\SaleReturnDetails;
+use App\Models\OnlineEmployee;
 use App\Models\Setting;
 use App\Models\Warehouse;
 use App\Services\RewardsService;
@@ -179,6 +180,7 @@ class SalesReturnController extends BaseController
             $item['client_id'] = $Sale_Return['client']->id;
             $item['client_name'] = $Sale_Return['client']->name;
             $item['user_name'] = $Sale_Return['user']['username'];
+            $item['online_employee_name'] = $Sale_Return->online_employee_name ?: null;
             $item['type_sale'] = $Sale_Return['type_sale'];
             $item['client_email'] = $Sale_Return['client']->email;
             $item['client_tele'] = $Sale_Return['client']->phone;
@@ -274,6 +276,12 @@ class SalesReturnController extends BaseController
             'client_id' => 'required',
             'warehouse_id' => 'required',
             'statut' => 'required',
+            'online_employee_name' => [
+                'nullable',
+                'string',
+                'max:192',
+                \Illuminate\Validation\Rule::in(OnlineEmployee::activeNames()->all()),
+            ],
         ]);
 
         \DB::transaction(function () use ($request) {
@@ -292,6 +300,10 @@ class SalesReturnController extends BaseController
             $order->payment_statut = 'unpaid';
             $order->notes = $request->notes;
             $order->user_id = Auth::user()->id;
+            // The original seller is explicitly selected on the return form; never guess by customer.
+            $order->online_employee_name = $request->filled('online_employee_name')
+                ? trim($request->online_employee_name)
+                : null;
             $order->type_sale = $request->type_sale;
 
 
@@ -924,7 +936,9 @@ class SalesReturnController extends BaseController
             'id' => "",
             'date' => Carbon::now()->format('Y-m-d\TH:i'),
             'statut' => "received",
-            'type_sale' => $request->type == "online" ? "online" : "offline",
+            'type_sale' => ($request->type == "online" || strtolower(Auth::user()->username) === 'online')
+                ? "online" : "offline",
+            'online_employee_name' => "",
             'notes' => "",
             'client_id' => "",
             'warehouse_id' => getDefaultWareHouse(),//set warehouse_id =1
@@ -937,6 +951,7 @@ class SalesReturnController extends BaseController
             'clients' => $clients,
             'warehouses' => $warehouses,
             'sale_return' => $sale_return,
+            'online_employees' => OnlineEmployee::activeNames()->values(),
         ]);
 
     }

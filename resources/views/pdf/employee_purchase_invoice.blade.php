@@ -94,7 +94,7 @@
 <div class="invoice">
     <div class="header">
         <img src="{{ public_path('images/logo_black.png') }}" class="logo" alt="">
-        <h1>فاتورة مشتريات موظفة</h1>
+        <h1>فاتورة مشتريات الموظفين</h1>
         <p>0529007337 / 0597979072</p>
         <p>www.tajmahal.ps</p>
     </div>
@@ -118,7 +118,8 @@
         <thead>
         <tr>
             <th>الصنف</th>
-            <th>الكود</th>
+            <th>اللون</th>
+            <th>المقاس</th>
             <th>الكمية</th>
             <th>السعر</th>
             <th>الخصم</th>
@@ -130,7 +131,8 @@
             @if ($detail->status === 'held')
                 <tr>
                     <td>{{ optional($detail->product)->name }}</td>
-                    <td>{{ optional($detail->productVariant)->name ? optional($detail->productVariant)->name . '-' . optional($detail->product)->code : optional($detail->product)->code }}</td>
+                    <td>{{ $detail->color ?: '-' }}</td>
+                    <td>{{ $detail->size ?: '-' }}</td>
                     <td>{{ number_format($detail->quantity, 2) }}</td>
                     <td>{{ number_format($detail->price, 2) }}</td>
                     <td>{{ number_format($detail->discount, 2) }}</td>

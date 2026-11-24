@@ -2051,7 +2051,9 @@ class ReportController extends BaseController
         $cashAdditionsSub = DB::table('cash_additions')
             ->select(
                 'user_id',
-                DB::raw("COALESCE(SUM(CASE WHEN type = 'deduction' THEN -amount ELSE amount END), 0) as cash_additions_total")
+                DB::raw("COALESCE(SUM(CASE WHEN type = 'deduction' THEN -amount ELSE amount END), 0) as cash_additions_total"),
+                // Deposits are already counted by their actual receipt/refund below.
+                DB::raw("COALESCE(SUM(CASE WHEN reservation_deposit_id IS NOT NULL THEN 0 WHEN type = 'deduction' THEN -amount ELSE amount END), 0) as other_cash_total")
             )
             ->whereNull('deleted_at')
             ->where('status', CashAddition::STATUS_ACTIVE);
@@ -2062,7 +2064,7 @@ class ReportController extends BaseController
                 DB::raw('COALESCE(SUM(amount), 0) as deposits_received_total')
             )
             ->whereNull('deleted_at')
-            ->whereIn('status', [ReservationDeposit::STATUS_ACTIVE, ReservationDeposit::STATUS_USED]);
+            ->whereIn('status', [ReservationDeposit::STATUS_ACTIVE, ReservationDeposit::STATUS_USED, ReservationDeposit::STATUS_REFUNDED]);
 
         $depositsRefundedSub = DB::table('reservation_deposits')
             ->select(
@@ -2125,7 +2127,7 @@ class ReportController extends BaseController
                 DB::raw('COALESCE(cashier_takes.takes_total, 0) as takes_total'),
                 DB::raw('COALESCE(cashier_sales.sales_discount, 0) as discounts_total'),
                 DB::raw('(COALESCE(cashier_sales.sales_total, 0) - COALESCE(cashier_returns.returns_total, 0) - COALESCE(cashier_sales.sales_discount, 0)) as net_total'),
-                DB::raw('(COALESCE(cashier_cash_sales.cash_sales_total, 0) + COALESCE(cashier_cash_additions.cash_additions_total, 0) + COALESCE(cashier_deposits_received.deposits_received_total, 0) - COALESCE(cashier_deposits_refunded.deposits_refunded_total, 0) - COALESCE(cashier_takes.takes_total, 0)) as expected_cash_total')
+                DB::raw('(COALESCE(cashier_cash_sales.cash_sales_total, 0) + COALESCE(cashier_cash_additions.other_cash_total, 0) + COALESCE(cashier_deposits_received.deposits_received_total, 0) - COALESCE(cashier_deposits_refunded.deposits_refunded_total, 0) - COALESCE(cashier_takes.takes_total, 0)) as expected_cash_total')
             )
             ->leftJoinSub($salesSub, 'cashier_sales', function ($join) {
                 $join->on('users.id', '=', 'cashier_sales.user_id');
@@ -2225,7 +2227,7 @@ class ReportController extends BaseController
     //------------- Online Cashiers Report -----------\\
     public function Report_Online_Cashiers(request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'Reports_sales', Sale::class);
+        $this->authorizeForUser($request->user('api'), 'Reports_online', Sale::class);
 
         $onlineEmployeeNames = [
             'هدى قاسم',
@@ -3443,6 +3445,9 @@ class ReportController extends BaseController
 
         $cards = [
             'net_sales' => 'home_card_sales',
+            'return_sales' => 'home_card_return_sales',
+            'purchases_return' => 'home_card_return_purchases',
+            'revenue' => 'home_card_revenue',
             'net_purchases' => 'home_card_purchases',
             'end_capital' => 'home_card_end_capital',
             'expenses' => 'home_card_expenses',
@@ -3460,6 +3465,9 @@ class ReportController extends BaseController
 
         $values = [
             'net_sales' => $item['net_sales'],
+            'return_sales' => $item['return_sales'],
+            'purchases_return' => $item['purchases_return'],
+            'revenue' => $item['revenue'],
             'net_purchases' => $item['net_purchases'],
             'end_capital' => $item['end_capital'],
             'expenses' => $item['expenses']['sum'],
@@ -3489,8 +3497,16 @@ class ReportController extends BaseController
         if ($type_sale == "all")
             $type_sale = "";
 
+        // Without record_view a user only counts the records they made
+        $ownRecords = function ($query) use ($view_records) {
+            if (!$view_records) {
+                $query->where('user_id', '=', Auth::user()->id);
+            }
+        };
+
         $item['sales'] = Sale::where('deleted_at', '=', null)->whereBetween('date', array($from, $to))
             ->whereIn('type_sale', $type_sale ? [$type_sale] : [Sale::$Sale_TYPE_ONLINE, Sale::$Sale_TYPE_OFFLINE])
+            ->where($ownRecords)
             ->select(
                 DB::raw('SUM(GrandTotal) AS sum'),
                 DB::raw("count(*) as nmbr")
@@ -3498,6 +3514,7 @@ class ReportController extends BaseController
 
         $sales_discount_order = Sale::where('deleted_at', '=', null)->whereBetween('date', array($from, $to))
             ->whereIn('type_sale', $type_sale ? [$type_sale] : [Sale::$Sale_TYPE_ONLINE, Sale::$Sale_TYPE_OFFLINE])
+            ->where($ownRecords)
             ->select(
                 DB::raw('SUM(discount) AS sum'),
                 DB::raw("count(*) as nmbr")
@@ -3546,11 +3563,13 @@ class ReportController extends BaseController
             )->first();
 
         $item['expenses'] = Expense::where('deleted_at', '=', null)->whereBetween('date', array($from, $to))
+            ->where($ownRecords)
             ->select(
                 DB::raw('SUM(amount) AS sum')
             )->first();
 
         $item['takes'] = Take::where('deleted_at', '=', null)->whereBetween('date', array($from, $to))
+            ->where($ownRecords)
             ->select(
                 DB::raw('SUM(amount) AS sum')
             )->first();
@@ -3732,7 +3751,7 @@ class ReportController extends BaseController
         $item['footer_card']['cost_of_goods_sold'] = "تكلفة البضاعة المباعة = تكلفة المنتجات (" . number_format($product_cost, 2) . ") - تكلفة مردود المبيعات (" . number_format($product_cost_return, 2) . ")";
 
         $item['footer_card']['profit'] = "الربح الإجمالي = صافي المبيعات (" . number_format($item['net_sales'], 2) . ") - تكلفة البضاعة المباعة (" . number_format($item['cost_of_goods_sold'], 2) . ")";
-        $item['footer_card']['net_profit'] = "الربح المبدئي (" . number_format($item['profit'], 2) . ") - المصاريف (" . number_format($item['expenses']['sum'], 2) . ")";
+        $item['footer_card']['net_profit'] = "الربح المبدئي (" . number_format($item['profit'], 2) . ") - المصاريف (" . number_format((float) $item['expenses']['sum'], 2) . ")";
 
         $item['footer_card']['sales'] = "مجموع كامل المبيعات";
         $item['footer_card']['returns_sales'] = "مجموع كامل مردود المبيعات";

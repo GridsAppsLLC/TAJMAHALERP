@@ -3,7 +3,7 @@
     <breadcumb :page="$t('SuppliersReport')" :folder="$t('Reports')"/>
 
     <div v-if="isLoading" class="loading_page spinner spinner-primary mr-3"></div>
-    <b-card class="wrapper" v-if="!isLoading">
+    <b-card class="wrapper report-list-contrast" v-if="!isLoading">
       <vue-good-table
         mode="remote"
         :columns="columns"
@@ -228,3 +228,44 @@ export default {
   }
 };
 </script>
+
+<style>
+/* Readability fixes limited to the customer/supplier report list. */
+.report-list-contrast .vgt-global-search .magnifying-glass {
+  border-color: #e5e7eb !important;
+}
+.report-list-contrast .vgt-global-search .magnifying-glass::before {
+  background: #e5e7eb !important;
+}
+.report-list-contrast .vgt-global-search .vgt-input {
+  color: #111827 !important;
+  background: #ffffff !important;
+}
+.report-list-contrast .vgt-global-search .vgt-input::placeholder {
+  color: #4b5563 !important;
+  opacity: 1;
+}
+.report-list-contrast .vgt-wrap__footer,
+.report-list-contrast .vgt-wrap__footer .footer__row-count__label,
+.report-list-contrast .vgt-wrap__footer .footer__row-count__select,
+.report-list-contrast .vgt-wrap__footer .footer__navigation__page-info,
+.report-list-contrast .vgt-wrap__footer .footer__navigation__info,
+.report-list-contrast .vgt-wrap__footer .footer__navigation__page-btn {
+  color: #f9fafb !important;
+  -webkit-text-fill-color: #f9fafb !important;
+}
+.report-list-contrast .vgt-wrap__footer .footer__navigation__page-btn:not(.disabled):hover {
+  color: #f4cf68 !important;
+  -webkit-text-fill-color: #f4cf68 !important;
+}
+.report-list-contrast .vgt-wrap__footer .footer__navigation__page-btn.disabled {
+  opacity: 0.52 !important;
+  cursor: not-allowed;
+}
+.report-list-contrast .vgt-wrap__footer .chevron.left::after {
+  border-right-color: #f9fafb !important;
+}
+.report-list-contrast .vgt-wrap__footer .chevron.right::after {
+  border-left-color: #f9fafb !important;
+}
+</style>

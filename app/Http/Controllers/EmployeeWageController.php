@@ -350,9 +350,7 @@ class EmployeeWageController extends BaseController
 
     private function authorizeAdmin(Request $request)
     {
-        if (!$request->user('api') || !$request->user('api')->hasAdminFeatureAccess()) {
-            abort(403);
-        }
+        $this->authorizeFeature($request, 'employee_wages_admin');
     }
 
     private function getAccountNumber()

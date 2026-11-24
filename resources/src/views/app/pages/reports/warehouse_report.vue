@@ -61,7 +61,7 @@
         <b-row v-if="!isLoading">
             <b-col md="12">
                 <b-card no-body class="card mb-30" header-bg-variant="transparent ">
-                    <b-tabs active-nav-item-class="nav nav-tabs" content-class="mt-3">
+                    <b-tabs class="warehouse-report-tabs" active-nav-item-class="nav nav-tabs" content-class="mt-3">
                         <!-- Quotations Table -->
                         <b-tab :title="$t('Quotations')">
                             <vue-good-table
@@ -1068,3 +1068,27 @@
         }
     };
 </script>
+
+<style>
+/* Scoped to the warehouse report tabs; no changes to shared navigation styles. */
+.warehouse-report-tabs .nav-tabs .nav-item .nav-link {
+    color: #f8fafc !important;
+    -webkit-text-fill-color: #f8fafc !important;
+    opacity: 1 !important;
+    font-weight: 600;
+}
+
+.warehouse-report-tabs .nav-tabs .nav-item .nav-link:hover,
+.warehouse-report-tabs .nav-tabs .nav-item .nav-link:focus {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    background-color: rgba(255, 255, 255, 0.10);
+}
+
+.warehouse-report-tabs .nav-tabs .nav-item .nav-link.active {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    border-bottom: 3px solid #d4af37 !important;
+    font-weight: 700;
+}
+</style>

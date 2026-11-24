@@ -32,17 +32,18 @@
         :styleClass="showDropdown?'tableOne table-hover vgt-table full-height':'tableOne table-hover vgt-table non-height'"
       >
         <div slot="selected-row-actions">
+          <button class="btn btn-success btn-sm font-weight-bold mr-2" @click="Quotation_PDF()" :disabled="isExportingPdf || !visibleSelectedIds.length">PDF ({{visibleSelectedIds.length}})</button>
           <button class="btn btn-danger btn-sm" @click="delete_by_selected()">{{$t('Del')}}</button>
         </div>
         <div slot="table-actions" class="mt-2 mb-3">
-          <b-button variant="outline-info ripple m-1" size="sm" v-b-toggle.sidebar-right>
+          <b-button variant="info" class="m-1 font-weight-bold" size="sm" v-b-toggle.sidebar-right>
             <i class="i-Filter-2"></i>
             {{ $t("Filter") }}
           </b-button>
-          <b-button @click="Quotation_PDF()" size="sm" variant="outline-success ripple m-1">
-            <i class="i-File-Copy"></i> PDF
+          <b-button @click="Quotation_PDF()" size="sm" variant="success" class="m-1 font-weight-bold" :disabled="isExportingPdf || !quotations.length">
+            <i class="i-File-Copy"></i> PDF <span v-if="visibleSelectedIds.length">({{visibleSelectedIds.length}})</span>
           </b-button>
-          <b-button @click="Quotation_Excel()" size="sm" variant="outline-danger ripple m-1">
+          <b-button @click="Quotation_Excel()" size="sm" variant="danger" class="m-1 font-weight-bold">
             <i class="i-File-Excel"></i> EXCEL
           </b-button>
           <router-link
@@ -82,7 +83,7 @@
 
                 <b-dropdown-item
                   title="Edit"
-                  v-if="currentUserPermissions.includes('Quotations_edit')"
+                  v-if="currentUserPermissions.includes('Quotations_edit') && props.row.statut !== 'complete'"
                   :to="'/app/quotations/edit/'+props.row.id"
                 >
                   <i class="nav-icon i-Pen-2 font-weight-bold mr-2"></i>
@@ -91,7 +92,7 @@
 
                 <b-dropdown-item
                   title="Create Sale"
-                  v-if="currentUserPermissions.includes('Quotations_edit')"
+                  v-if="currentUserPermissions.includes('Quotations_edit') && props.row.statut !== 'complete'"
                   :to="'/app/quotations/Create_sale/'+props.row.id"
                 >
                   <i class="nav-icon i-Add font-weight-bold mr-2"></i>
@@ -121,9 +122,10 @@
           </span>
           <div v-else-if="props.column.field == 'statut'">
             <span
-              v-if="props.row.statut == 'sent'"
+              v-if="props.row.statut == 'complete'"
               class="badge badge-outline-success"
-            >{{$t('Sent')}}</span>
+            >{{$t('complete')}}</span>
+            <span v-else-if="props.row.statut == 'sent'" class="badge badge-outline-primary">{{$t('Sent')}}</span>
             <span v-else class="badge badge-outline-info">{{$t('Pending')}}</span>
           </div>
         </template>
@@ -187,8 +189,9 @@
                 :placeholder="$t('Choose_Status')"
                 :options="
                       [
-                        {label: 'Sent', value: 'sent'},
-                        {label: 'Pending', value: 'pending'}
+                        {label: this.$t('Sent'), value: 'sent'},
+                        {label: this.$t('Pending'), value: 'pending'},
+                        {label: this.$t('complete'), value: 'complete'}
                       ]"
               ></v-select>
             </b-form-group>
@@ -221,8 +224,6 @@
 <script>
 import { mapActions, mapGetters } from "vuex";
 import NProgress from "nprogress";
-import jsPDF from "jspdf";
-import "jspdf-autotable";
 
 export default {
   metaInfo: {
@@ -240,6 +241,7 @@ export default {
         perPage: 10
       },
       selectedIds: [],
+      isExportingPdf: false,
       totalRows: "",
       search: "",
       showDropdown: false,
@@ -275,6 +277,10 @@ export default {
 
   computed: {
     ...mapGetters(["currentUserPermissions", "currentUser"]),
+    visibleSelectedIds() {
+      const visible = new Set(this.quotations.map(quote => quote.id));
+      return this.selectedIds.filter(id => visible.has(id));
+    },
     columns() {
       return [
 
@@ -405,19 +411,35 @@ export default {
 
     //------------------------------------- Quotations PDF -------------------------\\
     Quotation_PDF() {
-      var self = this;
-
-      let pdf = new jsPDF("p", "pt");
-      let columns = [
-        { title: "Date", dataKey: "date" },
-        { title: "Ref", dataKey: "Ref" },
-        { title: "Client", dataKey: "client_name" },
-        { title: "Status", dataKey: "statut" },
-        { title: "Total", dataKey: "GrandTotal" }
-      ];
-      pdf.autoTable(columns, self.quotations);
-      pdf.text("Quotation List", 40, 25);
-      pdf.save("Quotation_List.pdf");
+      // Render the visible quotation page on the server. jsPDF's built-in font
+      // cannot encode Arabic and synchronous autoTable blocks the browser.
+      // Export selected visible quotations; with no selection export the current page.
+      const ids = this.visibleSelectedIds.length
+        ? this.visibleSelectedIds
+        : this.quotations.map(quote => quote.id);
+      if (!ids.length || this.isExportingPdf) return;
+      this.isExportingPdf = true;
+      NProgress.start();
+      axios.post("quotations/export/pdf", { ids }, { responseType: "blob" })
+        .then(response => {
+          const url = window.URL.createObjectURL(new Blob([response.data], {
+            type: "application/pdf"
+          }));
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "Quotation_List.pdf";
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => window.URL.revokeObjectURL(url), 30000);
+        })
+        .catch(() => {
+          this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
+        })
+        .finally(() => {
+          this.isExportingPdf = false;
+          NProgress.done();
+        });
     },
 
     //----------------------------------- print Quotations Excel -------------------------\\
@@ -467,7 +489,9 @@ export default {
           link.setAttribute("download", "Quotation_" + quote.Ref + ".pdf");
           document.body.appendChild(link);
           link.click();
-          // Complete the animation of the  progress bar.
+          document.body.removeChild(link);
+          setTimeout(() => window.URL.revokeObjectURL(url), 30000);
+          // Complete the animation of the progress bar.
           setTimeout(() => NProgress.done(), 500);
         })
         .catch(() => {

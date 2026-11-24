@@ -57,7 +57,8 @@
                 </div>
 
                 <template slot="table-row" slot-scope="props">
-          <span v-if="props.column.field == 'actions'">
+          <span v-if="props.column.field == 'online_employee_name'">{{ props.row.online_employee_name || '—' }}</span>
+          <span v-else-if="props.column.field == 'actions'">
             <div>
               <b-dropdown
                   id="dropdown-right"
@@ -196,8 +197,8 @@
 
                     <!-- Product Name -->
                     <b-col md="12">
-                        <b-form-group label="اسم الصنف">
-                            <b-form-input label="اسم الصنف" placeholder="اسم الصنف"
+                        <b-form-group :label="$t('new_ui_8cec3e98a6')">
+                            <b-form-input :label="$t('new_ui_8cec3e98a6')" :placeholder="$t('new_ui_8cec3e98a6')"
                                           v-model="Filter_Product_Name"></b-form-input>
                         </b-form-group>
                     </b-col>
@@ -512,11 +513,11 @@
                         <tr style="background: #eee; ">
                             <th style="text-align: center;border: 1px solid;" colspan="3">{{$t('item')}}</th>
                             <th style="text-align: center;border: 1px solid;">{{$t('Qty')}}</th>
-                            <th style="text-align: center;border: 1px solid;">السعر</th>
-                            <th style="text-align: center;border: 1px solid;">اللون</th>
-                            <th style="text-align: center;border: 1px solid;">المقاس</th>
+                            <th style="text-align: center;border: 1px solid;">{{$t('new_ui_b6aa0c7d7a')}}</th>
+                            <th style="text-align: center;border: 1px solid;">{{$t('new_ui_bd59217a38')}}</th>
+                            <th style="text-align: center;border: 1px solid;">{{$t('new_ui_560dc7aa21')}}</th>
                             <th style="text-align: center;border: 1px solid;">{{$t('Discount')}}</th>
-                            <th style="text-align: center;border: 1px solid;">المجموع</th>
+                            <th style="text-align: center;border: 1px solid;">{{$t('new_ui_1e0455cba6')}}</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -637,8 +638,8 @@
 
                         <p class="legal" style="text-align: center;">
                             <strong>{{$t('Thank_you_for_your_business')}}</strong><br><br>
-                            <!--                                    <strong>ملاحظة : التبديل خلال 3 أيام من تاريخ الشراء</strong><br>-->
-                            <span>الرجاء الاحتفاظ بالوصل لغايات التبديل خلال 3 أيام من تاريخ الفاتورة</span><br>
+                            <!--                                    <strong>{{$t('new_ui_a7f760095e')}}</strong><br>-->
+                            <span>{{$t('new_ui_f133351e77')}}</span><br>
                         </p>
                         <p class="legal" style="text-align: center;">
                             <span>{{ invoice_pos.sale.notes }}</span>
@@ -810,6 +811,13 @@
                     {
                         label: this.$t("Cashier"),
                         field: "user_name",
+                        sortable: false,
+                        tdClass: "text-left",
+                        thClass: "text-left"
+                    },
+                    {
+                        label: this.$t('new_ui_2427fda86c'),
+                        field: "online_employee_name",
                         sortable: false,
                         tdClass: "text-left",
                         thClass: "text-left"

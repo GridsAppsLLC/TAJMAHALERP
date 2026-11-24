@@ -162,6 +162,11 @@ class SalesController extends BaseController
             ->orderBy($order, $dir)
             ->get();
 
+        // Resolve stored online-user IDs to the employee's readable name, including historic sales.
+        $onlineEmployeeNames = \App\Models\OnlineEmployee::withTrashed()
+            ->whereNotNull('user_id')
+            ->pluck('display_name', 'user_id');
+
         foreach ($Sales as $Sale) {
 
             $item['id'] = $Sale['id'];
@@ -174,6 +179,12 @@ class SalesController extends BaseController
             $item['client_id'] = $Sale['client']['id'];
             $item['client_name'] = $Sale['client']['name'];
             $item['user_name'] = $Sale['user']['username'];
+            $onlineEmployeeName = trim((string) $Sale['online_employee_name']);
+            if ($onlineEmployeeName !== '' && ctype_digit($onlineEmployeeName)) {
+                $onlineEmployeeName = $onlineEmployeeNames->get((int) $onlineEmployeeName)
+                    ?: trim(($Sale['user']['firstname'] ?? '') . ' ' . ($Sale['user']['lastname'] ?? ''));
+            }
+            $item['online_employee_name'] = $onlineEmployeeName ?: null;
             $item['type_sale'] = $Sale['type_sale'];
             $item['client_email'] = $Sale['client']['email'];
             $item['client_tele'] = $Sale['client']['phone'];
@@ -269,11 +280,37 @@ class SalesController extends BaseController
         request()->validate([
             'client_id' => 'required',
             'warehouse_id' => 'required',
+            // Only the quotation-to-sale screen sends this optional field.
+            'quotation_id' => 'nullable|integer|min:1',
         ]);
 
         \DB::transaction(function () use ($request) {
+            $quotation = null;
+            if ($request->filled('quotation_id')) {
+                // Lock the quotation before any sale, stock, or payment writes.
+                // A second simultaneous conversion must not create another sale.
+                $quotation = Quotation::whereNull('deleted_at')
+                    ->lockForUpdate()
+                    ->findOrFail($request->input('quotation_id'));
+
+                $this->authorizeForUser($request->user('api'), 'update', Quotation::class);
+                $role = Auth::user()->roles()->first();
+                $view_records = Role::findOrFail($role->id)->inRole('record_view');
+                if (!$view_records) {
+                    $this->authorizeForUser($request->user('api'), 'check_record', $quotation);
+                }
+
+                if ($quotation->statut === 'complete') {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'quotation_id' => ['This quotation has already been converted to a sale.'],
+                    ]);
+                }
+            }
+
             $helpers = new helpers();
             $order = new Sale;
+            // Persist the source quotation on the sale; the unique DB index prevents duplicates.
+            $order->quotation_id = $quotation ? $quotation->id : null;
 
             $order->is_pos = 0;
             $order->date = $request->date;
@@ -464,6 +501,13 @@ class SalesController extends BaseController
             }
 
             app(RewardsService::class)->earnFromSale($order->fresh(), Auth::user()->id);
+
+            // Mark the quotation as converted only after the sale succeeds.
+            // This runs in the same transaction, so failures roll everything back.
+            if ($quotation !== null) {
+                $quotation->statut = 'complete';
+                $quotation->save();
+            }
 
         }, 10);
 
@@ -1401,6 +1445,11 @@ class SalesController extends BaseController
         $Quotation = Quotation::with('details.product.unitSale')
             ->where('deleted_at', '=', null)
             ->findOrFail($id);
+        if ($Quotation->statut === 'complete') {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'quotation_id' => ['This quotation has already been converted to a sale.'],
+            ]);
+        }
         $details = array();
         // Check If User Has Permission view All Records
         if (!$view_records) {

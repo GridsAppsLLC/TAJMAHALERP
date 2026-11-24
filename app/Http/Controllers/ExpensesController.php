@@ -40,7 +40,7 @@ class ExpensesController extends BaseController
         $data = array();
 
         // Check If User Has Permission View  All Records
-        $Expenses = Expense::with('expense_category', 'warehouse')
+        $Expenses = Expense::with('expense_category', 'warehouse', 'user')
             ->where('deleted_at', '=', null)
             ->where(function ($query) use ($view_records) {
                 if (!$view_records) {
@@ -90,6 +90,7 @@ class ExpensesController extends BaseController
             $item['amount'] = $Expense->amount;
             $item['warehouse_name'] = $Expense['warehouse']->name;
             $item['category_name'] = $Expense['expense_category']->name;
+            $item['user_name'] = optional($Expense->user)->username;
             $data[] = $item;
         }
 

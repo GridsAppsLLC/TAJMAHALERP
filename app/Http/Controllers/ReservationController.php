@@ -17,6 +17,7 @@ use App\Models\Unit;
 use App\Models\Warehouse;
 use App\Models\product_warehouse;
 use App\Services\ReservationsService;
+use App\Services\ReservationDepositCashService;
 use App\Services\RewardsService;
 use App\utils\helpers;
 use Carbon\Carbon;
@@ -29,7 +30,7 @@ class ReservationController extends BaseController
 {
     public function index(Request $request, ReservationsService $reservations)
     {
-        $this->authorizeForUser($request->user('api'), 'view', Sale::class);
+        $this->authorizeFeatureOr($request, 'reservations_admin', 'view', Sale::class);
         $reservations->expireOldReservations();
 
         $perPage = $request->limit ?: 25;
@@ -69,7 +70,7 @@ class ReservationController extends BaseController
 
     public function getElements(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'view', Sale::class);
+        $this->authorizeFeatureOr($request, 'reservations_admin', 'view', Sale::class);
 
         return response()->json([
             'clients' => Client::where('deleted_at', '=', null)->get(['id', 'name', 'phone', 'phone2', 'code']),
@@ -79,7 +80,7 @@ class ReservationController extends BaseController
 
     public function store(Request $request, ReservationsService $reservations)
     {
-        $this->authorizeForUser($request->user('api'), 'create', Sale::class);
+        $this->authorizeFeatureOr($request, 'reservations_admin', 'create', Sale::class);
 
         $request->validate([
             'client_id' => 'required',
@@ -106,10 +107,10 @@ class ReservationController extends BaseController
                 'TaxNet' => $request->TaxNet ?: 0,
                 'discount' => $request->discount ?: 0,
                 'shipping' => $request->shipping ?: 0,
-                'GrandTotal' => $request->GrandTotal,
+                'GrandTotal' => $this->linesTotal($request->details),
                 'deposit_amount' => $request->deposit_amount ?: 0,
                 'deposit_reglement' => $request->deposit_reglement,
-                'remaining_amount' => max(0, (float) $request->GrandTotal - (float) ($request->deposit_amount ?: 0)),
+                'remaining_amount' => max(0, $this->linesTotal($request->details) - (float) ($request->deposit_amount ?: 0)),
                 'notes' => $request->notes,
             ]);
 
@@ -145,6 +146,8 @@ class ReservationController extends BaseController
                     'notes' => $request->notes,
                 ]);
 
+                app(ReservationDepositCashService::class)->sync($deposit, Auth::id());
+
                 ReservationDepositLog::create([
                     'reservation_deposit_id' => $deposit->id,
                     'user_id' => Auth::user()->id,
@@ -161,7 +164,7 @@ class ReservationController extends BaseController
 
     public function show(Request $request, $id)
     {
-        $this->authorizeForUser($request->user('api'), 'view', Sale::class);
+        $this->authorizeFeatureOr($request, 'reservations_admin', 'view', Sale::class);
         $reservation = Reservation::with('client', 'warehouse', 'user', 'details.product', 'details.productVariant')->findOrFail($id);
 
         return response()->json($this->formatReservation($reservation, true));
@@ -169,7 +172,7 @@ class ReservationController extends BaseController
 
     public function update(Request $request, ReservationsService $reservations, $id)
     {
-        $this->authorizeForUser($request->user('api'), 'update', Sale::class);
+        $this->authorizeFeatureOr($request, 'reservations_admin', 'update', Sale::class);
 
         $request->validate([
             'client_id' => 'required',
@@ -180,7 +183,8 @@ class ReservationController extends BaseController
         ]);
 
         DB::transaction(function () use ($request, $reservations, $id) {
-            $reservation = Reservation::with('details', 'deposit')->lockForUpdate()->findOrFail($id);
+            $reservation = Reservation::with('details')->lockForUpdate()->findOrFail($id);
+            $reservation->setRelation('deposit', $reservation->deposit()->lockForUpdate()->first());
 
             if ($reservation->status !== Reservation::STATUS_ACTIVE) {
                 throw ValidationException::withMessages(['reservation' => 'لا يمكن تعديل حجز غير فعال.']);
@@ -198,10 +202,10 @@ class ReservationController extends BaseController
                 'TaxNet' => $request->TaxNet ?: 0,
                 'discount' => $request->discount ?: 0,
                 'shipping' => $request->shipping ?: 0,
-                'GrandTotal' => $request->GrandTotal,
+                'GrandTotal' => $this->linesTotal($request->details),
                 'deposit_amount' => $request->deposit_amount ?: 0,
                 'deposit_reglement' => $request->deposit_reglement,
-                'remaining_amount' => max(0, (float) $request->GrandTotal - (float) ($request->deposit_amount ?: 0)),
+                'remaining_amount' => max(0, $this->linesTotal($request->details) - (float) ($request->deposit_amount ?: 0)),
                 'notes' => $request->notes,
             ]);
 
@@ -235,7 +239,7 @@ class ReservationController extends BaseController
                     'notes' => $request->notes,
                 ];
 
-                if ($deposit) {
+                if ($deposit && $deposit->status === ReservationDeposit::STATUS_ACTIVE) {
                     $deposit->update($depositData);
                 } else {
                     $deposit = ReservationDeposit::create(array_merge($depositData, [
@@ -260,6 +264,9 @@ class ReservationController extends BaseController
                     'notes' => $request->notes,
                 ]);
             }
+            if ($deposit) {
+                app(ReservationDepositCashService::class)->sync($deposit, Auth::id());
+            }
         }, 10);
 
         return response()->json(['success' => true]);
@@ -267,23 +274,48 @@ class ReservationController extends BaseController
 
     public function cancel(Request $request, $id)
     {
-        $this->authorizeForUser($request->user('api'), 'delete', Sale::class);
-        $reservation = Reservation::where('status', Reservation::STATUS_ACTIVE)->findOrFail($id);
-        $reservation->update(['status' => Reservation::STATUS_CANCELED, 'notes' => $request->notes ?: $reservation->notes]);
+        $this->authorizeFeatureOr($request, 'reservations_admin', 'delete', Sale::class);
+
+        DB::transaction(function () use ($request, $id) {
+            // Same lock order as delivery/refund: reservation first, then its deposit.
+            $reservation = Reservation::where('status', Reservation::STATUS_ACTIVE)->lockForUpdate()->findOrFail($id);
+            $deposit = $reservation->deposit()->lockForUpdate()->first();
+            $reservation->update(['status' => Reservation::STATUS_CANCELED, 'notes' => $request->notes ?: $reservation->notes]);
+
+            // The customer gets the deposit back: mark it refunded so it leaves extra cash.
+            if ($deposit && $deposit->status === ReservationDeposit::STATUS_ACTIVE) {
+                $deposit->update([
+                    'status' => ReservationDeposit::STATUS_REFUNDED,
+                    'refunded_at' => Carbon::now(),
+                    'refunded_by' => Auth::id(),
+                    'approved_by' => Auth::id(),
+                    'refund_reason' => 'إلغاء الحجز ' . $reservation->Ref,
+                ]);
+                $reservation->update(['deposit_amount' => 0, 'remaining_amount' => $reservation->GrandTotal]);
+                app(ReservationDepositCashService::class)->sync($deposit, Auth::id());
+                ReservationDepositLog::create([
+                    'reservation_deposit_id' => $deposit->id,
+                    'user_id' => Auth::id(),
+                    'action' => 'refunded',
+                    'notes' => 'إلغاء الحجز ' . $reservation->Ref,
+                ]);
+            }
+        }, 10);
 
         return response()->json(['success' => true]);
     }
 
     public function deliver(Request $request, $id, ReservationsService $reservations, RewardsService $rewards)
     {
-        $this->authorizeForUser($request->user('api'), 'create', Sale::class);
+        $this->authorizeFeatureOr($request, 'reservations_admin', 'create', Sale::class);
         $request->validate([
             'payment_amount' => 'required|numeric|min:0',
             'Reglement' => 'required',
         ]);
 
         $saleId = DB::transaction(function () use ($request, $id, $reservations, $rewards) {
-            $reservation = Reservation::with('details', 'deposit')->lockForUpdate()->findOrFail($id);
+            $reservation = Reservation::with('details')->lockForUpdate()->findOrFail($id);
+            $reservation->setRelation('deposit', $reservation->deposit()->lockForUpdate()->first());
             if ($reservation->status !== Reservation::STATUS_ACTIVE) {
                 throw ValidationException::withMessages(['reservation' => 'لا يمكن تسليم حجز غير فعال.']);
             }
@@ -344,11 +376,13 @@ class ReservationController extends BaseController
                 ]);
 
                 if ($reservation->deposit && $reservation->deposit->status === ReservationDeposit::STATUS_ACTIVE) {
+                    app(ReservationDepositCashService::class)->sync($reservation->deposit, Auth::id());
                     $reservation->deposit->update([
                         'status' => ReservationDeposit::STATUS_USED,
                         'used_at' => Carbon::now(),
                         'used_by' => Auth::user()->id,
                     ]);
+                    app(ReservationDepositCashService::class)->sync($reservation->deposit, Auth::id(), $sale);
 
                     ReservationDepositLog::create([
                         'reservation_deposit_id' => $reservation->deposit->id,
@@ -392,6 +426,14 @@ class ReservationController extends BaseController
         $last = Reservation::where('deleted_at', '=', null)->latest('id')->first();
         $next = $last ? $last->id + 1 : 1;
         return 'RS_' . str_pad($next, 4, '0', STR_PAD_LEFT);
+    }
+
+    // The total comes from the saved lines, never from the client's GrandTotal, which went stale when an item was removed.
+    private function linesTotal(array $details)
+    {
+        return round(collect($details)->sum(function ($detail) {
+            return (float) ($detail['subtotal'] ?? $detail['total'] ?? 0);
+        }), 2);
     }
 
     private function decrementStock($warehouseId, ReservationDetail $detail)
@@ -440,8 +482,8 @@ class ReservationController extends BaseController
             'Ref' => $reservation->Ref,
             // Local (app timezone) wall time — the default JSON form is UTC ("…T18:50Z"),
             // which showed times 3 hours off and shifted the expiry when a reservation was edited.
-            'date' => optional($reservation->date)->format('Y-m-d H:i:s'),
-            'expires_at' => optional($reservation->expires_at)->format('Y-m-d H:i:s'),
+            'date' => optional($reservation->date)->format('Y-m-d H:i'),
+            'expires_at' => optional($reservation->expires_at)->format('Y-m-d H:i'),
             'status' => $reservation->status,
             'display_status' => $status,
             'client_id' => $reservation->client_id,
@@ -470,7 +512,7 @@ class ReservationController extends BaseController
                     'code' => optional($detail->productVariant)->name
                         ? variantCode($detail->productVariant, optional($detail->product)->code)
                         : optional($detail->product)->code,
-                    'name' => optional($detail->product)->name,
+                    'name' => trim(optional($detail->product)->name . (optional($detail->productVariant)->name ? ' - ' . $detail->productVariant->name : '')),
                     'quantity' => $detail->quantity,
                     'sale_unit_id' => $detail->sale_unit_id,
                     'price' => $detail->price,

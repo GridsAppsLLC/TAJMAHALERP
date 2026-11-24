@@ -7,7 +7,7 @@
       <b-row>
         <b-col md="12" class="mb-5">
           <router-link
-            v-if="currentUserPermissions && currentUserPermissions.includes('Quotations_edit')"
+            v-if="quote.statut !== 'complete' && currentUserPermissions && currentUserPermissions.includes('Quotations_edit')"
             title="Edit"
             class="btn-sm btn btn-success ripple btn-icon m-1"
             :to="{ name:'edit_quotation', params: { id: $route.params.id } }"
@@ -16,7 +16,7 @@
             <span>{{$t('EditQuote')}}</span>
           </router-link>
           <router-link
-            v-if="quote.statut && currentUserPermissions && currentUserPermissions.includes('Quotations_edit')"
+            v-if="quote.statut && quote.statut !== 'complete' && currentUserPermissions && currentUserPermissions.includes('Quotations_edit')"
             title="Create"
             class="btn-sm btn btn-primary ripple btn-icon m-1"
             :to="{ name:'change_to_sale', params: { id:$route.params.id } }"
@@ -75,11 +75,13 @@
               <div>{{$t('Reference')}} : {{quote.Ref}}</div>
               <div>
                 {{$t('Status')}} :
-                <span
-                  v-if="quote.statut == 'sent'"
-                  class="badge badge-outline-success"
-                >{{$t('Sent')}}</span>
+                <span v-if="quote.statut === 'complete'" class="badge badge-outline-success">{{$t('complete')}}</span>
+                <span v-else-if="quote.statut === 'sent'" class="badge badge-outline-primary">{{$t('Sent')}}</span>
                 <span v-else class="badge badge-outline-warning">{{$t('Pending')}}</span>
+              </div>
+              <div v-if="quote.sale_id && currentUserPermissions && currentUserPermissions.includes('Sales_view')">
+                {{$t('ListSales')}} :
+                <router-link :to="{ name: 'detail_sale', params: { id: quote.sale_id } }">{{quote.sale_ref}}</router-link>
               </div>
               <div>{{$t('date')}} : {{quote.date}}</div>
               <div>{{$t('warehouse')}} : {{quote.warehouse}}</div>
@@ -216,7 +218,9 @@ export default {
           link.setAttribute("download", "Quotation_" + this.quote.Ref + ".pdf");
           document.body.appendChild(link);
           link.click();
-          // Complete the animation of the  progress bar.
+          document.body.removeChild(link);
+          setTimeout(() => window.URL.revokeObjectURL(url), 30000);
+          // Complete the animation of the progress bar.
           setTimeout(() => NProgress.done(), 500);
         })
         .catch(() => {

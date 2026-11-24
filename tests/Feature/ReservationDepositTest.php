@@ -24,6 +24,15 @@ class ReservationDepositTest extends TestCase
     {
         parent::setUp();
 
+        Schema::dropIfExists('cash_additions');
+        require_once database_path('migrations/2026_08_29_000003_create_cash_additions_table.php');
+        require_once database_path('migrations/2026_09_08_000002_add_type_to_cash_additions_table.php');
+        (new \CreateCashAdditionsTable)->up();
+        (new \AddTypeToCashAdditionsTable)->up();
+        Schema::table('cash_additions', function (Blueprint $table) {
+            $table->integer('reservation_deposit_id')->nullable()->index();
+        });
+
         Schema::dropIfExists('reservation_deposit_logs');
         Schema::dropIfExists('reservation_deposits');
         Schema::dropIfExists('reservations');
@@ -111,7 +120,7 @@ class ReservationDepositTest extends TestCase
         Schema::create('reservation_deposits', function (Blueprint $table) {
             $table->increments('id');
             $table->string('Ref')->unique();
-            $table->integer('reservation_id');
+            $table->integer('reservation_id')->nullable();
             $table->integer('client_id');
             $table->integer('received_by');
             $table->double('amount');
@@ -260,6 +269,287 @@ class ReservationDepositTest extends TestCase
     private function controller(): ReservationDepositController
     {
         return app(ReservationDepositController::class);
+    }
+
+    public function test_booking_deposit_is_added_adjusted_and_removed_from_extra_cash(): void
+    {
+        $this->createDeliveryTables();
+        $user = $this->createUser('cashier');
+        $client = Client::create(['name' => 'Customer', 'code' => 3]);
+        $stock = \Mockery::mock(\App\Services\ReservationsService::class);
+        $stock->shouldReceive('assertAvailable')->andReturnNull();
+        $controller = app(\App\Http\Controllers\ReservationController::class);
+        $data = [
+            'client_id' => $client->id, 'warehouse_id' => 1, 'GrandTotal' => 100,
+            'deposit_amount' => 20.50, 'deposit_reglement' => 'Cash',
+            'details' => [['product_id' => 1, 'quantity' => 1, 'price' => 100, 'total' => 100]],
+        ];
+        $id = $controller->store($this->request($user, $data), $stock)->getData(true)['id'];
+        $this->assertSame(20.5, $this->cashBalance());
+        $this->assertSame(1, \App\Models\CashAddition::count());
+
+        $data['deposit_amount'] = 35.25;
+        $controller->update($this->request($user, $data), $stock, $id);
+        $this->assertSame(35.25, $this->cashBalance());
+        $controller->update($this->request($user, $data), $stock, $id);
+        $this->assertSame(2, \App\Models\CashAddition::count());
+
+        $data['deposit_amount'] = 0;
+        $controller->update($this->request($user, $data), $stock, $id);
+        $this->assertSame(0.0, $this->cashBalance());
+        $this->assertSame(3, \App\Models\CashAddition::count());
+    }
+
+    public function test_delivery_settles_deposit_once_and_preserves_invoice_payments(): void
+    {
+        $this->createDeliveryTables();
+        [$user, $reservation, $deposit] = $this->cashFixture();
+        $cash = app(\App\Services\ReservationDepositCashService::class);
+        $cash->sync($deposit);
+        $this->assertSame(20.5, $this->cashBalance());
+        $this->assertSame('20.50', $this->cashierReport($user)['expected_cash_total']);
+
+        $controller = app(\App\Http\Controllers\ReservationController::class);
+        $rewards = \Mockery::mock(\App\Services\RewardsService::class);
+        $rewards->shouldReceive('earnFromSale')->once();
+        $request = $this->request($user, ['payment_amount' => 79.5, 'Reglement' => 'Cash']);
+        $response = $controller->deliver($request, $reservation->id, app(\App\Services\ReservationsService::class), $rewards)->getData(true);
+        $sale = \App\Models\Sale::findOrFail($response['sale_id']);
+        $this->assertSame(100.0, $sale->paid_amount);
+        $this->assertSame('paid', $sale->payment_statut);
+        $this->assertSame(100.0, (float) \App\Models\PaymentSale::sum('montant'));
+        $this->assertSame(0.0, $this->cashBalance());
+        $this->assertSame(ReservationDeposit::STATUS_USED, $deposit->fresh()->status);
+        $deduction = \App\Models\CashAddition::where('type', 'deduction')->firstOrFail();
+        $this->assertSame($sale->id, $deduction->sale_id);
+        $this->assertSame(20.5, $deduction->amount);
+        $cash->sync($deposit->fresh(), $user->id, $sale);
+        $this->assertSame(2, \App\Models\CashAddition::count());
+        $this->assertSame('100.00', $this->cashierReport($user)['expected_cash_total']);
+
+        try {
+            $controller->deliver($request, $reservation->id, app(\App\Services\ReservationsService::class), $rewards);
+            $this->fail('Repeated delivery must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(1, \App\Models\Sale::count());
+            $this->assertSame(2, \App\Models\CashAddition::count());
+        }
+    }
+
+    public function test_failed_delivery_rolls_back_invoice_and_cash_settlement(): void
+    {
+        $this->createDeliveryTables();
+        [$user, $reservation, $deposit] = $this->cashFixture();
+        app(\App\Services\ReservationDepositCashService::class)->sync($deposit);
+        $rewards = \Mockery::mock(\App\Services\RewardsService::class);
+        $rewards->shouldReceive('earnFromSale')->andThrow(new \RuntimeException('Delivery failed'));
+        try {
+            app(\App\Http\Controllers\ReservationController::class)->deliver(
+                $this->request($user, ['payment_amount' => 79.5, 'Reglement' => 'Cash']),
+                $reservation->id, app(\App\Services\ReservationsService::class), $rewards
+            );
+            $this->fail('Delivery should fail.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Delivery failed', $exception->getMessage());
+        }
+        $this->assertSame(0, \App\Models\Sale::count());
+        $this->assertSame(0, \App\Models\PaymentSale::count());
+        $this->assertSame(20.5, $this->cashBalance());
+        $this->assertSame(ReservationDeposit::STATUS_ACTIVE, $deposit->fresh()->status);
+        $this->assertSame(Reservation::STATUS_ACTIVE, $reservation->fresh()->status);
+    }
+
+    public function test_refund_settles_cash_and_keeps_receipt_in_historical_report(): void
+    {
+        $this->createDeliveryTables();
+        [$user, $reservation, $deposit] = $this->cashFixture();
+        app(\App\Services\ReservationDepositCashService::class)->sync($deposit);
+        $this->controller()->refund($this->request($user, ['refund_reason' => 'Canceled']), $deposit->id);
+        $this->assertSame(0.0, $this->cashBalance());
+        $report = $this->cashierReport($user);
+        $this->assertSame('20.50', $report['deposits_received_total']);
+        $this->assertSame('20.50', $report['deposits_refunded_total']);
+        $this->assertSame('0.00', $report['expected_cash_total']);
+        $receiptDay = app(\App\Http\Controllers\ReportController::class)->Report_Cashiers($this->request($user, [
+            'SortType' => 'asc', 'date_from' => now()->subDay()->startOfDay()->toDateTimeString(),
+            'date_to' => now()->subDay()->endOfDay()->toDateTimeString(),
+        ]))->getData(true)['cashiers'][0];
+        $this->assertSame('20.50', $receiptDay['expected_cash_total']);
+        $this->assertSame('0.00', $receiptDay['deposits_refunded_total']);
+    }
+
+    public function test_canceling_a_reservation_refunds_its_deposit_from_extra_cash(): void
+    {
+        $this->createDeliveryTables();
+        [$user, $reservation, $deposit] = $this->cashFixture();
+        app(\App\Services\ReservationDepositCashService::class)->sync($deposit);
+        $this->assertSame(20.5, $this->cashBalance());
+
+        app(\App\Http\Controllers\ReservationController::class)->cancel($this->request($user), $reservation->id);
+
+        $this->assertSame(Reservation::STATUS_CANCELED, $reservation->fresh()->status);
+        $this->assertSame(ReservationDeposit::STATUS_REFUNDED, $deposit->fresh()->status);
+        $this->assertSame(0.0, $this->cashBalance());
+        $this->assertSame('20.50', $this->cashierReport($user)['deposits_refunded_total']);
+    }
+
+    public function test_new_deposit_after_refund_keeps_old_refund_and_uses_latest_deposit(): void
+    {
+        $this->createDeliveryTables();
+        [$user, $reservation, $oldDeposit] = $this->cashFixture();
+        $this->controller()->refund($this->request($user, ['refund_reason' => 'Returned']), $oldDeposit->id);
+        $stock = \Mockery::mock(\App\Services\ReservationsService::class);
+        $stock->shouldReceive('assertAvailable')->andReturnNull();
+        app(\App\Http\Controllers\ReservationController::class)->update($this->request($user, [
+            'client_id' => $reservation->client_id, 'warehouse_id' => 1, 'GrandTotal' => 100,
+            'deposit_amount' => 30, 'deposit_reglement' => 'Cash',
+            'details' => [['product_id' => 1, 'quantity' => 1, 'price' => 100, 'total' => 100]],
+        ]), $stock, $reservation->id);
+        $newDeposit = $reservation->fresh()->deposit;
+        $this->assertNotSame($oldDeposit->id, $newDeposit->id);
+        $this->assertSame(ReservationDeposit::STATUS_REFUNDED, $oldDeposit->fresh()->status);
+        $this->assertSame(ReservationDeposit::STATUS_ACTIVE, $newDeposit->status);
+        $this->assertSame(30.0, $this->cashBalance());
+        $this->assertSame('30.00', $this->cashierReport($user)['expected_cash_total']);
+    }
+
+    public function test_standalone_deposit_also_creates_extra_cash(): void
+    {
+        $user = $this->createUser('cashier');
+        $client = Client::create(['name' => 'Standalone', 'code' => 4, 'phone' => '0598000000']);
+        $this->controller()->store($this->request($user, [
+            'client_id' => $client->id, 'client_name' => $client->name, 'client_phone' => $client->phone,
+            'amount' => 12.75, 'Reglement' => 'Cash',
+        ]));
+        $this->assertSame(12.75, $this->cashBalance());
+        $this->assertNull(ReservationDeposit::first()->reservation_id);
+        $this->assertSame(ReservationDeposit::first()->Ref, \App\Models\CashAddition::first()->order_number);
+    }
+
+    public function test_pos_sale_spends_standalone_deposit_and_keeps_the_rest(): void
+    {
+        $this->createDeliveryTables();
+        $user = $this->createUser('cashier');
+        $client = Client::create(['name' => 'Buyer', 'code' => 11, 'phone' => '0598111111']);
+        $this->controller()->store($this->request($user, [
+            'client_id' => $client->id, 'client_name' => $client->name, 'client_phone' => $client->phone,
+            'amount' => 100, 'Reglement' => 'Cash',
+        ]));
+        $cash = app(\App\Services\ReservationDepositCashService::class);
+        $sale = function ($total) use ($user, $client) {
+            return \App\Models\Sale::create([
+                'Ref' => 'SL_' . $total, 'client_id' => $client->id, 'warehouse_id' => 1, 'user_id' => $user->id,
+                'is_pos' => 1, 'date' => now(), 'GrandTotal' => $total, 'paid_amount' => 0,
+            ]);
+        };
+
+        // Invoice smaller than the deposit: 60 spent, 40 stays for the customer.
+        $this->assertSame(60.0, $cash->payFromDeposits($sale(60), $user->id));
+        $this->assertSame(40.0, $this->cashBalance());
+        $this->assertSame(40.0, (float) $cash->clientDeposits($client->id)->sum('amount'));
+
+        // Invoice larger than what is left: only the 40 comes from the deposit.
+        $this->assertSame(40.0, $cash->payFromDeposits($sale(120), $user->id));
+        $this->assertSame(0.0, $this->cashBalance());
+        $this->assertSame(100.0, (float) \App\Models\PaymentSale::where('Reglement', 'Reservation Deposit')->sum('montant'));
+        $this->assertSame(100.0, (float) $this->cashierReport($user)['deposits_received_total']);
+    }
+
+    public function test_automatic_cash_movement_cannot_be_canceled_independently(): void
+    {
+        [$user, $reservation, $deposit] = $this->cashFixture();
+        app(\App\Services\ReservationDepositCashService::class)->sync($deposit);
+        $this->expectException(ValidationException::class);
+        app(\App\Http\Controllers\CashAdditionController::class)->cancel(
+            $this->request($user, ['cancel_reason' => 'manual cancel']), \App\Models\CashAddition::first()->id
+        );
+    }
+
+    public function test_migration_backfills_only_outstanding_deposits(): void
+    {
+        [$user, $reservation, $deposit] = $this->cashFixture();
+        Schema::table('cash_additions', function (Blueprint $table) {
+            $table->dropColumn('reservation_deposit_id');
+        });
+        require_once database_path('migrations/2026_11_11_000002_link_reservation_deposits_to_cash_additions.php');
+        $migration = new \LinkReservationDepositsToCashAdditions;
+        $migration->up();
+        $this->assertSame(20.5, $this->cashBalance());
+        $this->assertSame($deposit->paid_at->format('Y-m-d H:i:s'), \App\Models\CashAddition::first()->date->format('Y-m-d H:i:s'));
+        app(\App\Services\ReservationDepositCashService::class)->sync($deposit);
+        $this->assertSame(1, \App\Models\CashAddition::count());
+        $migration->down();
+        $this->assertSame(0, \App\Models\CashAddition::count());
+    }
+
+    private function cashFixture(): array
+    {
+        $user = $this->createUser('cashier');
+        $client = Client::create(['name' => 'Cash Customer', 'code' => 9]);
+        $reservation = Reservation::create([
+            'Ref' => 'RS_CASH', 'client_id' => $client->id, 'warehouse_id' => 1, 'user_id' => $user->id,
+            'date' => now()->subDay(), 'GrandTotal' => 100, 'deposit_amount' => 20.5, 'remaining_amount' => 79.5,
+        ]);
+        $deposit = ReservationDeposit::create([
+            'Ref' => 'DEP_CASH', 'reservation_id' => $reservation->id, 'client_id' => $client->id,
+            'received_by' => $user->id, 'amount' => 20.5, 'paid_at' => now()->subDay(),
+            'Reglement' => 'Cash', 'status' => ReservationDeposit::STATUS_ACTIVE,
+        ]);
+        return [$user, $reservation, $deposit];
+    }
+
+    private function cashBalance(): float
+    {
+        return (float) \App\Models\CashAddition::selectRaw("SUM(CASE WHEN type = 'deduction' THEN -amount ELSE amount END) as balance")->value('balance');
+    }
+
+    private function cashierReport(User $user): array
+    {
+        return app(\App\Http\Controllers\ReportController::class)->Report_Cashiers(
+            $this->request($user, ['SortType' => 'asc'])
+        )->getData(true)['cashiers'][0];
+    }
+
+    private function createDeliveryTables(): void
+    {
+        Schema::dropIfExists('reservation_details');
+        require_once database_path('migrations/2026_08_29_000002_create_reservation_details_table.php');
+        (new \CreateReservationDetailsTable)->up();
+        foreach (['sales', 'payment_sales', 'sale_returns', 'takes'] as $name) {
+            Schema::dropIfExists($name);
+            Schema::create($name, function (Blueprint $table) use ($name) {
+                $table->increments('id');
+                $table->integer('user_id');
+                $table->timestamp('date');
+                $table->timestamps();
+                $table->softDeletes();
+                if ($name === 'takes') {
+                    $table->double('amount');
+                } elseif ($name === 'payment_sales') {
+                    $table->integer('sale_id');
+                    $table->string('Ref');
+                    $table->string('Reglement');
+                    $table->double('montant');
+                    $table->double('change');
+                    $table->text('notes')->nullable();
+                } else {
+                    $table->double('GrandTotal')->default(0);
+                    $table->double('discount')->default(0);
+                    if ($name === 'sales') {
+                        $table->string('Ref');
+                        $table->integer('client_id');
+                        $table->integer('warehouse_id');
+                        $table->integer('is_pos');
+                        foreach (['TaxNet', 'tax_rate', 'shipping', 'paid_amount'] as $column) {
+                            $table->double($column)->default(0);
+                        }
+                        foreach (['notes', 'statut', 'payment_statut', 'type_sale'] as $column) {
+                            $table->string($column)->nullable();
+                        }
+                    }
+                }
+            });
+        }
     }
 
     private function request(User $user, array $data = []): Request

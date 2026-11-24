@@ -260,9 +260,7 @@ class ChinaContainerController extends BaseController
 
     private function authorizeAdmin(Request $request)
     {
-        if (!$request->user('api') || !$request->user('api')->hasAdminFeatureAccess()) {
-            abort(403);
-        }
+        $this->authorizeFeature($request, 'china_containers_admin');
     }
 
     private function getContainerNumber()

@@ -18,7 +18,7 @@ class CashAdditionController extends BaseController
 {
     public function index(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'view', Take::class);
+        $this->authorizeFeatureOr($request, 'cash_additions_admin', 'view', Take::class);
 
         $perPage = $request->limit ?: 25;
         $pageStart = \Request::get('page', 1);
@@ -95,6 +95,7 @@ class CashAdditionController extends BaseController
                     'status' => $row->status,
                     'notes' => $row->notes,
                     'cancel_reason' => $row->cancel_reason,
+                    'reservation_deposit_id' => $row->reservation_deposit_id,
                 ];
             }),
             'totalRows' => $totalRows,
@@ -104,7 +105,7 @@ class CashAdditionController extends BaseController
 
     public function store(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'create', Take::class);
+        $this->authorizeFeatureOr($request, 'cash_additions_admin', 'create', Take::class);
         $request->validate([
             'amount' => 'required|numeric|min:0.01',
             'type' => 'nullable|in:addition,deduction',
@@ -125,6 +126,7 @@ class CashAdditionController extends BaseController
                 }
 
                 $exists = CashAddition::where('sale_id', $sale->id)
+                    ->whereNull('reservation_deposit_id')
                     ->where('status', CashAddition::STATUS_ACTIVE)
                     ->where('deleted_at', '=', null)
                     ->first();
@@ -156,10 +158,13 @@ class CashAdditionController extends BaseController
 
     public function cancel(Request $request, $id)
     {
-        $this->authorizeForUser($request->user('api'), 'delete', Take::class);
+        $this->authorizeFeatureOr($request, 'cash_additions_admin', 'delete', Take::class);
         $request->validate(['cancel_reason' => 'required']);
 
         $cashAddition = CashAddition::where('deleted_at', '=', null)->findOrFail($id);
+        if ($cashAddition->reservation_deposit_id) {
+            throw ValidationException::withMessages(['cancel_reason' => 'هذه الحركة مرتبطة بعربون؛ يتم تعديلها أو إرجاعها من الحجز أو صفحة العربونات.']);
+        }
         if ($cashAddition->status === CashAddition::STATUS_CANCELED) {
             return response()->json(['success' => true]);
         }
@@ -176,7 +181,7 @@ class CashAdditionController extends BaseController
 
     public function lookupSale(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'view', Take::class);
+        $this->authorizeFeatureOr($request, 'cash_additions_admin', 'view', Take::class);
         $request->validate(['sale_ref' => 'required|string|max:192']);
 
         $sale = $this->findSaleByRef($request->sale_ref);
@@ -187,6 +192,7 @@ class CashAdditionController extends BaseController
 
         $cashAddition = CashAddition::with('cashier')
             ->where('sale_id', $sale->id)
+            ->whereNull('reservation_deposit_id')
             ->where('status', CashAddition::STATUS_ACTIVE)
             ->where('deleted_at', '=', null)
             ->first();
@@ -213,7 +219,7 @@ class CashAdditionController extends BaseController
 
     public function getNumberOrder()
     {
-        $last = DB::table('cash_additions')->latest('id')->first();
+        $last = DB::table('cash_additions')->where('Ref', 'like', 'CashAdd_%')->latest('id')->first();
         if ($last) {
             $parts = explode('_', $last->Ref);
             return $parts[0] . '_' . ((int) ($parts[1] ?? 1111) + 1);

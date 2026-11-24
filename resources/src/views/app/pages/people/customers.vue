@@ -210,6 +210,7 @@
                                     ></b-form-input>
                                     <b-form-invalid-feedback id="Phone-feedback">{{ validationContext.errors[0] }}
                                     </b-form-invalid-feedback>
+                                    <b-alert show variant="danger" class="error mt-1" v-if="phone_exist">{{ phone_exist }}</b-alert>
                                 </b-form-group>
                             </validation-provider>
                         </b-col>
@@ -290,6 +291,7 @@
                                     ></b-form-input>
                                     <b-form-invalid-feedback id="Phone2-feedback">{{ validationContext.errors[0] }}
                                     </b-form-invalid-feedback>
+                                    <b-alert show variant="danger" class="error mt-1" v-if="phone2_exist">{{ phone2_exist }}</b-alert>
                                 </b-form-group>
                             </validation-provider>
                         </b-col>
@@ -566,6 +568,8 @@
                     perPage: 10
                 },
                 email_exist: "",
+                phone_exist: "",
+                phone2_exist: "",
                 selectedIds: [],
                 totalRows: "",
                 search: "",
@@ -605,6 +609,9 @@
 
         computed: {
             ...mapGetters(["currentUserPermissions"]),
+            showUserColumn() {
+                return !!this.currentUserPermissions && this.currentUserPermissions.includes("record_view");
+            },
             columns() {
                 return [
                     {
@@ -657,6 +664,13 @@
                         thClass: "text-left"
                     },
 
+                    ...(this.showUserColumn ? [{
+                        label: this.$t("username"),
+                        field: "created_by_name",
+                        tdClass: "text-left",
+                        thClass: "text-left",
+                        sortable: false
+                    }] : []),
                     {
                         label: this.$t("Action"),
                         field: "actions",
@@ -1004,10 +1018,7 @@
                         this.SubmitProcessing = false;
                     })
                     .catch(error => {
-                        if (error.errors.email.length > 0) {
-                            this.email_exist = error.errors.email[0];
-                        }
-                        this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
+                        this.Show_Save_Errors(error);
                         this.SubmitProcessing = false;
                     });
             },
@@ -1035,17 +1046,24 @@
                         this.SubmitProcessing = false;
                     })
                     .catch(error => {
-                        if (error.errors.email.length > 0) {
-                            this.email_exist = error.errors.email[0];
-                        }
-                        this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
+                        this.Show_Save_Errors(error);
                         this.SubmitProcessing = false;
                     });
+            },
+
+            Show_Save_Errors(error) {
+                const errors = (error && error.errors) || {};
+                this.email_exist = errors.email ? errors.email[0] : "";
+                this.phone_exist = errors.phone ? errors.phone[0] : "";
+                this.phone2_exist = errors.phone2 ? errors.phone2[0] : "";
+                this.makeToast("danger", this.phone_exist || this.phone2_exist || this.$t("InvalidData"), this.$t("Failed"));
             },
 
             //-------------------------------- Reset Form -------------------------------\\
             reset_Form() {
                 this.email_exist = "";
+                this.phone_exist = "";
+                this.phone2_exist = "";
                 this.client = {
                     id: "",
                     name: "",

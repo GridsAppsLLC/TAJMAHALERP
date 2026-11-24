@@ -9,6 +9,24 @@ use DB;
 class BaseController extends Controller
 {
 
+    // Feature pages are opened by their role checkbox (or by an admin account).
+    protected function authorizeFeature($request, $permission)
+    {
+        $user = $request->user('api');
+        if (!$user || !$user->hasFeaturePermission($permission)) {
+            abort(403);
+        }
+    }
+
+    // The older permission still opens this action; otherwise the feature checkbox does.
+    protected function authorizeFeatureOr($request, $permission, $ability, $model)
+    {
+        $user = $request->user('api');
+        if (!$user || !$user->can($ability, $model)) {
+            $this->authorizeFeature($request, $permission);
+        }
+    }
+
     public function sendResponse($result,$msg){
         $response=[
             'success'=>true,

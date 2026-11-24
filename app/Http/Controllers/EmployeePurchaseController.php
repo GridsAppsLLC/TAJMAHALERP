@@ -212,19 +212,6 @@ class EmployeePurchaseController extends BaseController
         return response()->json(['success' => true]);
     }
 
-    public function removeDetail(Request $request, $accountId, $detailId)
-    {
-        $this->authorizeForUser($request->user('api'), 'delete', EmployeePurchaseAccount::class);
-        $account = $this->editableAccount($accountId);
-        $detail = $account->details()->where('status', EmployeePurchaseDetail::STATUS_HELD)->findOrFail($detailId);
-        $old = $detail->toArray();
-        $detail->update(['status' => EmployeePurchaseDetail::STATUS_REMOVED]);
-        $this->recalculate($account);
-        $this->audit($account, $detail, 'detail_removed', $old, $detail->fresh()->toArray());
-
-        return response()->json(['success' => true]);
-    }
-
     public function reopen(Request $request, $id)
     {
         $this->authorizeForUser($request->user('api'), 'update', EmployeePurchaseAccount::class);
