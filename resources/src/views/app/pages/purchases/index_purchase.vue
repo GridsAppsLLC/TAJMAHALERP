@@ -333,12 +333,12 @@
                              height="150">
                         <h6 style="font-size: 18px;" class="text-center">
                             {{invoice_pos.settings.CompanyAdress}}</h6>
-                        <p style="font-size: 16px;">{{$t('Phone')}} : {{invoice_pos.settings.CompanyPhone}}<br>
+                        <p style="font-size: 16px; line-height: 19px;">{{$t('Phone')}} : {{invoice_pos.settings.CompanyPhone}}<br>
                             0529007337 / 0597979072<br>
                             <span style="text-transform: none;">www.tajmahal.ps</span>
                         </p>
                         <hr style="margin-top:0;margin-bottom: 0">
-                        <p style="font-size: 16px;"> {{$t('date')}} : {{invoice_pos.purchase.date}}<br>
+                        <p style="font-size: 16px; line-height: 19px;"> {{$t('date')}} : {{invoice_pos.purchase.date}}<br>
                             {{$t('Supplier')}} : {{invoice_pos.purchase.supplier_name}}<br>
                             {{$t('Cashier')}} : {{invoice_pos.purchase.username}}<br>
                         </p>

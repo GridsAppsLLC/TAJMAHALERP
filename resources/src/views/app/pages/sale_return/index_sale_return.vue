@@ -473,12 +473,12 @@
                         <!--                                <h2 class="text-center">{{invoice_pos.setting.CompanyName}}</h2>-->
                         <h6 style="font-size: 18px;" class="text-center">
                             {{invoice_pos.setting.CompanyAdress}}</h6>
-                        <p style="font-size: 16px;">{{$t('Phone')}} : {{invoice_pos.setting.CompanyPhone}}<br>
+                        <p style="font-size: 16px; line-height: 19px;">{{$t('Phone')}} : {{invoice_pos.setting.CompanyPhone}}<br>
                             0529007337 / 0597979072<br>
                             <span style="text-transform: none;">www.tajmahal.ps</span>
                         </p>
                         <hr style="margin-top:0;margin-bottom: 0">
-                        <p style="font-size: 16px;"> {{$t('Reference')}} : {{invoice_pos.sale.Ref}}<br>
+                        <p style="font-size: 16px; line-height: 19px;"> {{$t('Reference')}} : {{invoice_pos.sale.Ref}}<br>
                             {{$t('date')}} : {{invoice_pos.sale.date}}<br>
                             {{$t('Customer')}} : {{invoice_pos.sale.client_name}}<br>
                             {{$t('Cashier')}} : {{currentUser.username}}<br>

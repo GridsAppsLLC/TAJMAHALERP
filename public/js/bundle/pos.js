@@ -8598,7 +8598,7 @@ staticStyle:{
 }
 },[_vm._v("\n                                "+_vm._s(_vm.invoice_pos.setting.CompanyAdress))]),_vm._v(" "),_c("p",{
 staticStyle:{
-"font-size":"16px"
+"font-size":"16px","line-height":"19px"
 }
 },[_vm._v(_vm._s(_vm.$t("Phone"))+" : "+_vm._s(_vm.invoice_pos.setting.CompanyPhone)),_c("br")]),_vm._v(" "),_c("hr",{
 staticStyle:{
@@ -8607,7 +8607,7 @@ staticStyle:{
 }
 }),_vm._v(" "),_c("p",{
 staticStyle:{
-"font-size":"16px"
+"font-size":"16px","line-height":"19px"
 }
 },[_vm._v(" "+_vm._s(_vm.$t("date"))+" : "+_vm._s(_vm.invoice_pos.sale.date)),_c("br"),_vm._v("\n                                "+_vm._s(_vm.$t("Customer"))+" : "+_vm._s(_vm.invoice_pos.sale.client_name)),_c("br"),_vm._v("\n                                "+_vm._s(_vm.$t("Cashier"))+" : "+_vm._s(_vm.currentUser.username)),_c("br")])]),_vm._v(" "),_c("table",{
 staticClass:"table_data",

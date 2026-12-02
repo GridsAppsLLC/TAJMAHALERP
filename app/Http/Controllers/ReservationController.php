@@ -180,6 +180,8 @@ class ReservationController extends BaseController
             'details' => 'required|array|min:1',
             'GrandTotal' => 'required|numeric|min:0',
             'deposit_amount' => 'nullable|numeric|min:0',
+            'duration_days' => 'nullable|integer|min:1|max:36500',
+            'expires_at' => 'nullable|date',
         ]);
 
         DB::transaction(function () use ($request, $reservations, $id) {
@@ -197,7 +199,9 @@ class ReservationController extends BaseController
             $reservation->update([
                 'client_id' => $request->client_id,
                 'warehouse_id' => $request->warehouse_id,
-                'expires_at' => $request->expires_at ?: Carbon::now()->addDays((int) ($request->duration_days ?: 1)),
+                'expires_at' => $reservations->updatedExpiry(
+                    $reservation->date, $reservation->expires_at, $request->duration_days, $request->expires_at
+                ),
                 'tax_rate' => $request->tax_rate ?: 0,
                 'TaxNet' => $request->TaxNet ?: 0,
                 'discount' => $request->discount ?: 0,

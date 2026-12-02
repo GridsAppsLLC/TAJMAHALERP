@@ -852,11 +852,11 @@
                                 <!--                                <h2 class="text-center">{{invoice_pos.setting.CompanyName}}</h2>-->
                                 <h6 style="font-size: 15px;" class="text-center">
                                     {{ invoice_pos.setting.CompanyAdress }}</h6>
-                                <p style="font-size: 16px;">{{ $t('Phone') }} : {{ invoice_pos.setting.CompanyPhone
+                                <p style="font-size: 16px; line-height: 19px;">{{ $t('Phone') }} : {{ invoice_pos.setting.CompanyPhone
                                     }}<br>
                                 </p>
                                 <hr style="margin-top:0;margin-bottom: 0">
-                                <p style="font-size: 16px;"> {{ $t('date') }} : {{ invoice_pos.sale.date }}<br>
+                                <p style="font-size: 16px; line-height: 19px;"> {{ $t('date') }} : {{ invoice_pos.sale.date }}<br>
                                     {{ $t('Customer') }} : {{ invoice_pos.sale.client_name }}<br>
                                     {{ $t('Cashier') }} : {{ currentUser.username }}<br>
                                 </p>

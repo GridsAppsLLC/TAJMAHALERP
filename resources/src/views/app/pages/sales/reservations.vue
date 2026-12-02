@@ -30,7 +30,7 @@
                     </b-col>
                     <b-col lg="2" md="4" sm="12">
                         <b-form-group :label="$t('new_ui_a720cf0abb')">
-                            <b-form-select v-model="reservation.duration_days" :options="durationOptions"></b-form-select>
+                            <b-form-select v-model="reservation.duration_days" :options="availableDurationOptions"></b-form-select>
                         </b-form-group>
                     </b-col>
                     <b-col lg="3" md="8" sm="12">
@@ -302,6 +302,7 @@ export default {
             reservations: [],
             selectedReservation: null,
             editingReservationId: null,
+            originalDurationDays: null,
             productSearch: "",
             details: [],
             filter: {
@@ -341,11 +342,25 @@ export default {
         showUserColumn() {
             return !!this.currentUserPermissions && this.currentUserPermissions.includes("record_view");
         },
+        availableDurationOptions() {
+            const days = this.originalDurationDays;
+            if (!this.editingReservationId || this.durationOptions.some(option => option.value === days)) {
+                return this.durationOptions;
+            }
+            return [{ value: days, text: days === null ? "-" : days + this.$t('new_ui_43562f9f1d') }].concat(this.durationOptions);
+        },
         remainingAmount() {
             return Math.max(0, Number(this.reservation.GrandTotal || 0) - Number(this.reservation.deposit_amount || 0));
         }
     },
     methods: {
+        getReservationDuration(data) {
+            if (!data.date || !data.expires_at) return null;
+            const start = Date.parse(String(data.date).replace(" ", "T") + "Z");
+            const end = Date.parse(String(data.expires_at).replace(" ", "T") + "Z");
+            const days = Math.round((end - start) / 86400000);
+            return isFinite(days) ? Math.max(1, days) : null;
+        },
         customerLabel(client) {
             return [client.name, client.phone, client.phone2].filter(Boolean).join(" - ");
         },
@@ -449,9 +464,13 @@ export default {
             }
             this.saving = true;
             NProgress.start();
+            const payload = Object.assign({}, this.reservation, { details: this.details });
+            if (this.editingReservationId && payload.duration_days === this.originalDurationDays) {
+                delete payload.duration_days;
+            }
             const request = this.editingReservationId
-                ? axios.put("reservations/" + this.editingReservationId, Object.assign({}, this.reservation, { details: this.details }))
-                : axios.post("reservations", Object.assign({}, this.reservation, { details: this.details }));
+                ? axios.put("reservations/" + this.editingReservationId, payload)
+                : axios.post("reservations", payload);
 
             request
                 .then(() => {
@@ -465,6 +484,7 @@ export default {
         },
         resetReservationForm() {
             this.editingReservationId = null;
+            this.originalDurationDays = null;
             this.details = [];
             this.products = [];
             this.productSearch = "";
@@ -489,11 +509,11 @@ export default {
                 .then(response => {
                     const data = response.data;
                     this.editingReservationId = data.id;
+                    this.originalDurationDays = this.getReservationDuration(data);
                     this.reservation = {
                         client_id: data.client_id,
                         warehouse_id: data.warehouse_id,
-                        duration_days: 1,
-                        expires_at: data.expires_at,
+                        duration_days: this.originalDurationDays,
                         deposit_amount: Number(data.deposit_amount || 0),
                         deposit_reglement: data.deposit_reglement || "cash",
                         tax_rate: Number(data.tax_rate || 0),
@@ -607,7 +627,7 @@ export default {
                             p { margin: 1px 0; font-size: 10px; }
                             .invoice-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 5px 0; }
                             .invoice-meta div { border: 1px solid #222; padding: 3px; min-width: 0; }
-                            .invoice-meta span { display: block; font-size: 9px; color: #555; }
+                            .invoice-meta span { display: block; font-size: 11px; color: #555; font-weight: 700; }
                             .invoice-meta strong { display: block; font-size: 10px; margin-top: 1px; word-break: break-word; }
                             table { border-collapse: collapse; width: 100%; max-width: 100%; margin-top: 5px; table-layout: fixed; page-break-inside: avoid; break-inside: avoid; }
                             tr, th, td { page-break-inside: avoid; break-inside: avoid; }
@@ -743,7 +763,7 @@ export default {
 .reservation-invoice .invoice-meta span {
     display: block;
     color: #6b7280;
-    font-size: 9px;
+    font-size: 11px; font-weight: 700;
 }
 
 .reservation-invoice .invoice-meta strong {

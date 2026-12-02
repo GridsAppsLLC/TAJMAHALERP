@@ -4878,6 +4878,7 @@ products:[],
 reservations:[],
 selectedReservation:null,
 editingReservationId:null,
+originalDurationDays:null,
 productSearch:"",
 details:[],
 filter:{
@@ -4934,11 +4935,25 @@ computed:_objectSpread(_objectSpread({},Object(vuex__WEBPACK_IMPORTED_MODULE_1__
 showUserColumn:function showUserColumn(){
 return !!this.currentUserPermissions&&this.currentUserPermissions.includes("record_view");
 },
+availableDurationOptions:function availableDurationOptions(){
+var days=this.originalDurationDays;
+if(!this.editingReservationId||this.durationOptions.some(function(option){return option.value===days;})){
+return this.durationOptions;
+}
+return [{value:days,text:days===null?"-":days+this.$t('new_ui_43562f9f1d')}].concat(this.durationOptions);
+},
 remainingAmount:function remainingAmount(){
 return Math.max(0,Number(this.reservation.GrandTotal||0)-Number(this.reservation.deposit_amount||0));
 }
 }),
 methods:{
+getReservationDuration:function getReservationDuration(data){
+if(!data.date||!data.expires_at)return null;
+var start=Date.parse(String(data.date).replace(" ","T")+"Z");
+var end=Date.parse(String(data.expires_at).replace(" ","T")+"Z");
+var days=Math.round((end-start)/86400000);
+return isFinite(days)?Math.max(1,days):null;
+},
 customerLabel:function customerLabel(client){
 return [client.name,client.phone,client.phone2].filter(Boolean).join(" - ");
 },
@@ -5051,11 +5066,11 @@ return;
 }
 this.saving=true;
 nprogress__WEBPACK_IMPORTED_MODULE_0___default.a.start();
-var request=this.editingReservationId?axios.put("reservations/"+this.editingReservationId,Object.assign({},this.reservation,{
-details:this.details
-})):axios.post("reservations",Object.assign({},this.reservation,{
-details:this.details
-}));
+var payload=Object.assign({},this.reservation,{details:this.details});
+if(this.editingReservationId&&payload.duration_days===this.originalDurationDays){
+delete payload.duration_days;
+}
+var request=this.editingReservationId?axios.put("reservations/"+this.editingReservationId,payload):axios.post("reservations",payload);
 request.then(function(){
 _this4.resetReservationForm();
 _this4.loadReservations();
@@ -5066,6 +5081,7 @@ nprogress__WEBPACK_IMPORTED_MODULE_0___default.a.done();
 },
 resetReservationForm:function resetReservationForm(){
 this.editingReservationId=null;
+this.originalDurationDays=null;
 this.details=[];
 this.products=[];
 this.productSearch="";
@@ -5089,11 +5105,11 @@ nprogress__WEBPACK_IMPORTED_MODULE_0___default.a.start();
 axios.get("reservations/"+row.id).then(function(response){
 var data=response.data;
 _this5.editingReservationId=data.id;
+_this5.originalDurationDays=_this5.getReservationDuration(data);
 _this5.reservation={
 client_id:data.client_id,
 warehouse_id:data.warehouse_id,
-duration_days:1,
-expires_at:data.expires_at,
+duration_days:_this5.originalDurationDays,
 deposit_amount:Number(data.deposit_amount||0),
 deposit_reglement:data.deposit_reglement||"cash",
 tax_rate:Number(data.tax_rate||0),
@@ -5197,7 +5213,7 @@ if(!printWindow){
 return;
 }
 printWindow.document.open();
-printWindow.document.write("\n                <html dir=\"rtl\">\n                    <head>\n                        <title>".concat(this.$t('new_ui_8763d39b0f'),"</title>\n                        <style>\n                            @page { size: 72mm auto; margin: 0; }\n                            * { box-sizing: border-box; }\n                            html, body { width: 72mm; margin: 0; padding: 0; }\n                            body { font-family: Arial, sans-serif; direction: rtl; color: #111; font-size: 10px; line-height: 13px; }\n                            .reservation-invoice { width: 72mm; max-width: 72mm; margin: 0 auto; padding: 2mm; overflow: hidden; page-break-inside: avoid; break-inside: avoid; }\n                            .invoice-header { text-align: center; border-bottom: 1px solid #222; padding-bottom: 3px; margin-bottom: 5px; }\n                            .invoice-logo { width: 110px; height: 80px; object-fit: contain; margin-bottom: 2px; }\n                            h4 { margin: 2px 0 4px; font-size: 16px; }\n                            p { margin: 1px 0; font-size: 10px; }\n                            .invoice-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 5px 0; }\n                            .invoice-meta div { border: 1px solid #222; padding: 3px; min-width: 0; }\n                            .invoice-meta span { display: block; font-size: 9px; color: #555; }\n                            .invoice-meta strong { display: block; font-size: 10px; margin-top: 1px; word-break: break-word; }\n                            table { border-collapse: collapse; width: 100%; max-width: 100%; margin-top: 5px; table-layout: fixed; page-break-inside: avoid; break-inside: avoid; }\n                            tr, th, td { page-break-inside: avoid; break-inside: avoid; }\n                            th, td { border: 1px solid #222; padding: 3px 2px; text-align: center; font-size: 9px; line-height: 12px; overflow-wrap: anywhere; word-break: break-word; }\n                            .invoice-table th:nth-child(1), .invoice-table td:nth-child(1) { width: 34%; }\n                            .invoice-table th:nth-child(2), .invoice-table td:nth-child(2) { width: 13%; }\n                            .invoice-table th:nth-child(3), .invoice-table td:nth-child(3) { width: 17%; }\n                            .invoice-table th:nth-child(4), .invoice-table td:nth-child(4) { width: 17%; }\n                            .invoice-table th:nth-child(5), .invoice-table td:nth-child(5) { width: 19%; }\n                            th, .invoice-totals td:first-child { background: #eee; font-weight: bold; }\n                            .invoice-totals { margin-top: 4px; page-break-before: avoid; break-before: avoid; page-break-inside: avoid; break-inside: avoid; }\n                            .invoice-totals td:first-child { width: 64%; }\n                            .invoice-totals td:last-child { width: 36%; }\n                        </style>\n                    </head>\n                    <body>").concat(invoice.outerHTML,"</body>\n                </html>\n            "));
+printWindow.document.write("\n                <html dir=\"rtl\">\n                    <head>\n                        <title>".concat(this.$t('new_ui_8763d39b0f'),"</title>\n                        <style>\n                            @page { size: 72mm auto; margin: 0; }\n                            * { box-sizing: border-box; }\n                            html, body { width: 72mm; margin: 0; padding: 0; }\n                            body { font-family: Arial, sans-serif; direction: rtl; color: #111; font-size: 10px; line-height: 13px; }\n                            .reservation-invoice { width: 72mm; max-width: 72mm; margin: 0 auto; padding: 2mm; overflow: hidden; page-break-inside: avoid; break-inside: avoid; }\n                            .invoice-header { text-align: center; border-bottom: 1px solid #222; padding-bottom: 3px; margin-bottom: 5px; }\n                            .invoice-logo { width: 110px; height: 80px; object-fit: contain; margin-bottom: 2px; }\n                            h4 { margin: 2px 0 4px; font-size: 16px; }\n                            p { margin: 1px 0; font-size: 10px; }\n                            .invoice-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 5px 0; }\n                            .invoice-meta div { border: 1px solid #222; padding: 3px; min-width: 0; }\n                            .invoice-meta span { display: block; font-size: 11px; color: #555; font-weight: 700; }\n                            .invoice-meta strong { display: block; font-size: 10px; margin-top: 1px; word-break: break-word; }\n                            table { border-collapse: collapse; width: 100%; max-width: 100%; margin-top: 5px; table-layout: fixed; page-break-inside: avoid; break-inside: avoid; }\n                            tr, th, td { page-break-inside: avoid; break-inside: avoid; }\n                            th, td { border: 1px solid #222; padding: 3px 2px; text-align: center; font-size: 9px; line-height: 12px; overflow-wrap: anywhere; word-break: break-word; }\n                            .invoice-table th:nth-child(1), .invoice-table td:nth-child(1) { width: 34%; }\n                            .invoice-table th:nth-child(2), .invoice-table td:nth-child(2) { width: 13%; }\n                            .invoice-table th:nth-child(3), .invoice-table td:nth-child(3) { width: 17%; }\n                            .invoice-table th:nth-child(4), .invoice-table td:nth-child(4) { width: 17%; }\n                            .invoice-table th:nth-child(5), .invoice-table td:nth-child(5) { width: 19%; }\n                            th, .invoice-totals td:first-child { background: #eee; font-weight: bold; }\n                            .invoice-totals { margin-top: 4px; page-break-before: avoid; break-before: avoid; page-break-inside: avoid; break-inside: avoid; }\n                            .invoice-totals td:first-child { width: 64%; }\n                            .invoice-totals td:last-child { width: 36%; }\n                        </style>\n                    </head>\n                    <body>").concat(invoice.outerHTML,"</body>\n                </html>\n            "));
 printWindow.document.close();
 printWindow.onload=function(){
 printWindow.focus();
@@ -5327,7 +5343,7 @@ label:_vm.$t("new_ui_a720cf0abb")
 }
 },[_c("b-form-select",{
 attrs:{
-options:_vm.durationOptions
+options:_vm.availableDurationOptions
 },
 model:{
 value:_vm.reservation.duration_days,
@@ -5713,7 +5729,7 @@ exports=module.exports=__webpack_require__(/*! ../../../../../../node_modules/cs
 
 
 // module
-exports.push([module.i,"\n.reservations-page .total-box[data-v-4f1e6ce7] {\r\n    border: 1px solid #e5e7eb;\r\n    border-radius: 6px;\r\n    padding: 10px 12px;\r\n    background: #fff;\n}\n.reservations-page .total-box span[data-v-4f1e6ce7] {\r\n    display: block;\r\n    color: #70657b;\r\n    margin-bottom: 4px;\n}\n.reservations-page .total-box strong[data-v-4f1e6ce7] {\r\n    display: block;\r\n    font-size: 20px;\n}\n.reservations-page .actions[data-v-4f1e6ce7] {\r\n    white-space: nowrap;\n}\n.reservations-page .actions .btn[data-v-4f1e6ce7] {\r\n    margin-left: 4px;\n}\n.reservation-invoice[data-v-4f1e6ce7] {\r\n    width: 72mm;\r\n    max-width: 72mm;\r\n    margin: 0 auto;\r\n    direction: rtl;\r\n    color: #111827;\r\n    box-sizing: border-box;\r\n    overflow: hidden;\n}\n.reservation-invoice .invoice-header[data-v-4f1e6ce7] {\r\n    text-align: center;\r\n    border-bottom: 1px solid #111827;\r\n    padding-bottom: 5px;\r\n    margin-bottom: 6px;\n}\n.reservation-invoice .invoice-logo[data-v-4f1e6ce7] {\r\n    width: 110px;\r\n    height: 80px;\r\n    -o-object-fit: contain;\r\n       object-fit: contain;\r\n    margin-bottom: 2px;\n}\n.reservation-invoice h4[data-v-4f1e6ce7] {\r\n    margin: 2px 0 4px;\r\n    font-size: 16px;\r\n    font-weight: 700;\n}\n.reservation-invoice p[data-v-4f1e6ce7] {\r\n    margin: 1px 0;\r\n    font-size: 10px;\n}\n.reservation-invoice .invoice-meta[data-v-4f1e6ce7] {\r\n    display: grid;\r\n    grid-template-columns: repeat(2, minmax(0, 1fr));\r\n    gap: 3px;\r\n    margin-bottom: 5px;\n}\n.reservation-invoice .invoice-meta div[data-v-4f1e6ce7] {\r\n    border: 1px solid #111827;\r\n    padding: 3px;\r\n    min-width: 0;\n}\n.reservation-invoice .invoice-meta span[data-v-4f1e6ce7] {\r\n    display: block;\r\n    color: #6b7280;\r\n    font-size: 9px;\n}\n.reservation-invoice .invoice-meta strong[data-v-4f1e6ce7] {\r\n    display: block;\r\n    font-size: 10px;\r\n    margin-top: 1px;\r\n    word-break: break-word;\n}\n.reservation-invoice .invoice-table[data-v-4f1e6ce7],\r\n.reservation-invoice .invoice-totals[data-v-4f1e6ce7] {\r\n    width: 100%;\r\n    max-width: 100%;\r\n    border-collapse: collapse;\r\n    table-layout: fixed;\r\n    page-break-inside: avoid;\r\n    -moz-column-break-inside: avoid;\r\n         break-inside: avoid;\r\n    box-sizing: border-box;\n}\n.reservation-invoice .invoice-table th[data-v-4f1e6ce7],\r\n.reservation-invoice .invoice-table td[data-v-4f1e6ce7],\r\n.reservation-invoice .invoice-totals td[data-v-4f1e6ce7] {\r\n    border: 1px solid #111827;\r\n    padding: 3px 2px;\r\n    text-align: center;\r\n    font-size: 9px;\r\n    line-height: 12px;\r\n    overflow-wrap: anywhere;\r\n    word-break: break-word;\r\n    box-sizing: border-box;\n}\r\n\r\n/* اسم المنتج | الكمية | السعر | الخصم | المجموع */\n.reservation-invoice .invoice-table th[data-v-4f1e6ce7]:nth-child(1),\r\n.reservation-invoice .invoice-table td[data-v-4f1e6ce7]:nth-child(1) {\r\n    width: 34%;\n}\n.reservation-invoice .invoice-table th[data-v-4f1e6ce7]:nth-child(2),\r\n.reservation-invoice .invoice-table td[data-v-4f1e6ce7]:nth-child(2) {\r\n    width: 13%;\n}\n.reservation-invoice .invoice-table th[data-v-4f1e6ce7]:nth-child(3),\r\n.reservation-invoice .invoice-table td[data-v-4f1e6ce7]:nth-child(3),\r\n.reservation-invoice .invoice-table th[data-v-4f1e6ce7]:nth-child(4),\r\n.reservation-invoice .invoice-table td[data-v-4f1e6ce7]:nth-child(4) {\r\n    width: 17%;\n}\n.reservation-invoice .invoice-table th[data-v-4f1e6ce7]:nth-child(5),\r\n.reservation-invoice .invoice-table td[data-v-4f1e6ce7]:nth-child(5) {\r\n    width: 19%;\n}\n.reservation-invoice .invoice-table th[data-v-4f1e6ce7],\r\n.reservation-invoice .invoice-totals td[data-v-4f1e6ce7]:first-child {\r\n    background: #f3f4f6;\r\n    font-weight: 700;\n}\n.reservation-invoice .invoice-totals[data-v-4f1e6ce7] {\r\n    margin-top: 4px;\r\n    page-break-before: avoid;\r\n    -moz-column-break-before: avoid;\r\n         break-before: avoid;\r\n    page-break-inside: avoid;\r\n    -moz-column-break-inside: avoid;\r\n         break-inside: avoid;\n}\n.reservation-invoice .invoice-totals td[data-v-4f1e6ce7]:first-child {\r\n    width: 64%;\n}\n.reservation-invoice .invoice-totals td[data-v-4f1e6ce7]:last-child {\r\n    width: 36%;\n}\r\n",""]);
+exports.push([module.i,"\n.reservations-page .total-box[data-v-4f1e6ce7] {\r\n    border: 1px solid #e5e7eb;\r\n    border-radius: 6px;\r\n    padding: 10px 12px;\r\n    background: #fff;\n}\n.reservations-page .total-box span[data-v-4f1e6ce7] {\r\n    display: block;\r\n    color: #70657b;\r\n    margin-bottom: 4px;\n}\n.reservations-page .total-box strong[data-v-4f1e6ce7] {\r\n    display: block;\r\n    font-size: 20px;\n}\n.reservations-page .actions[data-v-4f1e6ce7] {\r\n    white-space: nowrap;\n}\n.reservations-page .actions .btn[data-v-4f1e6ce7] {\r\n    margin-left: 4px;\n}\n.reservation-invoice[data-v-4f1e6ce7] {\r\n    width: 72mm;\r\n    max-width: 72mm;\r\n    margin: 0 auto;\r\n    direction: rtl;\r\n    color: #111827;\r\n    box-sizing: border-box;\r\n    overflow: hidden;\n}\n.reservation-invoice .invoice-header[data-v-4f1e6ce7] {\r\n    text-align: center;\r\n    border-bottom: 1px solid #111827;\r\n    padding-bottom: 5px;\r\n    margin-bottom: 6px;\n}\n.reservation-invoice .invoice-logo[data-v-4f1e6ce7] {\r\n    width: 110px;\r\n    height: 80px;\r\n    -o-object-fit: contain;\r\n       object-fit: contain;\r\n    margin-bottom: 2px;\n}\n.reservation-invoice h4[data-v-4f1e6ce7] {\r\n    margin: 2px 0 4px;\r\n    font-size: 16px;\r\n    font-weight: 700;\n}\n.reservation-invoice p[data-v-4f1e6ce7] {\r\n    margin: 1px 0;\r\n    font-size: 10px;\n}\n.reservation-invoice .invoice-meta[data-v-4f1e6ce7] {\r\n    display: grid;\r\n    grid-template-columns: repeat(2, minmax(0, 1fr));\r\n    gap: 3px;\r\n    margin-bottom: 5px;\n}\n.reservation-invoice .invoice-meta div[data-v-4f1e6ce7] {\r\n    border: 1px solid #111827;\r\n    padding: 3px;\r\n    min-width: 0;\n}\n.reservation-invoice .invoice-meta span[data-v-4f1e6ce7] {\r\n    display: block;\r\n    color: #6b7280;\r\n    font-size: 11px; font-weight: 700;\n}\n.reservation-invoice .invoice-meta strong[data-v-4f1e6ce7] {\r\n    display: block;\r\n    font-size: 10px;\r\n    margin-top: 1px;\r\n    word-break: break-word;\n}\n.reservation-invoice .invoice-table[data-v-4f1e6ce7],\r\n.reservation-invoice .invoice-totals[data-v-4f1e6ce7] {\r\n    width: 100%;\r\n    max-width: 100%;\r\n    border-collapse: collapse;\r\n    table-layout: fixed;\r\n    page-break-inside: avoid;\r\n    -moz-column-break-inside: avoid;\r\n         break-inside: avoid;\r\n    box-sizing: border-box;\n}\n.reservation-invoice .invoice-table th[data-v-4f1e6ce7],\r\n.reservation-invoice .invoice-table td[data-v-4f1e6ce7],\r\n.reservation-invoice .invoice-totals td[data-v-4f1e6ce7] {\r\n    border: 1px solid #111827;\r\n    padding: 3px 2px;\r\n    text-align: center;\r\n    font-size: 9px;\r\n    line-height: 12px;\r\n    overflow-wrap: anywhere;\r\n    word-break: break-word;\r\n    box-sizing: border-box;\n}\r\n\r\n/* اسم المنتج | الكمية | السعر | الخصم | المجموع */\n.reservation-invoice .invoice-table th[data-v-4f1e6ce7]:nth-child(1),\r\n.reservation-invoice .invoice-table td[data-v-4f1e6ce7]:nth-child(1) {\r\n    width: 34%;\n}\n.reservation-invoice .invoice-table th[data-v-4f1e6ce7]:nth-child(2),\r\n.reservation-invoice .invoice-table td[data-v-4f1e6ce7]:nth-child(2) {\r\n    width: 13%;\n}\n.reservation-invoice .invoice-table th[data-v-4f1e6ce7]:nth-child(3),\r\n.reservation-invoice .invoice-table td[data-v-4f1e6ce7]:nth-child(3),\r\n.reservation-invoice .invoice-table th[data-v-4f1e6ce7]:nth-child(4),\r\n.reservation-invoice .invoice-table td[data-v-4f1e6ce7]:nth-child(4) {\r\n    width: 17%;\n}\n.reservation-invoice .invoice-table th[data-v-4f1e6ce7]:nth-child(5),\r\n.reservation-invoice .invoice-table td[data-v-4f1e6ce7]:nth-child(5) {\r\n    width: 19%;\n}\n.reservation-invoice .invoice-table th[data-v-4f1e6ce7],\r\n.reservation-invoice .invoice-totals td[data-v-4f1e6ce7]:first-child {\r\n    background: #f3f4f6;\r\n    font-weight: 700;\n}\n.reservation-invoice .invoice-totals[data-v-4f1e6ce7] {\r\n    margin-top: 4px;\r\n    page-break-before: avoid;\r\n    -moz-column-break-before: avoid;\r\n         break-before: avoid;\r\n    page-break-inside: avoid;\r\n    -moz-column-break-inside: avoid;\r\n         break-inside: avoid;\n}\n.reservation-invoice .invoice-totals td[data-v-4f1e6ce7]:first-child {\r\n    width: 64%;\n}\n.reservation-invoice .invoice-totals td[data-v-4f1e6ce7]:last-child {\r\n    width: 36%;\n}\r\n",""]);
 
 // exports
 

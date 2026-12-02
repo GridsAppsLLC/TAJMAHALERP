@@ -13,6 +13,19 @@ use Illuminate\Validation\ValidationException;
 
 class ReservationsService
 {
+    // Explicit expiry is retained for older clients; the edit form sends duration only
+    // when it changes. A duration is the total period from the original booking date.
+    public function updatedExpiry(Carbon $start, ?Carbon $currentExpiry, $durationDays = null, $explicitExpiry = null)
+    {
+        if ($explicitExpiry) {
+            return Carbon::parse($explicitExpiry);
+        }
+        if ($durationDays !== null) {
+            return $start->copy()->addDays((int) $durationDays);
+        }
+        return $currentExpiry;
+    }
+
     public function reservedBaseQuantity($warehouseId, $productId, $variantId = null, $excludeReservationId = null, $excludeEmployeePurchaseAccountId = null, $excludeEmployeePurchaseDetailId = null)
     {
         $query = ReservationDetail::query()

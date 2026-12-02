@@ -258,12 +258,12 @@
                              height="150">
                         <h6 style="font-size: 18px;" class="text-center">
                             {{invoice_pos.settings.CompanyAdress}}</h6>
-                        <p style="font-size: 16px;">{{$t('Phone')}} : {{invoice_pos.settings.CompanyPhone}}<br>
+                        <p style="font-size: 16px; line-height: 19px;">{{$t('Phone')}} : {{invoice_pos.settings.CompanyPhone}}<br>
                             0529007337 / 0597979072<br>
                             <span style="text-transform: none;">www.tajmahal.ps</span>
                         </p>
                         <hr style="margin-top:0;margin-bottom: 0">
-                        <p style="font-size: 16px;"> {{$t('date')}} : {{invoice_pos.purchase_return.date}}<br>
+                        <p style="font-size: 16px; line-height: 19px;"> {{$t('date')}} : {{invoice_pos.purchase_return.date}}<br>
                             {{$t('Supplier')}} : {{invoice_pos.purchase_return.supplier_name}}<br>
                             {{$t('Cashier')}} : {{invoice_pos.purchase_return.username}}<br>
                         </p>
@@ -1073,9 +1073,26 @@
                             <meta http-equiv="X-UA-Compatible" content="ie=edge">
                             <link rel="stylesheet" href="/css/pos_print.css">
                             <style>
+                                @page { size: auto; margin: 0; }
                                 @media print {
-                                    body {
-                                        direction: rtl;
+                                    html, body {
+                                        height: auto !important;
+                                        min-height: 0 !important;
+                                        max-height: none !important;
+                                        overflow: visible !important;
+                                    }
+                                    body { direction: rtl; }
+                                    body > div, table, tbody {
+                                        height: auto !important;
+                                        max-height: none !important;
+                                        overflow: visible !important;
+                                        page-break-inside: auto !important;
+                                        break-inside: auto !important;
+                                    }
+                                    .table_data thead { display: table-header-group; }
+                                    .table_data tr, #legalcopy {
+                                        page-break-inside: avoid;
+                                        break-inside: avoid;
                                     }
                                 }
                             </style>

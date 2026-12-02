@@ -673,28 +673,28 @@ export default {
                     <head>
                         <meta charset="UTF-8">
                         <style>
-                            @page { size: 80mm auto; margin: 2mm; }
-                            html, body { width: 80mm; min-height: 0; margin: 0; padding: 0; direction: rtl; }
+                            @page { size: auto; margin: 2mm; }
+                            html, body { width: auto; min-height: 0; margin: 0; padding: 0; direction: rtl; }
                             body { font-family: Arial, Tahoma, sans-serif; color: #111; }
                             * { box-sizing: border-box; }
-                            .employee-print-invoice { width: 72mm; margin: 0 auto; direction: rtl; }
+                            .employee-print-invoice { width: 100%; max-width: 70mm; margin: 0 auto; padding: 0 1mm; direction: rtl; }
                             .print-header { text-align: center; border-bottom: 1px solid #111; padding-bottom: 4px; margin-bottom: 5px; }
                             .print-header img { width: 38mm; height: 24mm; object-fit: contain; display: block; margin: 0 auto 1mm; }
                             .print-header h2 { font-size: 15px; margin: 0 0 2px; line-height: 1.25; }
                             .print-header p { font-size: 10px; margin: 1px 0; line-height: 1.2; }
-                            table { width: 100%; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
+                            table { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; }
                             .meta-table { margin: 5px 0; }
                             .items-table,
                             .summary-table { margin-top: 5px; }
-                            td, th { border: 1px solid #111; padding: 3px 2px; text-align: center; font-size: 9px; line-height: 1.25; vertical-align: middle; }
+                            td, th { border: 1px solid #111; padding: 3px 2px; text-align: center; font-size: 9px; line-height: 1.25; vertical-align: middle; overflow-wrap: anywhere; word-break: normal; } .items-table td, .items-table th { padding: 3px 1px; font-size: 9px; } .items-table th:nth-child(1) { width: 24%; } .items-table th:nth-child(2), .items-table th:nth-child(3) { width: 10%; } .items-table th:nth-child(4) { width: 12%; } .items-table th:nth-child(5), .items-table th:nth-child(6) { width: 14%; } .items-table th:nth-child(7) { width: 16%; } .items-table td:nth-child(n+4), .summary-table td { direction: ltr; } tr { break-inside: avoid; page-break-inside: avoid; } .items-table thead { display: table-header-group; }
                             th { background: #eee; font-weight: bold; }
-                            td span { display: block; color: #666; font-size: 8px; text-align: right; line-height: 1.15; }
+                            td span { display: block; color: #666; font-size: 10px; text-align: right; line-height: 1.15; font-weight: 700; }
                             td strong { display: block; font-size: 10px; margin-top: 1px; text-align: right; line-height: 1.2; }
                             .summary-table th { text-align: right; width: 70%; }
                             .summary-table td { width: 30%; font-weight: bold; }
                             .print-footer { text-align: center; margin-top: 5px; border-top: 1px dashed #111; padding-top: 4px; font-size: 10px; }
                             @media print {
-                                html, body { width: 80mm; height: auto; overflow: visible; }
+                                html, body { width: auto; height: auto; overflow: visible; }
                                 .employee-print-invoice { page-break-after: avoid; }
                             }
                         </style>

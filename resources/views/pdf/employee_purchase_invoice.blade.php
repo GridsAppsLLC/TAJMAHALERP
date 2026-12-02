@@ -46,10 +46,10 @@
             width: 50%;
             vertical-align: top;
         }
-        .label {
+        .label { font-weight: 700;
             display: block;
             color: #6b7280;
-            font-size: 10px;
+            font-size: 12px;
             margin-bottom: 2px;
         }
         .value {

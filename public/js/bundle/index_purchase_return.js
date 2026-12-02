@@ -6412,7 +6412,7 @@ var divContents=document.getElementById("invoice-POS").innerHTML;
 var printWindow=window.open("","_blank","height=500,width=500");
 if(printWindow){
 printWindow.document.open();
-printWindow.document.write("\n                        <html>\n                        <head>\n                            <meta charset=\"UTF-8\">\n                            <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n                            <meta http-equiv=\"X-UA-Compatible\" content=\"ie=edge\">\n                            <link rel=\"stylesheet\" href=\"/css/pos_print.css\">\n                            <style>\n                                @media print {\n                                    body {\n                                        direction: rtl;\n                                    }\n                                }\n                            </style>\n                        </head>\n                        <body>\n                            ".concat(divContents,"\n                        </body>\n                        </html>\n                    "));
+printWindow.document.write("\n                        <html>\n                        <head>\n                            <meta charset=\"UTF-8\">\n                            <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n                            <meta http-equiv=\"X-UA-Compatible\" content=\"ie=edge\">\n                            <link rel=\"stylesheet\" href=\"/css/pos_print.css\">\n                            <style>\n                                @page { size: auto; margin: 0; }\n                                @media print {\n                                    html, body {\n                                        height: auto !important;\n                                        min-height: 0 !important;\n                                        max-height: none !important;\n                                        overflow: visible !important;\n                                    }\n                                    body { direction: rtl; }\n                                    body > div, table, tbody {\n                                        height: auto !important;\n                                        max-height: none !important;\n                                        overflow: visible !important;\n                                        page-break-inside: auto !important;\n                                        break-inside: auto !important;\n                                    }\n                                    .table_data thead { display: table-header-group; }\n                                    .table_data tr, #legalcopy {\n                                        page-break-inside: avoid;\n                                        break-inside: avoid;\n                                    }\n                                }\n                            </style>\n                        </head>\n                        <body>\n                            ".concat(divContents,"\n                        </body>\n                        </html>\n                    "));
 printWindow.document.close();
 printWindow.onload=function(){
 printWindow.focus();
@@ -7291,7 +7291,7 @@ staticStyle:{
 }
 },[_vm._v("\n                        "+_vm._s(_vm.invoice_pos.settings.CompanyAdress))]),_vm._v(" "),_c("p",{
 staticStyle:{
-"font-size":"16px"
+"font-size":"16px","line-height":"19px"
 }
 },[_vm._v(_vm._s(_vm.$t("Phone"))+" : "+_vm._s(_vm.invoice_pos.settings.CompanyPhone)),_c("br"),_vm._v("\n                        0529007337 / 0597979072"),_c("br"),_vm._v(" "),_c("span",{
 staticStyle:{
@@ -7304,7 +7304,7 @@ staticStyle:{
 }
 }),_vm._v(" "),_c("p",{
 staticStyle:{
-"font-size":"16px"
+"font-size":"16px","line-height":"19px"
 }
 },[_vm._v(" "+_vm._s(_vm.$t("date"))+" : "+_vm._s(_vm.invoice_pos.purchase_return.date)),_c("br"),_vm._v("\n                        "+_vm._s(_vm.$t("Supplier"))+" : "+_vm._s(_vm.invoice_pos.purchase_return.supplier_name)),_c("br"),_vm._v("\n                        "+_vm._s(_vm.$t("Cashier"))+" : "+_vm._s(_vm.invoice_pos.purchase_return.username)),_c("br")])]),_vm._v(" "),_c("table",{
 staticClass:"table_data",
