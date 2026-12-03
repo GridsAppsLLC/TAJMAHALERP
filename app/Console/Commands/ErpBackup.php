@@ -101,7 +101,7 @@ class ErpBackup extends Command
                 'backup.backup.destination.filename_prefix' => '',
                 'backup.backup.encryption' => ZipArchive::EM_AES_256,
             ]);
-            $options = ['--only-to-disk' => 'local-backup', '--filename' => $filename, '--disable-notifications' => true];
+            $options = ['--only-to-disk' => 'local-backup', '--filename' => $filename];
             if (!$full) {
                 $options['--only-db'] = true;
             }
