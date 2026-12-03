@@ -13,7 +13,11 @@ class RoleSeeder extends Seeder
     public function run()
     {
         // Insert some stuff
-	    DB::table('roles')->insert(
+	    if (DB::table('roles')->exists()) {
+            return;
+        }
+
+        DB::table('roles')->insert(
             array([
                 'id'    => 1,
                 'name'  => 'Owner',

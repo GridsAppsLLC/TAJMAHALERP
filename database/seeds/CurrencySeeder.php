@@ -13,6 +13,10 @@ class CurrencySeeder extends Seeder
     public function run()
     {
        	// Insert some stuff
+        if (DB::table('currencies')->exists()) {
+            return;
+        }
+
         DB::table('currencies')->insert(
             array(
                 'id'     => 1,

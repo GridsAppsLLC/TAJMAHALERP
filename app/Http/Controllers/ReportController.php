@@ -4113,7 +4113,7 @@ class ReportController extends BaseController
 
         $data = [];
         $id = 0;
-        foreach (glob(storage_path() . '/app/public/backup/*') as $filename) {
+        foreach (glob(storage_path() . '/app/private/database-backups/*') as $filename) {
             if (filesize($filename) <= 0) {
                 @unlink($filename);
                 continue;
@@ -4160,7 +4160,7 @@ class ReportController extends BaseController
 
         $this->authorizeForUser($request->user('api'), 'backup', User::class);
 
-        $path = storage_path() . '/app/public/backup/' . basename($name);
+        $path = storage_path() . '/app/private/database-backups/' . basename($name);
         if (file_exists($path)) {
             return response()->download($path);
         }
@@ -4174,8 +4174,8 @@ class ReportController extends BaseController
 
         $this->authorizeForUser($request->user('api'), 'backup', User::class);
 
-        foreach (glob(storage_path() . '/app/public/backup/*') as $filename) {
-            $path = storage_path() . '/app/public/backup/' . basename($name);
+        foreach (glob(storage_path() . '/app/private/database-backups/*') as $filename) {
+            $path = storage_path() . '/app/private/database-backups/' . basename($name);
             if (file_exists($path)) {
                 @unlink($path);
             }
