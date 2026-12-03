@@ -13,6 +13,14 @@ class SettingSeeder extends Seeder
     public function run()
     {
        // Insert some stuff
+        if (DB::table('settings')->exists()) {
+            return;
+        }
+
+        if (!DB::table('clients')->where('id', 1)->exists() || !DB::table('currencies')->where('id', 1)->exists()) {
+            throw new \RuntimeException('Initial settings require client and currency ID 1.');
+        }
+
         DB::table('settings')->insert(
             array(
                 'id' => 1,

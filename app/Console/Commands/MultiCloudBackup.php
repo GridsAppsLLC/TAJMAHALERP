@@ -33,14 +33,24 @@ class MultiCloudBackup extends Command
             return 1;
         }
 
-        $lock = fopen(storage_path('framework/multi-cloud-backup.lock'), 'c');
+        $oldUmask = umask(0077);
+        foreach ([storage_path('app/backups'), storage_path('app/backup-temp')] as $directory) {
+            if ((!is_dir($directory) && !mkdir($directory, 0700, true)) || is_link($directory) || !chmod($directory, 0700)) {
+                umask($oldUmask);
+                $this->error('Backup directory is not private.');
+                return 1;
+            }
+        }
+        $lock = fopen(storage_path('app/backups/.erp-backup.lock'), 'c');
         if (! $lock) {
+            umask($oldUmask);
             $this->error('Could not open backup lock.');
             return 1;
         }
 
         if (! flock($lock, LOCK_EX | LOCK_NB)) {
             fclose($lock);
+            umask($oldUmask);
             $this->warn('Another backup or replication is in progress.');
             return 1;
         }
@@ -51,10 +61,14 @@ class MultiCloudBackup extends Command
 
             if (! $this->option('sync-only')) {
                 $password = config('backup.backup.password');
-                if (! is_string($password) || strlen($password) < 16 || ! defined('ZipArchive::EM_AES_256')) {
+                if (! is_string($password) || strlen($password) < 24 || ! defined('ZipArchive::EM_AES_256') ||
+                    ! ZipArchive::isEncryptionMethodSupported(ZipArchive::EM_AES_256, true)) {
                     throw new RuntimeException('Configure a strong BACKUP_ARCHIVE_PASSWORD and AES-capable PHP zip before creating backups.');
                 }
 
+                if (! $this->option('only-db') && (is_link(storage_path()) || is_link(storage_path('app')) || is_link(storage_path('app/public')))) {
+                    throw new RuntimeException('Shared storage is symlinked; review full-backup paths first.');
+                }
                 $filename = ($this->option('only-db') ? 'db-' : 'full-')
                     . gmdate('Y-m-d-H-i-s') . '-' . bin2hex(random_bytes(4)) . '.zip';
                 $arguments = ['--only-to-disk' => 'local-backup', '--filename' => $filename];
@@ -75,6 +89,10 @@ class MultiCloudBackup extends Command
                 if ($result !== 0 || ! $local->exists($path) || $local->size($path) <= 0) {
                     throw new RuntimeException('Local backup failed or archive is missing.');
                 }
+                if (! chmod($local->path($path), 0600)) {
+                    $local->move($path, $path . '.unverified');
+                    throw new RuntimeException('Cannot protect archive.');
+                }
                 $zip = new ZipArchive();
                 if ($zip->open($local->path($path), ZipArchive::CHECKCONS) !== true) {
                     $local->move($path, $path . '.unverified');
@@ -84,6 +102,9 @@ class MultiCloudBackup extends Command
                     if ($zip->numFiles < 1) {
                         throw new RuntimeException('Local backup archive is empty.');
                     }
+                    $zip->setPassword($password);
+                    $hasDatabase = false;
+                    $hasApplication = false;
                     for ($i = 0; $i < $zip->numFiles; $i++) {
                         $entry = $zip->statIndex($i);
                         if ($entry === false) {
@@ -93,6 +114,26 @@ class MultiCloudBackup extends Command
                             ($entry['encryption_method'] ?? null) !== ZipArchive::EM_AES_256) {
                             throw new RuntimeException('Backup archive contains an entry without AES-256 encryption.');
                         }
+                        if (strpos($entry['name'], 'db-dumps/') === 0 && preg_match('/\.sql(?:\.gz)?$/', $entry['name']) && $entry['size'] > 0) {
+                            $stream = $zip->getStream($entry['name']);
+                            if (! $stream) {
+                                throw new RuntimeException('Cannot decrypt database dump.');
+                            }
+                            try {
+                                if (fread($stream, 2) === false || feof($stream)) {
+                                    throw new RuntimeException('Cannot read database dump.');
+                                }
+                            } finally {
+                                fclose($stream);
+                            }
+                            $hasDatabase = true;
+                        }
+                        if ($entry['name'] === 'artisan') {
+                            $hasApplication = true;
+                        }
+                    }
+                    if (! $hasDatabase || (! $this->option('only-db') && ! $hasApplication)) {
+                        throw new RuntimeException('Expected database or application files missing.');
                     }
                 } catch (Throwable $error) {
                     $zip->close();
@@ -136,6 +177,7 @@ class MultiCloudBackup extends Command
         } finally {
             flock($lock, LOCK_UN);
             fclose($lock);
+            umask($oldUmask);
         }
     }
 

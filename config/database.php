@@ -52,9 +52,10 @@ return [
             'charset' => 'utf8mb4',
             'strict' => false,
             'dump' => [
-                'dump_binary_path' =>env('DUMP_PATH_WITHOUT_BINARY','C:/xampp/mysql/bin') , // only the path, so without `mysqldump` or `pg_dump`
+                'dump_binary_path' => env('DUMP_PATH_WITHOUT_BINARY', PHP_OS_FAMILY === 'Windows' ? 'C:/xampp/mysql/bin' : '/usr/bin'),
                 'use_single_transaction',
-                'timeout' => 60 * 5, // 5 minute timeout
+                'add_extra_option' => env('MYSQL_DUMP_EXTRA_OPTIONS', '--no-tablespaces'),
+                'timeout' => 60 * 60,
             ],
             'engine' => 'InnoDB',
             'options' => extension_loaded('pdo_mysql') ? array_filter([

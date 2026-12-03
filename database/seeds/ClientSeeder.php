@@ -14,6 +14,10 @@ class ClientSeeder extends Seeder
     public function run()
     {
        	// Insert some stuff
+        if (DB::table('clients')->exists()) {
+            return;
+        }
+
         DB::table('clients')->insert(
             array(
                 'id'     => 1,

@@ -5,431 +5,133 @@ use Illuminate\Support\Facades\DB;
 
 class PermissionsSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     *
-     * @return void
-     */
     public function run()
     {
-       // Insert some stuff
-	DB::table('permissions')->insert(
-		array([
-			'id'    => 1,
-			'name'  => 'users_view',
-		],
-		[
-			'id'    => 2,
-			'name'  => 'users_edit',
-		],
-		[
-			'id'    => 3,
-			'name'  => 'record_view',
-		],
-		[
-			'id'    => 4,
-			'name'  => 'users_delete',
-		],
-		[
-			'id'    => 5,
-			'name'  => 'users_add',
-		],
-		[
-			'id'    => 6,
-			'name'  => 'permissions_edit',
-		],
-		[
-			'id'    => 7,
-			'name'  => 'permissions_view',
-		],
-		[
-			'id'    => 8,
-			'name'  => 'permissions_delete',
-		],
-		[
-			'id'    => 9,
-			'name'  => 'permissions_add',
-		],
-		[
-			'id'    => 10,
-			'name'  => 'products_delete',
-		],
-		[
-			'id'    => 11,
-			'name'  => 'products_view',
-		],
-		[
-			'id'    => 12,
-			'name'  => 'barcode_view',
-		],
-		[
-			'id'    => 13,
-			'name'  => 'products_edit',
-		],
-		[
-			'id'    => 14,
-			'name'  => 'products_add',
-		],
-		[
-			'id'    => 15,
-			'name'  => 'expense_add',
-		],
-		[
-			'id'    => 16,
-			'name'  => 'expense_delete',
-		],
-		[
-			'id'    => 17,
-			'name'  => 'expense_edit',
-		],
-		[
-			'id'    => 18,
-			'name'  => 'expense_view',
-		],
-		[
-			'id'    => 19,
-			'name'  => 'transfer_delete',
-		],
-		[
-			'id'    => 20,
-			'name'  => 'transfer_add',
-		],
-		[
-			'id'    => 21,
-			'name'  => 'transfer_view',
-		],
-		[
-			'id'    => 22,
-			'name'  => 'transfer_edit',
-		],
-		[
-			'id'    => 23,
-			'name'  => 'adjustment_delete',
-		],
-		[
-			'id'    => 24,
-			'name'  => 'adjustment_add',
-		],
-		[
-			'id'    => 25,
-			'name'  => 'adjustment_edit',
-		],
-		[
-			'id'    => 26,
-			'name'  => 'adjustment_view',
-		],
-		[
-			'id'    => 27,
-			'name'  => 'Sales_edit',
-		],
-		[
-			'id'    => 28,
-			'name'  => 'Sales_view',
-		],
-		[
-			'id'    => 29,
-			'name'  => 'Sales_delete',
-		],
-		[
-			'id'    => 30,
-			'name'  => 'Sales_add',
-		],
-		[
-			'id'    => 31,
-			'name'  => 'Purchases_edit',
-		],
-		[
-			'id'    => 32,
-			'name'  => 'Purchases_view',
-		],
-		[
-			'id'    => 33,
-			'name'  => 'Purchases_delete',
-		],
-		[
-			'id'    => 34,
-			'name'  => 'Purchases_add',
-		],
-		[
-			'id'    => 35,
-			'name'  => 'Quotations_edit',
-		],
-		[
-			'id'    => 36,
-			'name'  => 'Quotations_delete',
-		],
-		[
-			'id'    => 37,
-			'name'  => 'Quotations_add',
-		],
-		[
-			'id'    => 38,
-			'name'  => 'Quotations_view',
-		],
-		[
-			'id'    => 39,
-			'name'  => 'payment_sales_delete',
-		],
-		[
-			'id'    => 40,
-			'name'  => 'payment_sales_add',
-		],
-		[
-			'id'    => 41,
-			'name'  => 'payment_sales_edit',
-		],
-		[
-			'id'    => 42,
-			'name'  => 'payment_sales_view',
-		],
-		[
-			'id'    => 43,
-			'name'  => 'Purchase_Returns_delete',
-		],
-		[
-			'id'    => 44,
-			'name'  => 'Purchase_Returns_add',
-		],
-		[
-			'id'    => 45,
-			'name'  => 'Purchase_Returns_view',
-		],
-		[
-			'id'    => 46,
-			'name'  => 'Purchase_Returns_edit',
-		],
-		[
-			'id'    => 47,
-			'name'  => 'Sale_Returns_delete',
-		],
-		[
-			'id'    => 48,
-			'name'  => 'Sale_Returns_add',
-		],
-		[
-			'id'    => 49,
-			'name'  => 'Sale_Returns_edit',
-		],
-		[
-			'id'    => 50,
-			'name'  => 'Sale_Returns_view',
-		],
-		[
-			'id'    => 51,
-			'name'  => 'payment_purchases_edit',
-		],
-		[
-			'id'    => 52,
-			'name'  => 'payment_purchases_view',
-		],
-		[
-			'id'    => 53,
-			'name'  => 'payment_purchases_delete',
-		],
-		[
-			'id'    => 54,
-			'name'  => 'payment_purchases_add',
-		],
-		[
-			'id'    => 55,
-			'name'  => 'payment_returns_edit',
-		],
-		[
-			'id'    => 56,
-			'name'  => 'payment_returns_view',
-		],
-		[
-			'id'    => 57,
-			'name'  => 'payment_returns_delete',
-		],
-		[
-			'id'    => 58,
-			'name'  => 'payment_returns_add',
-		],
-		[
-			'id'    => 59,
-			'name'  => 'Customers_edit',
-		],
-		[
-			'id'    => 60,
-			'name'  => 'Customers_view',
-		],
-		[
-			'id'    => 61,
-			'name'  => 'Customers_delete',
-		],
-		[
-			'id'    => 62,
-			'name'  => 'Customers_add',
-		],
-		[
-			'id'    => 63,
-			'name'  => 'unit',
-		],
-		[
-			'id'    => 64,
-			'name'  => 'currency',
-		],
-		[
-			'id'    => 65,
-			'name'  => 'category',
-		],
-		[
-			'id'    => 66,
-			'name'  => 'backup',
-		],
-		[
-			'id'    => 67,
-			'name'  => 'warehouse',
-		],
-		[
-			'id'    => 68,
-			'name'  => 'brand',
-		],
-		[
-			'id'    => 69,
-			'name'  => 'setting_system',
-		],
-		[
-			'id'    => 70,
-			'name'  => 'Warehouse_report',
-		],
-		[
-			'id'    => 72,
-			'name'  => 'Reports_quantity_alerts',
-		],
-		[
-			'id'    => 73,
-			'name'  => 'Reports_profit',
-		],
-		[
-			'id'    => 74,
-			'name'  => 'Reports_suppliers',
-		],
-		[
-			'id'    => 75,
-			'name'  => 'Reports_customers',
-		],
-		[
-			'id'    => 76,
-			'name'  => 'Reports_purchase',
-		],
-		[
-			'id'    => 77,
-			'name'  => 'Reports_sales',
-		],
-		[
-			'id'    => 78,
-			'name'  => 'Reports_payments_purchase_Return',
-		],
-		[
-			'id'    => 79,
-			'name'  => 'Reports_payments_Sale_Returns',
-		],
-		[
-			'id'    => 80,
-			'name'  => 'Reports_payments_Purchases',
-		],
-		[
-			'id'    => 81,
-			'name'  => 'Reports_payments_Sales',
-		],
-		[
-			'id'    => 82,
-			'name'  => 'Suppliers_delete',
-		],
-		[
-			'id'    => 83,
-			'name'  => 'Suppliers_add',
-		],
-		[
-			'id'    => 84,
-			'name'  => 'Suppliers_edit',
-		],
-		[
-			'id'    => 85,
-			'name'  => 'Suppliers_view',
-		],
-		[
-			'id'    => 86,
-			'name'  => 'Pos_view',
-		],
-		[
-			'id'    => 87,
-			'name'  => 'product_import',
-		],
-		[
-			'id'    => 88,
-			'name'  => 'customers_import',
-		],
-		[
-			'id'    => 89,
-			'name'  => 'Suppliers_import',
-		],
-		[
-			'id'    => 90,
-			'name'  => 'Item_report',
-		],
-		[
-			'id'    => 91,
-			'name'  => 'employee_purchases_view',
-		],
-		[
-			'id'    => 92,
-			'name'  => 'employee_purchases_add',
-		],
-		[
-			'id'    => 93,
-			'name'  => 'employee_purchases_edit',
-		],
-		[
-			'id'    => 94,
-			'name'  => 'employee_purchases_delete',
-		],
-		[
-			'id'    => 95,
-			'name'  => 'employee_purchases_approve',
-		],
-		[
-			'id'    => 96,
-			'name'  => 'employee_purchases_report',
-		],
-		[
-			'id'    => 97,
-			'name'  => 'employee_wages_admin',
-		],
-		[
-			'id'    => 98,
-			'name'  => 'turkey_shipments_admin',
-		],
-		[
-			'id'    => 99,
-			'name'  => 'china_containers_admin',
-		],
-		[
-			'id'    => 100,
-			'name'  => 'jordan_shipments_admin',
-		],
-		[
-			'id'    => 101,
-			'name'  => 'cashier_discrepancies_admin',
-		],
-		[
-			'id'    => 102,
-			'name'  => 'cash_additions_admin',
-		],
-		[
-			'id'    => 103,
-			'name'  => 'reservation_deposits_admin',
-		],
-		[
-			'id'    => 104,
-			'name'  => 'reservations_admin',
-		],
-		[
-			'id'    => 105,
-			'name'  => 'mobile_control_admin',
-		])
-	);
+        DB::transaction(function () {
+            foreach (self::definitions() as $id => $name) {
+                // Preserve the identity (and soft-delete state) of existing permissions.
+                if (DB::table('permissions')->where('name', $name)->exists()) {
+                    continue;
+                }
+
+                $row = ['name' => $name];
+                if (!DB::table('permissions')->where('id', $id)->exists()) {
+                    $row['id'] = $id;
+                }
+
+                // Earlier migrations can occupy a historical numeric ID.
+                DB::table('permissions')->insert($row);
+            }
+        });
+    }
+
+    public static function definitions(): array
+    {
+        return [
+            1 => 'users_view',
+            2 => 'users_edit',
+            3 => 'record_view',
+            4 => 'users_delete',
+            5 => 'users_add',
+            6 => 'permissions_edit',
+            7 => 'permissions_view',
+            8 => 'permissions_delete',
+            9 => 'permissions_add',
+            10 => 'products_delete',
+            11 => 'products_view',
+            12 => 'barcode_view',
+            13 => 'products_edit',
+            14 => 'products_add',
+            15 => 'expense_add',
+            16 => 'expense_delete',
+            17 => 'expense_edit',
+            18 => 'expense_view',
+            19 => 'transfer_delete',
+            20 => 'transfer_add',
+            21 => 'transfer_view',
+            22 => 'transfer_edit',
+            23 => 'adjustment_delete',
+            24 => 'adjustment_add',
+            25 => 'adjustment_edit',
+            26 => 'adjustment_view',
+            27 => 'Sales_edit',
+            28 => 'Sales_view',
+            29 => 'Sales_delete',
+            30 => 'Sales_add',
+            31 => 'Purchases_edit',
+            32 => 'Purchases_view',
+            33 => 'Purchases_delete',
+            34 => 'Purchases_add',
+            35 => 'Quotations_edit',
+            36 => 'Quotations_delete',
+            37 => 'Quotations_add',
+            38 => 'Quotations_view',
+            39 => 'payment_sales_delete',
+            40 => 'payment_sales_add',
+            41 => 'payment_sales_edit',
+            42 => 'payment_sales_view',
+            43 => 'Purchase_Returns_delete',
+            44 => 'Purchase_Returns_add',
+            45 => 'Purchase_Returns_view',
+            46 => 'Purchase_Returns_edit',
+            47 => 'Sale_Returns_delete',
+            48 => 'Sale_Returns_add',
+            49 => 'Sale_Returns_edit',
+            50 => 'Sale_Returns_view',
+            51 => 'payment_purchases_edit',
+            52 => 'payment_purchases_view',
+            53 => 'payment_purchases_delete',
+            54 => 'payment_purchases_add',
+            55 => 'payment_returns_edit',
+            56 => 'payment_returns_view',
+            57 => 'payment_returns_delete',
+            58 => 'payment_returns_add',
+            59 => 'Customers_edit',
+            60 => 'Customers_view',
+            61 => 'Customers_delete',
+            62 => 'Customers_add',
+            63 => 'unit',
+            64 => 'currency',
+            65 => 'category',
+            66 => 'backup',
+            67 => 'warehouse',
+            68 => 'brand',
+            69 => 'setting_system',
+            70 => 'Warehouse_report',
+            72 => 'Reports_quantity_alerts',
+            73 => 'Reports_profit',
+            74 => 'Reports_suppliers',
+            75 => 'Reports_customers',
+            76 => 'Reports_purchase',
+            77 => 'Reports_sales',
+            78 => 'Reports_payments_purchase_Return',
+            79 => 'Reports_payments_Sale_Returns',
+            80 => 'Reports_payments_Purchases',
+            81 => 'Reports_payments_Sales',
+            82 => 'Suppliers_delete',
+            83 => 'Suppliers_add',
+            84 => 'Suppliers_edit',
+            85 => 'Suppliers_view',
+            86 => 'Pos_view',
+            87 => 'product_import',
+            88 => 'customers_import',
+            89 => 'Suppliers_import',
+            90 => 'Item_report',
+            91 => 'employee_purchases_view',
+            92 => 'employee_purchases_add',
+            93 => 'employee_purchases_edit',
+            94 => 'employee_purchases_delete',
+            95 => 'employee_purchases_approve',
+            96 => 'employee_purchases_report',
+            97 => 'employee_wages_admin',
+            98 => 'turkey_shipments_admin',
+            99 => 'china_containers_admin',
+            100 => 'jordan_shipments_admin',
+            101 => 'cashier_discrepancies_admin',
+            102 => 'cash_additions_admin',
+            103 => 'reservation_deposits_admin',
+            104 => 'reservations_admin',
+            105 => 'mobile_control_admin',
+        ];
     }
 }

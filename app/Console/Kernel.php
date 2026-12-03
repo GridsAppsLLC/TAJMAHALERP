@@ -42,8 +42,19 @@ class Kernel extends ConsoleKernel
             return;
         }
 
-        $schedule->command('database:backup')->weekly();
-        $schedule->command('backup:run')->monthly();
+        if (config('erp_backup.enabled')) {
+            // The 02:15 run is a full backup; other hours are database-only.
+            $schedule->command('erp:backup --scheduled')
+                ->hourlyAt(15)
+                ->withoutOverlapping(180)
+                ->appendOutputTo(storage_path('logs/erp-backup-scheduler.log'));
+
+            $schedule->command('erp:backup --check')
+                ->everyFifteenMinutes()
+                ->withoutOverlapping(15)
+                ->appendOutputTo(storage_path('logs/erp-backup-health.log'));
+        }
+
 
     }
 
