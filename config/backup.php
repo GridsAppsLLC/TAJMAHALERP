@@ -31,12 +31,11 @@ return [
                  *
                  * Directories used by the backup process will automatically be excluded.
                  */
-                'exclude' => [
+                'exclude' => array_merge([
                     base_path('vendor'),
                     base_path('node_modules'),
                     storage_path('app/backups'),
-                    ...($multiCloud ? [base_path('.git'), storage_path('app/public/backup'), storage_path('framework/cache'), storage_path('logs')] : []),
-                ],
+                ], $multiCloud ? [base_path('.git'), storage_path('app/public/backup'), storage_path('framework/cache'), storage_path('logs')] : []),
 
                 /*
                  * Determines if symlinks should be followed.
