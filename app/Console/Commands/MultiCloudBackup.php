@@ -57,18 +57,27 @@ class MultiCloudBackup extends Command
 
                 $filename = ($this->option('only-db') ? 'db-' : 'full-')
                     . gmdate('Y-m-d-H-i-s') . '-' . bin2hex(random_bytes(4)) . '.zip';
-                $arguments = ['--only-to-disk' => 'local-backup', '--filename' => $filename, '--disable-notifications' => true];
+                $arguments = ['--only-to-disk' => 'local-backup', '--filename' => $filename];
                 if ($this->option('only-db')) {
                     $arguments['--only-db'] = true;
                 }
 
-                $result = $this->call('backup:run', $arguments);
+                // Spatie 6 emits its encryption event through the notification pipeline.
+                // Do not use --disable-notifications; that also suppresses encryption.
+                $destinations = config('backup.backup.destination.disks');
+                config(['backup.backup.destination.disks' => ['local-backup']]);
+                try {
+                    $result = $this->call('backup:run', $arguments);
+                } finally {
+                    config(['backup.backup.destination.disks' => $destinations]);
+                }
                 $path = $name . '/' . $filename;
                 if ($result !== 0 || ! $local->exists($path) || $local->size($path) <= 0) {
                     throw new RuntimeException('Local backup failed or archive is missing.');
                 }
                 $zip = new ZipArchive();
                 if ($zip->open($local->path($path), ZipArchive::CHECKCONS) !== true) {
+                    $local->move($path, $path . '.unverified');
                     throw new RuntimeException('Local backup archive could not be opened.');
                 }
                 try {
