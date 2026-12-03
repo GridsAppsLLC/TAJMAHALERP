@@ -72,6 +72,31 @@ return [
             'bucket' => env('AWS_BUCKET'),
             'url' => env('AWS_URL'),
         ],
+        'aws-backup' => [
+            'driver' => 's3',
+            'key' => env('BACKUP_AWS_ACCESS_KEY_ID'),
+            'secret' => env('BACKUP_AWS_SECRET_ACCESS_KEY'),
+            'region' => env('BACKUP_AWS_REGION', 'eu-central-1'),
+            'bucket' => env('BACKUP_AWS_BUCKET'),
+            'use_path_style_endpoint' => false,
+            'options' => ['ACL' => 'bucket-owner-full-control'],
+            'http' => ['connect_timeout' => 10, 'timeout' => 300],
+            'retries' => 1,
+        ],
+
+        'do-backup' => [
+            'driver' => 's3',
+            'key' => env('BACKUP_DO_ACCESS_KEY_ID'),
+            'secret' => env('BACKUP_DO_SECRET_ACCESS_KEY'),
+            'region' => env('BACKUP_DO_REGION', 'us-east-1'),
+            'bucket' => env('BACKUP_DO_BUCKET'),
+            'endpoint' => env('BACKUP_DO_ENDPOINT', 'https://ams3.digitaloceanspaces.com'),
+            'use_path_style_endpoint' => false,
+            'options' => ['ACL' => 'private'],
+            'http' => ['connect_timeout' => 10, 'timeout' => 300],
+            'retries' => 1,
+        ],
+
         'google' => [
             'driver' => 'google',
             'clientId' => env('GOOGLE_DRIVE_CLIENT_ID'),

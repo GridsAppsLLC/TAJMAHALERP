@@ -1,6 +1,10 @@
 <?php
 
+$multiCloud = (bool) env('BACKUP_MULTI_CLOUD_ENABLED', false);
+$backupName = $multiCloud ? env('BACKUP_NAME', 'tajmahal-production') : env('ERP_BACKUP_NAME', 'tajmahalstock-production');
+
 return [
+    'multi_cloud_enabled' => $multiCloud,
 
     'backup' => [
 
@@ -8,7 +12,7 @@ return [
          * The name of this application. You can use this name to monitor
          * the backups.
          */
-        'name' => env('ERP_BACKUP_NAME', 'tajmahalstock-production'),
+        'name' => $backupName,
 
         'source' => [
 
@@ -161,8 +165,8 @@ return [
             \Spatie\Backup\Notifications\Notifications\BackupHasFailed::class => ['mail'],
             \Spatie\Backup\Notifications\Notifications\UnhealthyBackupWasFound::class => ['mail'],
             \Spatie\Backup\Notifications\Notifications\CleanupHasFailed::class => ['mail'],
-            \Spatie\Backup\Notifications\Notifications\BackupWasSuccessful::class => ['mail'],
-            \Spatie\Backup\Notifications\Notifications\HealthyBackupWasFound::class => ['mail'],
+            \Spatie\Backup\Notifications\Notifications\BackupWasSuccessful::class => $multiCloud ? [] : ['mail'],
+            \Spatie\Backup\Notifications\Notifications\HealthyBackupWasFound::class => $multiCloud ? [] : ['mail'],
             \Spatie\Backup\Notifications\Notifications\CleanupWasSuccessful::class => ['mail'],
         ],
 
@@ -173,7 +177,7 @@ return [
         'notifiable' => \Spatie\Backup\Notifications\Notifiable::class,
 
         'mail' => [
-            'to' => env('MAIL_FROM_ADDRESS'),
+            'to' => env('BACKUP_NOTIFY_EMAIL') ?: env('ERP_BACKUP_ALERT_EMAIL') ?: env('MAIL_FROM_ADDRESS'),
 
             'from' => [
                 'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
@@ -203,8 +207,8 @@ return [
      */
     'monitor_backups' => [
         [
-            'name' => env('ERP_BACKUP_NAME', 'tajmahalstock-production'),
-            'disks' => ['local-backup'],
+            'name' => $backupName,
+            'disks' => $multiCloud ? ['local-backup', 'aws-backup', 'do-backup'] : ['local-backup'],
             'health_checks' => [
                 \Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumAgeInDays::class => 1,
                 \Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumStorageInMegabytes::class => 5000,
