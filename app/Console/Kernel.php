@@ -29,6 +29,19 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
 
+        if (config('backup.multi_cloud_enabled')) {
+            $log = storage_path('logs/multi-cloud-backup.log');
+            $schedule->command('backup:multi-cloud --only-db')->everyFifteenMinutes()
+                ->withoutOverlapping()->runInBackground()->appendOutputTo($log);
+            $schedule->command('backup:multi-cloud')->dailyAt('03:37')
+                ->withoutOverlapping()->runInBackground()->appendOutputTo($log);
+            $schedule->command('backup:multi-cloud --sync-only')->everyFiveMinutes()
+                ->withoutOverlapping()->runInBackground()->appendOutputTo($log);
+            $schedule->command('backup:monitor')->hourly()->withoutOverlapping()
+                ->runInBackground()->appendOutputTo($log);
+            return;
+        }
+
         $schedule->command('database:backup')->weekly();
         $schedule->command('backup:run')->monthly();
 
