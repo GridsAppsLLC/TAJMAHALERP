@@ -8,7 +8,7 @@ return [
          * The name of this application. You can use this name to monitor
          * the backups.
          */
-        'name' => '',
+        'name' => env('ERP_BACKUP_NAME', 'tajmahalstock-production'),
 
         'source' => [
 
@@ -30,6 +30,14 @@ return [
                     base_path('vendor'),
                     base_path('node_modules'),
                     storage_path('app/backups'),
+                    storage_path('app/backup-temp'),
+                    storage_path('app/public/backup'),
+                    storage_path('app/private/database-backups'),
+                    storage_path('app/private/database-backup-tmp'),
+                    storage_path('framework'),
+                    storage_path('logs'),
+                    base_path('.git'),
+                    base_path('bootstrap/cache'),
                 ],
 
                 /*
@@ -47,7 +55,7 @@ return [
                  * Set to `null` to include complete absolute path
                  * Example: base_path()
                  */
-                'relative_path' => null,
+                'relative_path' => base_path(),
             ],
 
             /*
@@ -96,7 +104,7 @@ return [
          *
          * If you do not want any compressor at all, set it to null.
          */
-        'database_dump_compressor' => null,
+        'database_dump_compressor' => \Spatie\DbDumper\Compressors\GzipCompressor::class,
 
         /*
          * The file extension used for the database dump files.
@@ -116,13 +124,7 @@ return [
             /*
              * The disk names on which the backups will be stored.
              */
-            'disks' => [
-                'local-backup',
-                's3',
-                'google',
-                'dropbox',
-
-            ],
+            'disks' => ['local-backup'], // erp:backup uploads the verified archive to S3
         ],
 
         /*
@@ -201,8 +203,8 @@ return [
      */
     'monitor_backups' => [
         [
-            'name' => env('APP_NAME', 'laravel-backup'),
-            'disks' => ['local'],
+            'name' => env('ERP_BACKUP_NAME', 'tajmahalstock-production'),
+            'disks' => ['local-backup'],
             'health_checks' => [
                 \Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumAgeInDays::class => 1,
                 \Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumStorageInMegabytes::class => 5000,

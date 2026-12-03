@@ -13,6 +13,10 @@ class ServerSeeder extends Seeder
     public function run()
     {
        // Insert some stuff
+        if (DB::table('servers')->exists()) {
+            return;
+        }
+
         DB::table('servers')->insert(
             array(
                 'id' => 1,
