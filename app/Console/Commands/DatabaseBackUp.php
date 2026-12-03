@@ -21,10 +21,16 @@ class DatabaseBackUp extends Command
 
         try {
             File::ensureDirectoryExists($directory, 0700);
+            if (is_link($directory) || !chmod($directory, 0700)) {
+                throw new \RuntimeException('Manual backup directory is not private.');
+            }
             $filename = 'backup-' . now()->format('Y-m-d-His') . '-' . bin2hex(random_bytes(4)) . '.sql';
             // The temporary dump is outside the list/download directory.
             $staging = storage_path('app/private/database-backup-tmp');
             File::ensureDirectoryExists($staging, 0700);
+            if (is_link($staging) || !chmod($staging, 0700)) {
+                throw new \RuntimeException('Manual backup staging is not private.');
+            }
             $temporary = $staging . DIRECTORY_SEPARATOR . $filename;
             DbDumperFactory::createFromConnection('mysql')->dumpToFile($temporary);
             if (!is_file($temporary) || filesize($temporary) <= 0) {

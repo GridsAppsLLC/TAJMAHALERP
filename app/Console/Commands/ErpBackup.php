@@ -29,6 +29,7 @@ class ErpBackup extends Command
 
         $oldUmask = umask(0077);
         $lock = null;
+        $local = null;
         $stage = 'configuration';
 
         try {
@@ -73,6 +74,11 @@ class ErpBackup extends Command
             if (!is_dir($root) || is_link($root) || !chmod($root, 0700)) {
                 throw new RuntimeException('Backup root is not private.');
             }
+            $temp = storage_path('app/backup-temp');
+            File::ensureDirectoryExists($temp, 0700);
+            if (is_link($temp) || !chmod($temp, 0700)) {
+                throw new RuntimeException('Backup temporary directory is not private.');
+            }
             $lock = fopen($root . '/.erp-backup.lock', 'c');
             if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
                 $this->error('Another ERP backup is already running.');
@@ -80,6 +86,9 @@ class ErpBackup extends Command
             }
 
             $full = $this->option('full') || ($this->option('scheduled') && now()->hour === 2);
+            if ($full && (is_link(storage_path()) || is_link(storage_path('app')) || is_link(storage_path('app/public')))) {
+                throw new RuntimeException('Shared storage is symlinked; review explicit backup paths before a full backup.');
+            }
             $kind = $full ? 'full' : 'database';
             $filename = $kind . '-' . gmdate('Y-m-d-His') . '-' . bin2hex(random_bytes(4)) . '.zip';
             $local = $root . '/' . $name . '/' . $filename;
@@ -162,6 +171,10 @@ class ErpBackup extends Command
             $this->info('Verified ' . $kind . ' backup: s3://' . $bucket . '/' . $key . ' (' . $size . ' bytes)');
             return 0;
         } catch (Throwable $error) {
+            // Never retain a potentially unencrypted or invalid generated archive.
+            if ($local && in_array($stage, ['local-archive', 'archive-verification'], true) && is_file($local)) {
+                @unlink($local);
+            }
             $this->reportFailure($stage, $error);
             return 1;
         } finally {
@@ -183,6 +196,14 @@ class ErpBackup extends Command
             $zip->setPassword($password);
             $hasDatabase = false;
             $hasApplication = false;
+            $required = [];
+            if ($full) {
+                foreach (['.env', 'storage/oauth-private.key', 'storage/oauth-public.key'] as $file) {
+                    if (is_file(base_path($file))) {
+                        $required[$file] = false;
+                    }
+                }
+            }
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $entry = $zip->statIndex($i);
                 if (!$entry || substr($entry['name'], -1) === '/') {
@@ -207,11 +228,14 @@ class ErpBackup extends Command
                     }
                     $hasDatabase = true;
                 }
+                if (array_key_exists($entry['name'], $required)) {
+                    $required[$entry['name']] = true;
+                }
                 if ($entry['name'] === 'artisan') {
                     $hasApplication = true;
                 }
             }
-            if (!$hasDatabase || ($full && !$hasApplication)) {
+            if (!$hasDatabase || ($full && (!$hasApplication || in_array(false, $required, true)))) {
                 throw new RuntimeException('Expected database or application files missing from archive.');
             }
         } finally {
