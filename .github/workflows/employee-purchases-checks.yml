@@ -1,8 +1,5 @@
 name: Employee purchases pre-merge checks
 on:
-  push:
-    branches:
-      - fix/employee-purchases-sales-mapping
   pull_request:
     branches:
       - main
@@ -38,8 +35,16 @@ jobs:
           test "$DB_DATABASE" = ':memory:'
           php -r 'if (!in_array("sqlite", PDO::getAvailableDrivers(), true)) exit(1);'
           git diff --name-only --diff-filter=ACMR -z origin/main...HEAD -- '*.php' | xargs -0 -r -n1 php -l
-      - name: Install test dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Install legacy test dependencies (isolated runner only)
+        run: |
+          # Laravel 8 and legacy JWT constraints predate current Composer/PHP.
+          # Do not use this resolution on production or deploy its vendor directory.
+          composer config policy.advisories.block false
+          composer install --ignore-platform-req=php+ --no-interaction --prefer-dist --no-progress
+      - name: Report legacy dependency security advisories
+        if: always()
+        continue-on-error: true
+        run: composer audit --format=summary
       - name: Run focused PHPUnit regressions
         run: |
           test ! -f bootstrap/cache/config.php
