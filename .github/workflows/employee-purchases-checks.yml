@@ -1,0 +1,46 @@
+name: Employee purchases pre-merge checks
+on:
+  push:
+    branches:
+      - fix/employee-purchases-sales-mapping
+  pull_request:
+    branches:
+      - main
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      CACHE_DRIVER: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_sqlite, sqlite3, mbstring, xml, dom, curl, zip, gd, intl, bcmath
+          tools: composer:v2
+          coverage: none
+      - name: Verify test isolation and PHP syntax
+        run: |
+          test "$DB_CONNECTION" = sqlite
+          test "$DB_DATABASE" = ':memory:'
+          php -r 'if (!in_array("sqlite", PDO::getAvailableDrivers(), true)) exit(1);'
+          git diff --name-only --diff-filter=ACMR -z origin/main...HEAD -- '*.php' | xargs -0 -r -n1 php -l
+      - name: Install test dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Run focused PHPUnit regressions
+        run: |
+          test ! -f bootstrap/cache/config.php
+          vendor/bin/phpunit --filter 'EmployeePurchaseClientMappingTest|PurchaseEmployeeTest|ClientPhoneRulesTest|SaleRefTest|QuotationSaleLinkTest|RewardPointsTest'
