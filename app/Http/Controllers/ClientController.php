@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Exports\ClientsExport;
 use App\Models\Client;
+use App\Models\PurchaseEmployee;
+use Illuminate\Validation\ValidationException;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\RewardPointTransaction;
@@ -128,9 +130,19 @@ class ClientController extends BaseController
 
     //------------- Update Customer -------------\\
 
+    private function assertNotEmployeeClient($ids): void
+    {
+        if (PurchaseEmployee::withTrashed()->whereIn('client_id', (array) $ids)->exists()) {
+            throw ValidationException::withMessages([
+                'client' => 'هذا الحساب مرتبط بمشتريات الموظفين. يرجى إدارة بياناته من قائمة الموظفين.',
+            ]);
+        }
+    }
+
     public function update(Request $request, $id)
     {
         $this->authorizeForUser($request->user('api'), 'update', Client::class);
+        $this->assertNotEmployeeClient($id);
         $this->validate($request, [
             'email' => 'nullable|unique:clients',
             'email' => ['nullable',Rule::unique('clients')->ignore($id)->where(function ($query) {
@@ -212,6 +224,7 @@ class ClientController extends BaseController
     public function destroy(Request $request, $id)
     {
         $this->authorizeForUser($request->user('api'), 'delete', Client::class);
+        $this->assertNotEmployeeClient($id);
 
         Client::whereId($id)->update([
             'deleted_at' => Carbon::now(),
@@ -225,6 +238,7 @@ class ClientController extends BaseController
     {
         $this->authorizeForUser($request->user('api'), 'delete', Client::class);
         $selectedIds = $request->selectedIds;
+        $this->assertNotEmployeeClient($selectedIds);
 
         foreach ($selectedIds as $Client_id) {
             Client::whereId($Client_id)->update([

@@ -234,19 +234,24 @@ class EmployeePurchaseController extends BaseController
             if (!$sale || $sale->deleted_at !== null) {
                 throw ValidationException::withMessages(['account' => 'فاتورة المبيعات المرتبطة مفقودة أو محذوفة. يرجى مراجعة الدعم الفني.']);
             }
-            if ($sale->paid_amount > 0 || PaymentSale::where('sale_id', $sale->id)->exists()) {
-                throw ValidationException::withMessages(['account' => 'لا يمكن إعادة فتح فاتورة لها دفعات مسجلة قبل تسويتها.']);
+            if ($sale->paid_amount > 0 || PaymentSale::withTrashed()->where('sale_id', $sale->id)->exists() ||
+                DB::table('reward_point_transactions')->where('sale_id', $sale->id)->exists() ||
+                DB::table('sale_returns')->where('client_id', $sale->client_id)->exists()) {
+                throw ValidationException::withMessages(['account' => 'لا يمكن إعادة فتح فاتورة لها دفعات أو حركات مالية مرتبطة قبل مراجعتها.']);
             }
             if ($sale) {
                 $saleDetails = SaleDetail::where('sale_id', $sale->id)->get();
+                if ($sale->statut !== 'completed' || $saleDetails->isEmpty()) {
+                    throw ValidationException::withMessages(['account' => 'تفاصيل فاتورة المبيعات غير مكتملة. يرجى مراجعة الدعم الفني.']);
+                }
                 foreach ($saleDetails as $saleDetail) {
                     $this->restoreStock($sale->warehouse_id, $saleDetail);
                     $saleDetail->delete();
                     addProductQuantityHelper($saleDetail->product_id);
                 }
 
-                PaymentSale::where('sale_id', $sale->id)->delete();
-                $sale->delete();
+                // Sale does not use SoftDeletes; retain the historical header like SalesController.
+                $sale->update(['deleted_at' => Carbon::now()]);
             }
 
             $account->update([
@@ -467,7 +472,6 @@ class EmployeePurchaseController extends BaseController
         ]);
     }
 
-    // One POS client per employee (not per cycle), so her approved sales stay together.
     private function decrementStock($warehouseId, EmployeePurchaseDetail $detail)
     {
         $stock = product_warehouse::where('warehouse_id', $warehouseId)

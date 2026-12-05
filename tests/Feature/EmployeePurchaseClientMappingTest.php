@@ -16,6 +16,12 @@ class EmployeePurchaseClientMappingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Never execute schema-changing tests against a persistent database.
+        if (config('database.default') !== 'sqlite' ||
+            config('database.connections.sqlite.database') !== ':memory:') {
+            throw new \RuntimeException('Employee purchase tests require isolated in-memory SQLite.');
+        }
         Schema::dropIfExists('purchase_employees');
         Schema::dropIfExists('clients');
         Schema::create('clients', function (Blueprint $table) {
@@ -56,8 +62,11 @@ class EmployeePurchaseClientMappingTest extends TestCase
             $this->assertSame($client->id, $employee->fresh()->client_id);
             $this->assertSame($client->id, $service->resolve($account)->id);
             $this->assertSame('Same name', $client->name);
+            $this->assertSame('-', $client->phone);
+            $this->assertSame('blocked', $client->reward_status);
         }
         $this->assertSame(4, Client::count());
+        $this->assertSame(4, Client::distinct()->count('code'));
         $this->assertSame('Unrelated', $active->fresh()->name);
         $this->assertNotNull($deleted->fresh()->deleted_at);
     }
@@ -72,6 +81,19 @@ class EmployeePurchaseClientMappingTest extends TestCase
         $this->assertSame('Historical', $client->name);
         $this->expectException(ValidationException::class);
         $service->resolve($account);
+    }
+
+    public function test_existing_employee_mapping_survives_code_and_name_changes()
+    {
+        $employee = PurchaseEmployee::create(['name' => 'Before', 'code' => '3']);
+        $account = new EmployeePurchaseAccount(['employee_id' => $employee->id]);
+        $service = app(EmployeePurchaseClientService::class);
+        $client = $service->resolve($account);
+        $employee->update(['name' => 'After', 'code' => '4']);
+        $resolved = $service->resolve($account);
+        $this->assertSame($client->id, $resolved->id);
+        $this->assertSame('After', $resolved->name);
+        $this->assertSame(1, Client::count());
     }
 
     public function test_mapped_deleted_customer_is_not_silently_replaced()

@@ -72,6 +72,9 @@ class RepairEmployeePurchaseSales extends Command
                         if (!$expected || $expected !== $actual) {
                             return 'SKIP: sale line mismatch';
                         }
+                        if ($employee->client_id !== null && !Client::whereNull('deleted_at')->whereKey($employee->client_id)->exists()) {
+                            return 'SKIP: mapped customer unavailable';
+                        }
                         if (!$apply) {
                             return 'DRY RUN: eligible for isolated customer remapping; old client_id=' . $sale->client_id;
                         }

@@ -25,6 +25,10 @@ class EmployeePurchaseClientService
                     // Do not silently replace an explicitly mapped historical customer.
                     throw ValidationException::withMessages(['employee' => 'حساب الزبون المرتبط بالموظف غير متاح.']);
                 }
+                if ($client->name !== $employee->name) {
+                    $client->name = $employee->name;
+                    $client->save();
+                }
                 return $client;
             }
 
@@ -36,7 +40,8 @@ class EmployeePurchaseClientService
                 'code' => $code,
                 'name' => $employee->name,
                 'city' => '-',
-                'phone' => $employee->phone ?: '-',
+                // An internal ledger account is not a public customer contact.
+                'phone' => '-',
                 'adresse' => 'مشتريات موظفة',
                 'reward_status' => 'blocked',
             ]);

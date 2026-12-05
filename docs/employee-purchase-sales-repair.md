@@ -10,3 +10,5 @@ Deploy the migration and application together after a verified database backup, 
 6. Employee-generated sales cannot be edited or deleted directly through the sales update/delete actions; use the employee purchase workflow. Missing or deleted linked sales and sales with recorded payments require manual review before reopening.
 
 Test: `vendor/bin/phpunit --filter EmployeePurchaseClientMappingTest` and the existing purchase/sales regression suite on a disposable test database. Also exercise approval, POS/PDF and bulk deletion in staging.
+
+Safety review: dedicated employee accounts use an internal placeholder phone and cannot be renamed or deleted in the customer management endpoints. Reopening retains the historical sale header and refuses financial activity or incomplete sale lines. The employee test classes refuse persistent database connections. Do not run tests from the live release directory; use a disposable checkout and no production credentials.

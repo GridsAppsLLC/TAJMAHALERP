@@ -64,7 +64,6 @@ class PurchaseEmployeeController extends BaseController
             if ($employee->client_id !== null) {
                 Client::whereKey($employee->client_id)->whereNull('deleted_at')->update([
                     'name' => $employee->name,
-                    'phone' => $employee->phone ?: '-',
                 ]);
             }
             // Cycles keep a copy of the name/code for search, the list and printed invoices.
