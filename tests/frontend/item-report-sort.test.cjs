@@ -41,7 +41,7 @@ for (const [suffix, direction, arrow] of [['Asc', 'asc', '↑'], ['Desc', 'desc'
         assert.ok(source.includes('{{ $t("out_qty") }} ' + arrow));
     });
     test('served bundle ' + direction + ' action matches source', () => {
-        const match = bundle.match(new RegExp(name + ':function ' + name + '\\(\\)\\{([\\s\\S]*?)\\n\\},'));
+        const match = bundle.match(new RegExp(name + ':function ' + name + '\\(\\)\\{([\\s\\S]*?this\\.Get_Items\\(1\\);)\\n\\},'));
         assert.ok(match, 'bundle method exists');
         exercise(vm.runInNewContext('(function(){' + match[1] + '})'), direction);
         assert.ok(bundle.includes('return _vm.' + name + '();'));
