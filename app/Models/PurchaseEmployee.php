@@ -21,6 +21,11 @@ class PurchaseEmployee extends Model
         'is_active' => 'boolean',
     ];
 
+    public function client()
+    {
+        return $this->belongsTo(Client::class, 'client_id');
+    }
+
     public function cycles()
     {
         return $this->hasMany(EmployeePurchaseAccount::class, 'employee_id');

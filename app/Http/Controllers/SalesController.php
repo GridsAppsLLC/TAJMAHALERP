@@ -6,6 +6,8 @@ use Twilio\Rest\Client as Client_Twilio;
 use App\Exports\SalesExport;
 use App\Mail\SaleMail;
 use App\Models\Client;
+use App\Models\EmployeePurchaseAccount;
+use Illuminate\Validation\ValidationException;
 use App\Models\Unit;
 use App\Models\PaymentSale;
 use App\Models\Product;
@@ -515,6 +517,17 @@ class SalesController extends BaseController
     }
 
 
+
+    // Employee-generated sales must be changed through their originating purchase cycle.
+    private function assertNotEmployeePurchaseSale(Sale $sale): void
+    {
+        if (EmployeePurchaseAccount::withTrashed()->where('sale_id', $sale->id)->exists()) {
+            throw ValidationException::withMessages([
+                'sale' => 'هذه الفاتورة مرتبطة بمشتريات الموظفين. يرجى تعديلها من موديول مشتريات الموظفين.',
+            ]);
+        }
+    }
+
     //------------- UPDATE SALE -----------
 
     public function update(Request $request, $id)
@@ -530,7 +543,8 @@ class SalesController extends BaseController
 
             $role = Auth::user()->roles()->first();
             $view_records = Role::findOrFail($role->id)->inRole('record_view');
-            $current_Sale = Sale::findOrFail($id);
+            $current_Sale = Sale::lockForUpdate()->findOrFail($id);
+            $this->assertNotEmployeePurchaseSale($current_Sale);
 
             // Check If User Has Permission view All Records
             if (!$view_records) {
@@ -713,7 +727,8 @@ class SalesController extends BaseController
         \DB::transaction(function () use ($id, $request) {
             $role = Auth::user()->roles()->first();
             $view_records = Role::findOrFail($role->id)->inRole('record_view');
-            $current_Sale = Sale::findOrFail($id);
+            $current_Sale = Sale::lockForUpdate()->findOrFail($id);
+            $this->assertNotEmployeePurchaseSale($current_Sale);
             $old_sale_details = SaleDetail::where('sale_id', $id)->get();
 
             // Check If User Has Permission view All Records
@@ -806,7 +821,8 @@ class SalesController extends BaseController
             $selectedIds = $request->selectedIds;
             foreach ($selectedIds as $sale_id) {
 
-                $current_Sale = Sale::findOrFail($sale_id);
+                $current_Sale = Sale::lockForUpdate()->findOrFail($sale_id);
+                $this->assertNotEmployeePurchaseSale($current_Sale);
                 $old_sale_details = SaleDetail::where('sale_id', $sale_id)->get();
                 // Check If User Has Permission view All Records
                 if (!$view_records) {

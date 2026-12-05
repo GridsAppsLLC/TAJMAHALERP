@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Client;
 use App\Models\EmployeePurchaseAccount;
 use App\Models\EmployeePurchaseDetail;
 use App\Models\PurchaseEmployee;
@@ -58,7 +59,14 @@ class PurchaseEmployeeController extends BaseController
         $data = $this->validated($request, $employee->id);
 
         DB::transaction(function () use ($employee, $data) {
+            $employee = PurchaseEmployee::lockForUpdate()->findOrFail($employee->id);
             $employee->update($data);
+            if ($employee->client_id !== null) {
+                Client::whereKey($employee->client_id)->whereNull('deleted_at')->update([
+                    'name' => $employee->name,
+                    'phone' => $employee->phone ?: '-',
+                ]);
+            }
             // Cycles keep a copy of the name/code for search, the list and printed invoices.
             EmployeePurchaseAccount::withTrashed()->where('employee_id', $employee->id)->update([
                 'employee_name' => $employee->name,
