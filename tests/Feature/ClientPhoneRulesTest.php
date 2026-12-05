@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\ClientController;
 use App\Models\Client;
+use Illuminate\Support\Facades\DB;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
@@ -18,6 +19,11 @@ class ClientPhoneRulesTest extends TestCase
     {
         parent::setUp();
 
+        if (config('database.default') !== 'sqlite' ||
+            config('database.connections.sqlite.database') !== ':memory:') {
+            throw new \RuntimeException('Customer tests require isolated in-memory SQLite.');
+        }
+        Schema::dropIfExists('purchase_employees');
         Schema::dropIfExists('clients');
         Schema::create('clients', function (Blueprint $table) {
             $table->increments('id');
@@ -33,6 +39,12 @@ class ClientPhoneRulesTest extends TestCase
             $table->timestamp('registered_at')->nullable();
             $table->string('reward_status')->default('active');
             $table->timestamps();
+            $table->softDeletes();
+        });
+
+        Schema::create('purchase_employees', function (Blueprint $table) {
+            $table->increments('id');
+            $table->integer('client_id')->nullable()->unique();
             $table->softDeletes();
         });
 
@@ -101,5 +113,18 @@ class ClientPhoneRulesTest extends TestCase
         $response = $this->save(['name' => 'سارة أحمد', 'phone' => '0591234567'], $client->id);
 
         $this->assertSame(200, $response->getStatusCode());
+    }
+
+    public function test_employee_client_cannot_be_renamed_even_if_employee_is_deleted()
+    {
+        $client = $this->existingClient();
+        DB::table('purchase_employees')->insert(['client_id' => $client->id, 'deleted_at' => now()]);
+        try {
+            $this->save(['name' => 'Wrong name', 'phone' => '0591234567'], $client->id);
+            $this->fail('Employee client mutation was allowed.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('client', $e->errors());
+        }
+        $this->assertSame('سارة', $client->fresh()->name);
     }
 }
