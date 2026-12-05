@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Client;
 use App\Models\EmployeePurchaseAccount;
 use App\Models\EmployeePurchaseAudit;
 use App\Models\EmployeePurchaseDetail;
@@ -16,6 +15,7 @@ use App\Models\Unit;
 use App\Models\Warehouse;
 use App\Models\product_warehouse;
 use App\Services\ReservationsService;
+use App\Services\EmployeePurchaseClientService;
 use App\utils\helpers;
 use Carbon\Carbon;
 use DB;
@@ -230,17 +230,28 @@ class EmployeePurchaseController extends BaseController
             }
 
             $old = $account->toArray();
-            $sale = $account->sale;
+            $sale = $account->sale_id ? Sale::lockForUpdate()->find($account->sale_id) : null;
+            if (!$sale || $sale->deleted_at !== null) {
+                throw ValidationException::withMessages(['account' => 'فاتورة المبيعات المرتبطة مفقودة أو محذوفة. يرجى مراجعة الدعم الفني.']);
+            }
+            if ($sale->paid_amount > 0 || PaymentSale::withTrashed()->where('sale_id', $sale->id)->exists() ||
+                DB::table('reward_point_transactions')->where('sale_id', $sale->id)->exists() ||
+                DB::table('sale_returns')->where('client_id', $sale->client_id)->exists()) {
+                throw ValidationException::withMessages(['account' => 'لا يمكن إعادة فتح فاتورة لها دفعات أو حركات مالية مرتبطة قبل مراجعتها.']);
+            }
             if ($sale) {
                 $saleDetails = SaleDetail::where('sale_id', $sale->id)->get();
+                if ($sale->statut !== 'completed' || $saleDetails->isEmpty()) {
+                    throw ValidationException::withMessages(['account' => 'تفاصيل فاتورة المبيعات غير مكتملة. يرجى مراجعة الدعم الفني.']);
+                }
                 foreach ($saleDetails as $saleDetail) {
                     $this->restoreStock($sale->warehouse_id, $saleDetail);
                     $saleDetail->delete();
                     addProductQuantityHelper($saleDetail->product_id);
                 }
 
-                PaymentSale::where('sale_id', $sale->id)->delete();
-                $sale->delete();
+                // Sale does not use SoftDeletes; retain the historical header like SalesController.
+                $sale->update(['deleted_at' => Carbon::now()]);
             }
 
             $account->update([
@@ -275,7 +286,7 @@ class EmployeePurchaseController extends BaseController
                 $this->assertDeductionWithinTotal($request->salary_deducted_amount, $account->GrandTotal);
             }
 
-            $client = $this->employeeClient($account);
+            $client = app(EmployeePurchaseClientService::class)->resolve($account);
             $sale = Sale::create([
                 'is_pos' => 1,
                 'notes' => 'مشتريات موظفة ' . $account->Ref,
@@ -458,20 +469,6 @@ class EmployeePurchaseController extends BaseController
             'action' => $action,
             'old_value' => $old ? json_encode($old, JSON_UNESCAPED_UNICODE) : null,
             'new_value' => $new ? json_encode($new, JSON_UNESCAPED_UNICODE) : null,
-        ]);
-    }
-
-    // One POS client per employee (not per cycle), so her approved sales stay together.
-    private function employeeClient(EmployeePurchaseAccount $account)
-    {
-        $code = $account->employee_code ?: (900000 + ($account->employee_id ?: $account->id));
-        return Client::firstOrCreate([
-            'code' => $code,
-        ], [
-            'name' => $account->employee_name,
-            'city' => '-',
-            'phone' => '-',
-            'adresse' => 'مشتريات موظفة',
         ]);
     }
 

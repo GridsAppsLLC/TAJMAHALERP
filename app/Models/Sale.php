@@ -52,6 +52,11 @@ class Sale extends Model
         return $this->belongsTo('App\Models\Client');
     }
 
+    public function employeePurchaseAccount()
+    {
+        return $this->hasOne(EmployeePurchaseAccount::class, 'sale_id');
+    }
+
     public function facture()
     {
         return $this->hasMany('App\Models\PaymentSale');

@@ -1,0 +1,71 @@
+name: Employee purchases pre-merge checks
+on:
+  pull_request:
+    branches:
+      - main
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_only
+          MYSQL_DATABASE: employee_pr_check
+          MYSQL_USER: ci_test
+          MYSQL_PASSWORD: ci_only
+        ports:
+          - 3306/tcp
+        options: --health-cmd="mysqladmin ping --silent" --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      CACHE_DRIVER: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, pdo_sqlite, sqlite3, mbstring, xml, dom, curl, zip, gd, intl, bcmath
+          tools: composer:v2
+          coverage: none
+      - name: Verify test isolation and PHP syntax
+        run: |
+          test "$DB_CONNECTION" = sqlite
+          test "$DB_DATABASE" = ':memory:'
+          php -r 'if (!in_array("sqlite", PDO::getAvailableDrivers(), true)) exit(1);'
+          git diff --name-only --diff-filter=ACMR -z origin/main...HEAD -- '*.php' | xargs -0 -r -n1 php -l
+      - name: Install legacy test dependencies (isolated runner only)
+        run: |
+          # Laravel 8 and legacy JWT constraints predate current Composer/PHP.
+          # Do not use this resolution on production or deploy its vendor directory.
+          composer config policy.advisories.block false
+          composer install --ignore-platform-req=php+ --no-interaction --prefer-dist --no-progress
+      - name: Report legacy dependency security advisories
+        if: always()
+        continue-on-error: true
+        run: composer audit --format=summary
+      - name: Run focused PHPUnit regressions
+        run: |
+          test ! -f bootstrap/cache/config.php
+          vendor/bin/phpunit --filter 'EmployeePurchaseClientMappingTest|PurchaseEmployeeTest|ClientPhoneRulesTest|SaleRefTest|QuotationSaleLinkTest|RewardPointsTest'
+      - name: Run MySQL migration and mapping smoke checks
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: ${{ job.services.mysql.ports[3306] }}
+          DB_DATABASE: employee_pr_check
+          DB_USERNAME: ci_test
+          DB_PASSWORD: ci_only
+        run: php tests/smoke/employee_purchase_mysql.php

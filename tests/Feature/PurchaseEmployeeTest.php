@@ -26,6 +26,12 @@ class PurchaseEmployeeTest extends TestCase
     {
         parent::setUp();
 
+        // Never execute schema-changing tests against a persistent database.
+        if (config('database.default') !== 'sqlite' ||
+            config('database.connections.sqlite.database') !== ':memory:') {
+            throw new \RuntimeException('Employee purchase tests require isolated in-memory SQLite.');
+        }
+
         foreach (['warehouses', 'products', 'product_variants', 'sales', 'employee_purchase_audits', 'employee_purchase_details', 'employee_purchase_accounts', 'purchase_employees', 'users'] as $table) {
             Schema::dropIfExists($table);
         }
@@ -58,6 +64,7 @@ class PurchaseEmployeeTest extends TestCase
             $table->increments('id');
             $table->string('name');
             $table->string('code')->nullable();
+            $table->integer('client_id')->nullable()->unique();
             $table->string('phone')->nullable();
             $table->boolean('is_active')->default(1);
             $table->text('notes')->nullable();
