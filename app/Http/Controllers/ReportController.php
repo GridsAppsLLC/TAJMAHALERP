@@ -470,14 +470,7 @@ class ReportController extends BaseController
 
     public function TopPaymentMethod()
     {
-        $now = Carbon::now()->format('H:i:s');
-
-        if (strtotime($now) >= strtotime('06:00:00'))
-            $start_day_date = \Carbon\Carbon::today()->startOFDay()->addHours(6);
-        else
-            $start_day_date = \Carbon\Carbon::today()->startOFDay()->subDay()->addHours(6);
-
-        $end_day_date = \Carbon\Carbon::parse($start_day_date)->addMinutes(1439);
+        [$start_day_date, $end_day_date] = app(\App\Services\BusinessDayService::class)->bounds();
 
         $Payment_Sale = PaymentSale::
             whereBetween('date', [
@@ -493,14 +486,7 @@ class ReportController extends BaseController
 
     public function salesWithPaidDueChart()
     {
-        $now = Carbon::now()->format('H:i:s');
-
-        if (strtotime($now) >= strtotime('06:00:00'))
-            $start_day_date = \Carbon\Carbon::today()->startOFDay()->addHours(6);
-        else
-            $start_day_date = \Carbon\Carbon::today()->startOFDay()->subDay()->addHours(6);
-
-        $end_day_date = \Carbon\Carbon::parse($start_day_date)->addMinutes(1439);
+        [$start_day_date, $end_day_date] = app(\App\Services\BusinessDayService::class)->bounds();
 
 
         $sales = Sale::where('deleted_at', '=', null)
@@ -888,14 +874,7 @@ class ReportController extends BaseController
 
     public function report_dashboard()
     {
-        $now = Carbon::now()->format('H:i:s');
-
-        if (strtotime($now) >= strtotime('06:00:00'))
-            $start_day_date = \Carbon\Carbon::today()->startOFDay()->addHours(6);
-        else
-            $start_day_date = \Carbon\Carbon::today()->startOFDay()->subDay()->addHours(6);
-
-        $end_day_date = \Carbon\Carbon::parse($start_day_date)->addMinutes(1439);
+        [$start_day_date, $end_day_date] = app(\App\Services\BusinessDayService::class)->bounds();
 
 
         $Role = Auth::user()->roles()->first();
@@ -3461,7 +3440,7 @@ class ReportController extends BaseController
             return response()->json(['data' => []]);
         }
 
-        $item = $this->buildIncomeList($request);
+        $item = $this->buildIncomeList($request, !$request->filled('from') && !$request->filled('to'));
 
         $values = [
             'net_sales' => $item['net_sales'],
@@ -3479,14 +3458,13 @@ class ReportController extends BaseController
         return response()->json(['data' => array_intersect_key($values, $allowed)]);
     }
 
-    private function buildIncomeList(request $request)
+    private function buildIncomeList(request $request, bool $businessDay = false)
     {
         $role = Auth::user()->roles()->first();
         $view_records = Role::findOrFail($role->id)->inRole('record_view');
 
-        if (!$request->has('filter')) {
-            $from = Carbon::createFromDate($request->from)->startOfDay();
-            $to = Carbon::createFromDate($request->to)->endOfDay();
+        if ($businessDay) {
+            [$from, $to] = app(\App\Services\BusinessDayService::class)->bounds();
         } else {
             $from = Carbon::createFromDate($request->from)->startOfDay();
             $to = Carbon::createFromDate($request->to)->endOfDay();
