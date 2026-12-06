@@ -245,8 +245,8 @@
                   </validation-provider>
                 </b-col>
 
-                <!-- Shipping  -->
-                <b-col lg="4" md="4" sm="12" class="mb-3">
+                <!-- Shipping is read-only for online sales; retain the existing amount in totals. -->
+                <b-col v-if="sale.type_sale !== 'online'" lg="4" md="4" sm="12" class="mb-3">
                   <validation-provider
                     name="Shipping"
                     :rules="{ regex: /^\d*\.?\d*$/}"

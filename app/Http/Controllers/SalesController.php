@@ -551,6 +551,8 @@ class SalesController extends BaseController
                 // Check If User->id === Sale->id
                 $this->authorizeForUser($request->user('api'), 'check_record', $current_Sale);
             }
+            // Reject invalid online edit requests before restoring or removing stock.
+            \App\Services\OnlineSaleEditGuard::validate($current_Sale, $request);
             $old_sale_details = SaleDetail::where('sale_id', $id)->get();
             $new_sale_details = $request['details'];
             $length = sizeof($new_sale_details);
@@ -686,6 +688,13 @@ class SalesController extends BaseController
                 }
             }
 
+            if ($current_Sale->type_sale === Sale::$Sale_TYPE_ONLINE) {
+                \App\Services\OnlineSaleEditGuard::assertLineCount(
+                    count($new_sale_details),
+                    $current_Sale->details()->count()
+                );
+            }
+
             // The edit screen recomputes the total from the lines, without the reward points discount
             // taken at creation, so take it off again here.
             $grandTotal = max(0, (float) $request['GrandTotal'] - app(RewardsService::class)->redeemedValueForSale($current_Sale));
@@ -708,7 +717,8 @@ class SalesController extends BaseController
                 'tax_rate' => $request['tax_rate'],
                 'TaxNet' => $request['TaxNet'],
                 'discount' => $request['discount'],
-                'shipping' => $request['shipping'],
+                'shipping' => $current_Sale->type_sale === Sale::$Sale_TYPE_ONLINE
+                    ? $current_Sale->shipping : $request['shipping'],
                 'GrandTotal' => $grandTotal,
                 'payment_statut' => $payment_statut,
             ]);
@@ -935,6 +945,7 @@ class SalesController extends BaseController
         $sale_details['statut'] = $sale_data->statut;
         $sale_details['warehouse'] = $sale_data['warehouse']->name;
         $sale_details['discount'] = $sale_data->discount;
+        $sale_details['loyalty_discount'] = app(RewardsService::class)->redeemedValueForSale($sale_data);
         $sale_details['shipping'] = $sale_data->shipping;
         $sale_details['tax_rate'] = $sale_data->tax_rate;
         $sale_details['TaxNet'] = $sale_data->TaxNet;
@@ -1025,6 +1036,7 @@ class SalesController extends BaseController
 
         $item['date'] = $sale->date;
         $item['discount'] = !is_null($sale->discount)?$sale->discount:0;
+        $item['loyalty_discount'] = app(RewardsService::class)->redeemedValueForSale($sale);
         $item['shipping'] = $sale->shipping;
         $item['taxe'] = $sale->TaxNet;
         $item['tax_rate'] = $sale->tax_rate;
@@ -1170,6 +1182,7 @@ class SalesController extends BaseController
         $sale['client_email'] = $sale_data['client']->email;
         $sale['TaxNet'] = number_format($sale_data->TaxNet, 2, '.', '');
         $sale['discount'] = number_format($sale_data->discount, 2, '.', '');
+        $sale['loyalty_discount'] = app(RewardsService::class)->redeemedValueForSale($sale_data);
         $sale['shipping'] = number_format($sale_data->shipping, 2, '.', '');
         $sale['statut'] = $sale_data->statut;
         $sale['Ref'] = $sale_data->Ref;
@@ -1322,6 +1335,7 @@ class SalesController extends BaseController
         $sale['TaxNet'] = $Sale_data->TaxNet;
         $sale['discount'] = $Sale_data->discount;
         $sale['shipping'] = $Sale_data->shipping;
+        $sale['type_sale'] = $Sale_data->type_sale;
         $sale['statut'] = $Sale_data->statut;
         $sale['notes'] = $Sale_data->notes;
 

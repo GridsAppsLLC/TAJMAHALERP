@@ -140,6 +140,10 @@
                                     <td>{{$t('Discount')}}</td>
                                     <td>{{currentUser.currency}} {{formatNumber(sale.discount,2)}}</td>
                                 </tr>
+                                <tr v-if="sale.loyalty_discount > 0">
+                                    <td>خصم نقاط الولاء / Loyalty Points Discount</td>
+                                    <td>{{currentUser.currency}} {{formatNumber(sale.loyalty_discount,2)}}</td>
+                                </tr>
                                 <tr>
                                     <td>{{$t('Shipping')}}</td>
                                     <td>{{currentUser.currency}} {{formatNumber(sale.shipping,2)}}</td>

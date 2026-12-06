@@ -4549,6 +4549,16 @@ page:1
 });
 this.Get_Items(1);
 },
+Sort_Out_Qty_Asc:function Sort_Out_Qty_Asc(){
+this.updateParams({
+sort:{
+type:"asc",
+field:"out_qty"
+},
+page:1
+});
+this.Get_Items(1);
+},
 //---- Event on Search
 onSearch:function onSearch(value){
 this.search=value.searchTerm;
@@ -4789,7 +4799,17 @@ click:function click($event){
 return _vm.Sort_Out_Qty_Desc();
 }
 }
-},[_vm._v("\n                    "+_vm._s(_vm.$t("out_qty"))+" ↓\n                ")])],1)])],1):_vm._e(),_vm._v(" "),_c("b-sidebar",{
+},[_vm._v("\n                    "+_vm._s(_vm.$t("out_qty"))+" ↓\n                ")]),_vm._v(" "),_c("b-button",{
+attrs:{
+size:"sm",
+variant:"outline-primary ripple m-1"
+},
+on:{
+click:function click($event){
+return _vm.Sort_Out_Qty_Asc();
+}
+}
+},[_vm._v("\n                    "+_vm._s(_vm.$t("out_qty"))+" ↑\n                ")])],1)])],1):_vm._e(),_vm._v(" "),_c("b-sidebar",{
 attrs:{
 id:"sidebar-right",
 title:_vm.$t("Filter"),

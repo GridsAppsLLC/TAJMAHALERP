@@ -188,7 +188,8 @@ class ReservationController extends BaseController
             $reservation = Reservation::with('details')->lockForUpdate()->findOrFail($id);
             $reservation->setRelation('deposit', $reservation->deposit()->lockForUpdate()->first());
 
-            if ($reservation->status !== Reservation::STATUS_ACTIVE) {
+            if ($reservation->status !== Reservation::STATUS_ACTIVE ||
+                ($reservation->expires_at && $reservation->expires_at->isPast())) {
                 throw ValidationException::withMessages(['reservation' => 'لا يمكن تعديل حجز غير فعال.']);
             }
 
@@ -320,7 +321,8 @@ class ReservationController extends BaseController
         $saleId = DB::transaction(function () use ($request, $id, $reservations, $rewards) {
             $reservation = Reservation::with('details')->lockForUpdate()->findOrFail($id);
             $reservation->setRelation('deposit', $reservation->deposit()->lockForUpdate()->first());
-            if ($reservation->status !== Reservation::STATUS_ACTIVE) {
+            if ($reservation->status !== Reservation::STATUS_ACTIVE ||
+                ($reservation->expires_at && $reservation->expires_at->isPast())) {
                 throw ValidationException::withMessages(['reservation' => 'لا يمكن تسليم حجز غير فعال.']);
             }
 
