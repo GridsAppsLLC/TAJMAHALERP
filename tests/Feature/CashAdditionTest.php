@@ -87,6 +87,10 @@ class CashAdditionTest extends TestCase
             $table->softDeletes();
         });
 
+        Schema::dropIfExists('cash_addition_edits');
+        require_once database_path('migrations/2026_12_06_000001_create_cash_addition_edits_table.php');
+        (new \CreateCashAdditionEditsTable)->up();
+
         Gate::before(function () {
             return true;
         });
@@ -159,6 +163,55 @@ class CashAdditionTest extends TestCase
             'delivery_employee' => null,
             'status' => CashAddition::STATUS_ACTIVE,
         ]);
+    }
+
+    public function test_admin_edit_records_before_after_and_preserves_identity(): void
+    {
+        $admin = $this->createUser();
+        $admin->update(['username' => 'admin']);
+        $id = $this->controller()->store($this->request($admin, ['amount' => 150, 'reason' => 'Original']))->getData(true)['id'];
+        $row = CashAddition::findOrFail($id);
+        $payload = ['amount' => '175.25', 'reason' => 'Corrected', 'notes' => 'Checked',
+            'edit_reason' => 'Count correction', 'edit_version' => $this->version($row),
+            'type' => 'deduction', 'user_id' => 999];
+        $this->controller()->update($this->request($admin, $payload), $id);
+        $after = $row->fresh();
+        $this->assertSame(175.25, $after->amount);
+        $this->assertSame($row->type, $after->type);
+        $this->assertSame($row->user_id, $after->user_id);
+        $this->assertSame($row->Ref, $after->Ref);
+        $log = \DB::table('cash_addition_edits')->where('cash_addition_id', $id)->first();
+        $this->assertSame('150.00', json_decode($log->before_values, true)['amount']);
+        $this->assertSame('175.25', json_decode($log->after_values, true)['amount']);
+        $this->assertSame($admin->id, (int) $log->edited_by);
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $this->controller()->update($this->request($admin, $payload), $id);
+    }
+
+    public function test_deposit_linked_edit_is_rejected(): void
+    {
+        $admin = $this->createUser();
+        $admin->update(['username' => 'admin']);
+        $id = $this->controller()->store($this->request($admin, ['amount' => 150, 'reason' => 'Original']))->getData(true)['id'];
+        $row = CashAddition::findOrFail($id);
+        $row->update(['reservation_deposit_id' => 22]);
+        $this->expectException(ValidationException::class);
+        $this->controller()->update($this->request($admin, ['amount' => '100', 'reason' => 'Changed', 'edit_reason' => 'Correction', 'edit_version' => $this->version($row)]), $id);
+    }
+
+    public function test_cashier_cannot_edit_even_when_legacy_policy_allows(): void
+    {
+        $cashier = $this->createUser();
+        $cashier->setRelation('roles', collect());
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $this->controller()->update($this->request($cashier, []), 1);
+    }
+
+    private function version(CashAddition $row): string
+    {
+        $method = new \ReflectionMethod(CashAdditionController::class, 'editVersion');
+        $method->setAccessible(true);
+        return $method->invoke($this->controller(), $row);
     }
 
     private function controller(): CashAdditionController

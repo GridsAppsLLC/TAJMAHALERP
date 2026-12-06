@@ -115,12 +115,29 @@
                     </span>
                     <span v-else-if="props.column.field == 'actions'">
                         <span v-if="props.row.reservation_deposit_id" class="text-muted">{{$t('new_ui_062b2eee13')}}</span>
-                        <b-button v-else-if="props.row.status == 'active'" size="sm" variant="outline-danger" @click="cancelCashAddition(props.row)">{{$t('new_ui_e776b0209b')}}</b-button>
+                        <template v-else-if="props.row.status == 'active'">
+                            <b-button v-if="props.row.can_edit" size="sm" variant="outline-primary" class="mr-1" @click="openCashEdit(props.row)">{{$t('new_ui_b4f76c3aa2')}}</b-button>
+                            <b-button size="sm" variant="outline-danger" @click="cancelCashAddition(props.row)">{{$t('new_ui_e776b0209b')}}</b-button>
+                        </template>
                     </span>
                 </template>
             </vue-good-table>
             <div class="mt-3 font-weight-bold">{{$t('new_ui_88c6f01113')}} {{formatNumber(total_amount)}} {{$t('new_ui_ca4c554bd8')}}</div>
         </b-card>
+        <b-modal id="cash-edit-modal" :title="$t('new_ui_b4f76c3aa2')" hide-footer :no-close-on-backdrop="editSaving">
+            <form v-if="editForm" @submit.prevent="saveCashEdit">
+                <p><strong>{{editForm.Ref}}</strong></p>
+                <label>{{$t('new_ui_070521f0f9')}}</label>
+                <input class="form-control mb-2" type="number" min="0.01" step="0.01" required v-model="editForm.amount">
+                <label>{{$t('new_ui_a2e93da9b0')}}</label>
+                <input class="form-control mb-2" maxlength="192" required v-model="editForm.reason">
+                <label>{{$t('new_ui_4806563404')}}</label>
+                <textarea class="form-control mb-2" maxlength="4000" v-model="editForm.notes"></textarea>
+                <label>{{editReasonLabel()}}</label>
+                <textarea class="form-control mb-3" required maxlength="1000" v-model="editForm.edit_reason"></textarea>
+                <b-button type="submit" variant="primary" :disabled="editSaving">{{$t('new_ui_3bd203aba0')}}</b-button>
+            </form>
+        </b-modal>
     </div>
 </template>
 
@@ -135,6 +152,8 @@ export default {
     data() {
         return {
             saving: false,
+            editSaving: false,
+            editForm: null,
             form: this.emptyForm(),
             movementTypeOptions: [
                 { value: "addition", text: this.$t('new_ui_ea26c1bf94') },
@@ -227,6 +246,26 @@ export default {
                     this.saving = false;
                     NProgress.done();
                 });
+        },
+        editReasonLabel() {
+            return String(this.$i18n.locale).toLowerCase().startsWith('ar') ? 'سبب التعديل (إلزامي)' : 'Reason for correction (required)';
+        },
+        openCashEdit(row) {
+            this.editForm = { id: row.id, Ref: row.Ref, amount: row.amount, reason: row.reason || '', notes: row.notes || '', edit_reason: '', edit_version: row.edit_version };
+            this.$bvModal.show('cash-edit-modal');
+        },
+        saveCashEdit() {
+            if (this.editSaving || !this.editForm) return;
+            this.editSaving = true;
+            const form = this.editForm;
+            axios.put('cash-additions/' + form.id, {
+                amount: form.amount, reason: form.reason, notes: form.notes, edit_reason: form.edit_reason, edit_version: form.edit_version
+            }).then(() => {
+                this.$bvModal.hide('cash-edit-modal');
+                this.editForm = null;
+                this.loadCashAdditions();
+                this.showToast('success', this.$t('new_ui_aecf95d195'));
+            }).catch(error => this.showError(error)).finally(() => { this.editSaving = false; });
         },
         cancelCashAddition(row) {
             const reason = prompt(this.$t('new_ui_cbc32642f1'));

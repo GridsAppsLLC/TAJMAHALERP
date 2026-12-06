@@ -5236,6 +5236,8 @@ title:"Cash Movements"
 data:function data(){
 return {
 saving:false,
+editSaving:false,
+editForm:null,
 form:this.emptyForm(),
 movementTypeOptions:[{
 value:"addition",
@@ -5382,6 +5384,25 @@ return _this3.showError(error);
 _this3.saving=false;
 nprogress__WEBPACK_IMPORTED_MODULE_0___default.a.done();
 });
+},
+editReasonLabel:function editReasonLabel(){
+return String(this.$i18n.locale).toLowerCase().indexOf('ar')===0?'سبب التعديل (إلزامي)':'Reason for correction (required)';
+},
+openCashEdit:function openCashEdit(row){
+this.editForm={id:row.id,Ref:row.Ref,amount:row.amount,reason:row.reason||'',notes:row.notes||'',edit_reason:'',edit_version:row.edit_version};
+this.$bvModal.show('cash-edit-modal');
+},
+saveCashEdit:function saveCashEdit(){
+var self=this;
+if(this.editSaving||!this.editForm)return;
+this.editSaving=true;
+var form=this.editForm;
+axios.put('cash-additions/'+form.id,{amount:form.amount,reason:form.reason,notes:form.notes,edit_reason:form.edit_reason,edit_version:form.edit_version}).then(function(){
+self.$bvModal.hide('cash-edit-modal');
+self.editForm=null;
+self.loadCashAdditions();
+self.showToast('success',self.$t('new_ui_aecf95d195'));
+})["catch"](function(error){self.showError(error);})["finally"](function(){self.editSaving=false;});
 },
 cancelCashAddition:function cancelCashAddition(row){
 var _this4=this;
@@ -5844,7 +5865,7 @@ return [props.column.field=="type"?_c("span",[_c("span",{
 "class":props.row.status=="active"?"badge badge-success":"badge badge-danger"
 },[_vm._v(_vm._s(props.row.status=="active"?_vm.$t("new_ui_6f63796667"):_vm.$t("new_ui_91b1e14592")))])]):props.column.field=="actions"?_c("span",[props.row.reservation_deposit_id?_c("span",{
 staticClass:"text-muted"
-},[_vm._v(_vm._s(_vm.$t("new_ui_062b2eee13")))]):props.row.status=="active"?_c("b-button",{
+},[_vm._v(_vm._s(_vm.$t("new_ui_062b2eee13")))]):props.row.status=="active"?_c("span",[props.row.can_edit?_c("b-button",{staticClass:"mr-1",attrs:{size:"sm",variant:"outline-primary"},on:{click:function(){return _vm.openCashEdit(props.row);}}},[_vm._v(_vm._s(_vm.$t("new_ui_b4f76c3aa2")))]):_vm._e(),_c("b-button",{
 attrs:{
 size:"sm",
 variant:"outline-danger"
@@ -5854,12 +5875,12 @@ click:function click($event){
 return _vm.cancelCashAddition(props.row);
 }
 }
-},[_vm._v(_vm._s(_vm.$t("new_ui_e776b0209b")))]):_vm._e()],1):_vm._e()];
+},[_vm._v(_vm._s(_vm.$t("new_ui_e776b0209b")))])],1):_vm._e()],1):_vm._e()];
 }
 }])
 }),_vm._v(" "),_c("div",{
 staticClass:"mt-3 font-weight-bold"
-},[_vm._v(_vm._s(_vm.$t("new_ui_88c6f01113"))+" "+_vm._s(_vm.formatNumber(_vm.total_amount))+" "+_vm._s(_vm.$t("new_ui_ca4c554bd8")))])],1)],1);
+},[_vm._v(_vm._s(_vm.$t("new_ui_88c6f01113"))+" "+_vm._s(_vm.formatNumber(_vm.total_amount))+" "+_vm._s(_vm.$t("new_ui_ca4c554bd8")))])],1),_vm._v(" "),_c("b-modal",{attrs:{id:"cash-edit-modal",title:_vm.$t("new_ui_b4f76c3aa2"),"hide-footer":"","no-close-on-backdrop":_vm.editSaving}},[_vm.editForm?_c("form",{on:{submit:function(e){e.preventDefault();return _vm.saveCashEdit();}}},[_c("p",[_c("strong",[_vm._v(_vm._s(_vm.editForm.Ref))])]),_c("label",[_vm._v(_vm._s(_vm.$t("new_ui_070521f0f9")))]),_c("input",{staticClass:"form-control mb-2",attrs:{type:"number",min:"0.01",step:"0.01",required:true},domProps:{value:_vm.editForm.amount},on:{input:function(e){_vm.editForm.amount=e.target.value;}}}),_c("label",[_vm._v(_vm._s(_vm.$t("new_ui_a2e93da9b0")))]),_c("input",{staticClass:"form-control mb-2",attrs:{maxlength:"192",required:true},domProps:{value:_vm.editForm.reason},on:{input:function(e){_vm.editForm.reason=e.target.value;}}}),_c("label",[_vm._v(_vm._s(_vm.$t("new_ui_4806563404")))]),_c("textarea",{staticClass:"form-control mb-2",attrs:{maxlength:"4000"},domProps:{value:_vm.editForm.notes},on:{input:function(e){_vm.editForm.notes=e.target.value;}}}),_c("label",[_vm._v(_vm._s(_vm.editReasonLabel()))]),_c("textarea",{staticClass:"form-control mb-2",attrs:{maxlength:"1000",required:true},domProps:{value:_vm.editForm.edit_reason},on:{input:function(e){_vm.editForm.edit_reason=e.target.value;}}}),_c("b-button",{attrs:{type:"submit",variant:"primary",disabled:_vm.editSaving}},[_vm._v(_vm._s(_vm.$t("new_ui_3bd203aba0")))])],1):_vm._e()])],1);
 };
 var staticRenderFns=[];
 render._withStripped=true;

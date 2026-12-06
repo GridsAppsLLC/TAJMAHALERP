@@ -46,6 +46,8 @@ jobs:
           test "$DB_DATABASE" = ':memory:'
           php -r 'if (!in_array("sqlite", PDO::getAvailableDrivers(), true)) exit(1);'
           git diff --name-only --diff-filter=ACMR -z origin/main...HEAD -- '*.php' | xargs -0 -r -n1 php -l
+      - name: Check cash additions served bundle syntax
+        run: node --check public/js/bundle/cash_additions.js
       - name: Install legacy test dependencies (isolated runner only)
         run: |
           # Laravel 8 and legacy JWT constraints predate current Composer/PHP.
@@ -59,7 +61,7 @@ jobs:
       - name: Run focused PHPUnit regressions
         run: |
           test ! -f bootstrap/cache/config.php
-          vendor/bin/phpunit --filter 'EmployeePurchaseClientMappingTest|PurchaseEmployeeTest|ClientPhoneRulesTest|SaleRefTest|QuotationSaleLinkTest|RewardPointsTest'
+          vendor/bin/phpunit --filter 'EmployeePurchaseClientMappingTest|PurchaseEmployeeTest|ClientPhoneRulesTest|SaleRefTest|QuotationSaleLinkTest|RewardPointsTest|CashAdditionTest'
       - name: Run MySQL migration and mapping smoke checks
         env:
           DB_CONNECTION: mysql

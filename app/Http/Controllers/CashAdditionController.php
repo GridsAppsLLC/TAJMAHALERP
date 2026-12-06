@@ -68,6 +68,7 @@ class CashAdditionController extends BaseController
             'status' => 'status',
         ];
 
+        $canEdit = $request->user('api')->hasAdminFeatureAccess();
         $totalRows = $query->count();
         $totalAmount = (clone $query)->where('status', CashAddition::STATUS_ACTIVE)
             ->selectRaw("COALESCE(SUM(CASE WHEN type = 'deduction' THEN -amount ELSE amount END), 0) as total")
@@ -78,7 +79,7 @@ class CashAdditionController extends BaseController
             ->get();
 
         return response()->json([
-            'cash_additions' => $rows->map(function ($row) {
+            'cash_additions' => $rows->map(function ($row) use ($canEdit) {
                 return [
                     'id' => $row->id,
                     'Ref' => $row->Ref,
@@ -96,6 +97,8 @@ class CashAdditionController extends BaseController
                     'notes' => $row->notes,
                     'cancel_reason' => $row->cancel_reason,
                     'reservation_deposit_id' => $row->reservation_deposit_id,
+                    'can_edit' => $canEdit && !$row->reservation_deposit_id && $row->status === CashAddition::STATUS_ACTIVE,
+                    'edit_version' => $this->editVersion($row),
                 ];
             }),
             'totalRows' => $totalRows,
@@ -154,6 +157,68 @@ class CashAdditionController extends BaseController
         }, 10);
 
         return response()->json(['success' => true, 'id' => $cashAddition->id]);
+    }
+
+    public function update(Request $request, $id)
+    {
+        $actor = $request->user('api');
+        // A financial correction is intentionally restricted to administrators.
+        if (!$actor || !$actor->hasAdminFeatureAccess()) {
+            abort(403);
+        }
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:999999999999.99', 'regex:/^\\d+(\\.\\d{1,2})?$/'],
+            'reason' => 'required|string|max:192',
+            'notes' => 'nullable|string|max:4000',
+            'edit_reason' => 'required|string|max:1000',
+            'edit_version' => 'required|string|size:64',
+        ]);
+
+        return DB::transaction(function () use ($actor, $data, $id) {
+            $row = CashAddition::lockForUpdate()->findOrFail($id);
+            if ($row->reservation_deposit_id || $row->status !== CashAddition::STATUS_ACTIVE) {
+                throw ValidationException::withMessages(['amount' => 'لا يمكن تعديل حركة ملغاة أو مرتبطة بعربون.']);
+            }
+            if (!hash_equals($this->editVersion($row), $data['edit_version'])) {
+                abort(409, 'Cash movement changed. Reload and retry.');
+            }
+            $before = $this->editSnapshot($row);
+            // Never change the cashier, date, reference, direction or sale linkage.
+            $row->update([
+                'amount' => $data['amount'],
+                'reason' => $data['reason'],
+                'notes' => $data['notes'] ?? null,
+            ]);
+            $after = $this->editSnapshot($row->fresh());
+            if ($before !== $after) {
+                DB::table('cash_addition_edits')->insert([
+                    'cash_addition_id' => $row->id,
+                    'edited_by' => $actor->id,
+                    'before_values' => json_encode($before, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                    'after_values' => json_encode($after, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                    'reason' => $data['edit_reason'],
+                    'created_at' => now(),
+                ]);
+            }
+            return response()->json(['success' => true]);
+        }, 5);
+    }
+
+    private function editSnapshot(CashAddition $row): array
+    {
+        return [
+            'amount' => number_format($row->amount, 2, '.', ''),
+            'reason' => $row->reason,
+            'notes' => $row->notes,
+        ];
+    }
+
+    private function editVersion(CashAddition $row): string
+    {
+        return hash('sha256', json_encode([
+            $row->id, $row->status, $row->reservation_deposit_id,
+            $this->editSnapshot($row), (string) $row->updated_at,
+        ], JSON_THROW_ON_ERROR));
     }
 
     public function cancel(Request $request, $id)
