@@ -23,6 +23,9 @@ class ReservationDepositTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        if (config('database.default') !== 'sqlite' || config('database.connections.sqlite.database') !== ':memory:') {
+            throw new \RuntimeException('Reservation deposit tests require isolated SQLite memory.');
+        }
 
         Schema::dropIfExists('cash_additions');
         require_once database_path('migrations/2026_08_29_000003_create_cash_additions_table.php');
@@ -453,6 +456,51 @@ class ReservationDepositTest extends TestCase
         $this->assertSame(0.0, $this->cashBalance());
         $this->assertSame(100.0, (float) \App\Models\PaymentSale::where('Reglement', 'Reservation Deposit')->sum('montant'));
         $this->assertSame(100.0, (float) $this->cashierReport($user)['deposits_received_total']);
+    }
+
+    public function test_elapsed_booking_deposit_stays_available_without_double_credit(): void
+    {
+        $this->createDeliveryTables();
+        [$user, $reservation, $deposit] = $this->cashFixture();
+        $cash = app(\App\Services\ReservationDepositCashService::class);
+        $cash->sync($deposit);
+        $reservation->update(['expires_at' => now()->addHour()]);
+        $this->assertSame(0.0, (float) $cash->clientDeposits($reservation->client_id)->sum('amount'));
+        $reservation->update(['expires_at' => now()->subMinute()]);
+        $this->assertSame(20.5, (float) $cash->clientDeposits($reservation->client_id)->sum('amount'));
+        $this->assertSame(Reservation::STATUS_ACTIVE, $reservation->fresh()->status);
+        $this->assertSame(20.5, $this->cashBalance());
+        $this->assertSame(1, \App\Models\CashAddition::count());
+
+        $sale = function ($total) use ($user, $reservation) {
+            return \App\Models\Sale::create([
+                'Ref' => 'SL_expired_' . $total, 'client_id' => $reservation->client_id,
+                'warehouse_id' => 1, 'user_id' => $user->id, 'is_pos' => 1,
+                'date' => now(), 'GrandTotal' => $total, 'paid_amount' => 0,
+            ]);
+        };
+        $this->assertSame(10.0, $cash->payFromDeposits($sale(10), $user->id));
+        $this->assertSame(Reservation::STATUS_EXPIRED, $reservation->fresh()->status);
+        $this->assertSame(10.5, (float) $cash->clientDeposits($reservation->client_id)->sum('amount'));
+        $this->assertSame(10.5, $this->cashBalance());
+        $this->assertSame(10.5, $cash->payFromDeposits($sale(50), $user->id));
+        $this->assertSame(0.0, (float) $cash->clientDeposits($reservation->client_id)->sum('amount'));
+        $this->assertSame(0.0, $this->cashBalance());
+        $this->assertSame(20.5, (float) \App\Models\PaymentSale::where('Reglement', 'Reservation Deposit')->sum('montant'));
+        $this->assertSame(2, ReservationDeposit::where('reservation_id', $reservation->id)->count());
+        app(\App\Services\ReservationsService::class)->expireOldReservations();
+        $this->assertSame(0.0, $this->cashBalance());
+    }
+
+    public function test_canceled_and_delivered_booking_deposits_are_never_available(): void
+    {
+        [$user, $reservation, $deposit] = $this->cashFixture();
+        $cash = app(\App\Services\ReservationDepositCashService::class);
+        $reservation->update(['expires_at' => now()->subHour()]);
+        foreach ([Reservation::STATUS_CANCELED, Reservation::STATUS_DELIVERED] as $status) {
+            $reservation->update(['status' => $status]);
+            $this->assertSame(0.0, (float) $cash->clientDeposits($reservation->client_id)->sum('amount'));
+        }
     }
 
     public function test_automatic_cash_movement_cannot_be_canceled_independently(): void
