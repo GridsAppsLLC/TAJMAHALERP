@@ -551,6 +551,8 @@ class SalesController extends BaseController
                 // Check If User->id === Sale->id
                 $this->authorizeForUser($request->user('api'), 'check_record', $current_Sale);
             }
+            // Reject invalid online edit requests before restoring or removing stock.
+            \App\Services\OnlineSaleEditGuard::validate($current_Sale, $request);
             $old_sale_details = SaleDetail::where('sale_id', $id)->get();
             $new_sale_details = $request['details'];
             $length = sizeof($new_sale_details);
@@ -708,7 +710,8 @@ class SalesController extends BaseController
                 'tax_rate' => $request['tax_rate'],
                 'TaxNet' => $request['TaxNet'],
                 'discount' => $request['discount'],
-                'shipping' => $request['shipping'],
+                'shipping' => $current_Sale->type_sale === Sale::$Sale_TYPE_ONLINE
+                    ? $current_Sale->shipping : $request['shipping'],
                 'GrandTotal' => $grandTotal,
                 'payment_statut' => $payment_statut,
             ]);
@@ -1322,6 +1325,7 @@ class SalesController extends BaseController
         $sale['TaxNet'] = $Sale_data->TaxNet;
         $sale['discount'] = $Sale_data->discount;
         $sale['shipping'] = $Sale_data->shipping;
+        $sale['type_sale'] = $Sale_data->type_sale;
         $sale['statut'] = $Sale_data->statut;
         $sale['notes'] = $Sale_data->notes;
 
