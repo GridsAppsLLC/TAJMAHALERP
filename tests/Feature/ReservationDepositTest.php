@@ -279,7 +279,7 @@ class ReservationDepositTest extends TestCase
         $this->createDeliveryTables();
         $user = $this->createUser('cashier');
         $client = Client::create(['name' => 'Customer', 'code' => 3]);
-        $stock = \Mockery::mock(\App\Services\ReservationsService::class);
+        $stock = \Mockery::mock(\App\Services\ReservationsService::class)->makePartial();
         $stock->shouldReceive('assertAvailable')->andReturnNull();
         $controller = app(\App\Http\Controllers\ReservationController::class);
         $data = [
@@ -401,7 +401,7 @@ class ReservationDepositTest extends TestCase
         $this->createDeliveryTables();
         [$user, $reservation, $oldDeposit] = $this->cashFixture();
         $this->controller()->refund($this->request($user, ['refund_reason' => 'Returned']), $oldDeposit->id);
-        $stock = \Mockery::mock(\App\Services\ReservationsService::class);
+        $stock = \Mockery::mock(\App\Services\ReservationsService::class)->makePartial();
         $stock->shouldReceive('assertAvailable')->andReturnNull();
         app(\App\Http\Controllers\ReservationController::class)->update($this->request($user, [
             'client_id' => $reservation->client_id, 'warehouse_id' => 1, 'GrandTotal' => 100,
