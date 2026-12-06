@@ -688,6 +688,13 @@ class SalesController extends BaseController
                 }
             }
 
+            if ($current_Sale->type_sale === Sale::$Sale_TYPE_ONLINE) {
+                \App\Services\OnlineSaleEditGuard::assertLineCount(
+                    count($new_sale_details),
+                    $current_Sale->details()->count()
+                );
+            }
+
             // The edit screen recomputes the total from the lines, without the reward points discount
             // taken at creation, so take it off again here.
             $grandTotal = max(0, (float) $request['GrandTotal'] - app(RewardsService::class)->redeemedValueForSale($current_Sale));

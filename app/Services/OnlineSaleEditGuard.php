@@ -21,6 +21,13 @@ class OnlineSaleEditGuard
             ]);
         }
 
+        foreach (['GrandTotal', 'discount'] as $field) {
+            $amount = $request->input($field);
+            if (!is_numeric($amount) || !is_finite((float) $amount) || (float) $amount < 0) {
+                throw ValidationException::withMessages([$field => 'قيمة مالية غير صالحة.']);
+            }
+        }
+
         $details = $request->input('details');
         if (!is_array($details) || count($details) === 0) {
             throw ValidationException::withMessages([
@@ -35,11 +42,26 @@ class OnlineSaleEditGuard
             }
             // The existing update loop skips lines with no sale unit.
             if (isset($line['no_unit'], $line['sale_unit_id']) && (int) $line['no_unit'] !== 0 && $line['sale_unit_id']) {
+                if (!isset($line['subtotal']) || !is_numeric($line['subtotal'])
+                    || !is_finite((float) $line['subtotal']) || (float) $line['subtotal'] < 0) {
+                    throw ValidationException::withMessages(['details' => 'إجمالي الصنف غير صالح.']);
+                }
                 $hasEditableLine = true;
             }
         }
         if (!$hasEditableLine) {
             throw ValidationException::withMessages(['details' => 'لا توجد أصناف بوحدات بيع صالحة للتعديل.']);
+        }
+    }
+
+    // Called inside the transaction: an incomplete persisted invoice rolls back
+    // both the sale changes and the preceding stock adjustments.
+    public static function assertLineCount(int $submitted, int $persisted): void
+    {
+        if ($submitted < 1 || $submitted !== $persisted) {
+            throw ValidationException::withMessages([
+                'details' => 'تعذر حفظ جميع أصناف الفاتورة. لم يتم حفظ التعديل.',
+            ]);
         }
     }
 }
