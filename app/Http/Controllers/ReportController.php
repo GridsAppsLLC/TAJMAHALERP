@@ -846,10 +846,7 @@ class ReportController extends BaseController
 
         $products = SaleDetail::join('sales', 'sale_details.sale_id', '=', 'sales.id')
             ->join('products', 'sale_details.product_id', '=', 'products.id')
-            ->whereBetween('sale_details.date', [
-                Carbon::now()->startOfDay(),
-                Carbon::now()->endOfDay(),
-            ])
+            ->whereBetween('sale_details.date', app(\App\Services\BusinessDayService::class)->bounds())
             ->where(function ($query) use ($view_records) {
                 if (!$view_records) {
                     return $query->where('sales.user_id', '=', Auth::user()->id);
