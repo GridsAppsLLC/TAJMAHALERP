@@ -4418,7 +4418,7 @@ id:"Discount-feedback"
 },[_vm._v(_vm._s(validationContext.errors[0]))])],1)];
 }
 }],null,false,1543927045)
-})],1),_vm._v(" "),_c("b-col",{
+})],1),_vm._v(" "),_vm.sale.type_sale!=="online"?_c("b-col",{
 staticClass:"mb-3",
 attrs:{
 lg:"4",
@@ -4468,7 +4468,7 @@ id:"Shipping-feedback"
 },[_vm._v(_vm._s(validationContext.errors[0]))])],1)];
 }
 }],null,false,1943903941)
-})],1),_vm._v(" "),_c("b-col",{
+})],1):_vm._e(),_vm._v(" "),_c("b-col",{
 staticClass:"mb-3",
 attrs:{
 lg:"4",

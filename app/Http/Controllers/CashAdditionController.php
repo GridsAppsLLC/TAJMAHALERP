@@ -24,7 +24,7 @@ class CashAdditionController extends BaseController
         $pageStart = \Request::get('page', 1);
         $offSet = ($pageStart * $perPage) - $perPage;
         $order = $request->SortField ?: 'id';
-        $dir = $request->SortType == 'none' ? 'desc' : ($request->SortType ?: 'desc');
+        $dir = $request->SortType === 'asc' ? 'asc' : 'desc';
 
         $role = Auth::user()->roles()->first();
         $view_records = Role::findOrFail($role->id)->inRole('record_view');
@@ -68,17 +68,26 @@ class CashAdditionController extends BaseController
             'status' => 'status',
         ];
 
+        $canEdit = $request->user('api')->hasAdminFeatureAccess();
         $totalRows = $query->count();
         $totalAmount = (clone $query)->where('status', CashAddition::STATUS_ACTIVE)
             ->selectRaw("COALESCE(SUM(CASE WHEN type = 'deduction' THEN -amount ELSE amount END), 0) as total")
             ->value('total');
-        $rows = $query->orderBy($sortable[$order] ?? 'id', $dir)
-            ->offset($offSet)
+        if ($order === 'signed_amount') {
+            // Match the signed amount shown in the cash movements table.
+            $query->orderByRaw("CASE WHEN type = 'deduction' THEN -amount ELSE amount END " . $dir);
+        } else {
+            $query->orderBy($sortable[$order] ?? 'id', $dir);
+        }
+        if ($order !== 'id') {
+            $query->orderBy('id', $dir);
+        }
+        $rows = $query->offset($offSet)
             ->limit($perPage)
             ->get();
 
         return response()->json([
-            'cash_additions' => $rows->map(function ($row) {
+            'cash_additions' => $rows->map(function ($row) use ($canEdit) {
                 return [
                     'id' => $row->id,
                     'Ref' => $row->Ref,
@@ -96,6 +105,8 @@ class CashAdditionController extends BaseController
                     'notes' => $row->notes,
                     'cancel_reason' => $row->cancel_reason,
                     'reservation_deposit_id' => $row->reservation_deposit_id,
+                    'can_edit' => $canEdit && !$row->reservation_deposit_id && $row->status === CashAddition::STATUS_ACTIVE,
+                    'edit_version' => $this->editVersion($row),
                 ];
             }),
             'totalRows' => $totalRows,
@@ -156,27 +167,89 @@ class CashAdditionController extends BaseController
         return response()->json(['success' => true, 'id' => $cashAddition->id]);
     }
 
+    public function update(Request $request, $id)
+    {
+        $actor = $request->user('api');
+        // A financial correction is intentionally restricted to administrators.
+        if (!$actor || !$actor->hasAdminFeatureAccess()) {
+            abort(403);
+        }
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:999999999999.99', 'regex:/^\\d+(\\.\\d{1,2})?$/'],
+            'reason' => 'required|string|max:192',
+            'notes' => 'nullable|string|max:4000',
+            'edit_reason' => 'required|string|max:1000',
+            'edit_version' => 'required|string|size:64',
+        ]);
+
+        return DB::transaction(function () use ($actor, $data, $id) {
+            $row = CashAddition::lockForUpdate()->findOrFail($id);
+            if ($row->reservation_deposit_id || $row->status !== CashAddition::STATUS_ACTIVE) {
+                throw ValidationException::withMessages(['amount' => 'لا يمكن تعديل حركة ملغاة أو مرتبطة بعربون.']);
+            }
+            if (!hash_equals($this->editVersion($row), $data['edit_version'])) {
+                abort(409, 'Cash movement changed. Reload and retry.');
+            }
+            $before = $this->editSnapshot($row);
+            // Never change the cashier, date, reference, direction or sale linkage.
+            $row->update([
+                'amount' => $data['amount'],
+                'reason' => $data['reason'],
+                'notes' => $data['notes'] ?? null,
+            ]);
+            $after = $this->editSnapshot($row->fresh());
+            if ($before !== $after) {
+                DB::table('cash_addition_edits')->insert([
+                    'cash_addition_id' => $row->id,
+                    'edited_by' => $actor->id,
+                    'before_values' => json_encode($before, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                    'after_values' => json_encode($after, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                    'reason' => $data['edit_reason'],
+                    'created_at' => now(),
+                ]);
+            }
+            return response()->json(['success' => true]);
+        }, 5);
+    }
+
+    private function editSnapshot(CashAddition $row): array
+    {
+        return [
+            'amount' => number_format($row->amount, 2, '.', ''),
+            'reason' => $row->reason,
+            'notes' => $row->notes,
+        ];
+    }
+
+    private function editVersion(CashAddition $row): string
+    {
+        return hash('sha256', json_encode([
+            $row->id, $row->status, $row->reservation_deposit_id,
+            $this->editSnapshot($row), (string) $row->updated_at,
+        ], JSON_THROW_ON_ERROR));
+    }
+
     public function cancel(Request $request, $id)
     {
         $this->authorizeFeatureOr($request, 'cash_additions_admin', 'delete', Take::class);
         $request->validate(['cancel_reason' => 'required']);
 
-        $cashAddition = CashAddition::where('deleted_at', '=', null)->findOrFail($id);
-        if ($cashAddition->reservation_deposit_id) {
-            throw ValidationException::withMessages(['cancel_reason' => 'هذه الحركة مرتبطة بعربون؛ يتم تعديلها أو إرجاعها من الحجز أو صفحة العربونات.']);
-        }
-        if ($cashAddition->status === CashAddition::STATUS_CANCELED) {
+        return DB::transaction(function () use ($request, $id) {
+            // Serialize cancellation against administrator corrections of the same row.
+            $cashAddition = CashAddition::lockForUpdate()->findOrFail($id);
+            if ($cashAddition->reservation_deposit_id) {
+                throw ValidationException::withMessages(['cancel_reason' => 'هذه الحركة مرتبطة بعربون؛ يتم تعديلها أو إرجاعها من الحجز أو صفحة العربونات.']);
+            }
+            if ($cashAddition->status !== CashAddition::STATUS_CANCELED) {
+                $cashAddition->update([
+                    'status' => CashAddition::STATUS_CANCELED,
+                    'cancel_reason' => $request->cancel_reason,
+                    'canceled_by' => Auth::user()->id,
+                    'canceled_at' => Carbon::now(),
+                ]);
+            }
             return response()->json(['success' => true]);
-        }
-
-        $cashAddition->update([
-            'status' => CashAddition::STATUS_CANCELED,
-            'cancel_reason' => $request->cancel_reason,
-            'canceled_by' => Auth::user()->id,
-            'canceled_at' => Carbon::now(),
-        ]);
-
-        return response()->json(['success' => true]);
+        }, 5);
     }
 
     public function lookupSale(Request $request)

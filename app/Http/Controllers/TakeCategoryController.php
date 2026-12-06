@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Role;
 use App\Models\Take;
 use App\Models\TakeCategory;
 use Carbon\Carbon;
@@ -13,7 +12,7 @@ class TakeCategoryController extends BaseController
 {
     public function index(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'view', Take::class);
+        $this->assertCategoryAdmin($request);
 
         $perPage = $request->limit;
         $pageStart = \Request::get('page', 1);
@@ -47,7 +46,7 @@ class TakeCategoryController extends BaseController
 
     public function store(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'create', Take::class);
+        $this->assertCategoryAdmin($request);
 
         request()->validate([
             'name' => 'required',
@@ -64,7 +63,7 @@ class TakeCategoryController extends BaseController
 
     public function update(Request $request, $id)
     {
-        $this->authorizeForUser($request->user('api'), 'update', Take::class);
+        $this->assertCategoryAdmin($request);
 
         request()->validate([
             'name' => 'required',
@@ -83,7 +82,7 @@ class TakeCategoryController extends BaseController
 
     public function destroy(Request $request, $id)
     {
-        $this->authorizeForUser($request->user('api'), 'delete', Take::class);
+        $this->assertCategoryAdmin($request);
 
         $category = TakeCategory::findOrFail($id);
         $this->checkRecordPermission($request, $category);
@@ -101,7 +100,7 @@ class TakeCategoryController extends BaseController
 
     public function delete_by_selection(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'delete', Take::class);
+        $this->assertCategoryAdmin($request);
 
         foreach ($request->selectedIds as $category_id) {
             if (Take::where('take_category_id', $category_id)->where('deleted_at', '=', null)->exists()) {
@@ -109,7 +108,7 @@ class TakeCategoryController extends BaseController
             }
 
             $category = TakeCategory::findOrFail($category_id);
-            // Everyone sees all categories, but only the owner removes them
+            // Only administrators can manage categories.
             if (!$this->canManage($category)) {
                 continue;
             }
@@ -130,8 +129,14 @@ class TakeCategoryController extends BaseController
 
     private function canManage(TakeCategory $category)
     {
-        $role = Auth::user()->roles()->first();
+        return Auth::user() && Auth::user()->hasAdminFeatureAccess();
+    }
 
-        return Role::findOrFail($role->id)->inRole('record_view') || $category->user_id == Auth::user()->id;
+    private function assertCategoryAdmin(Request $request): void
+    {
+        $user = $request->user('api');
+        if (!$user || !$user->hasAdminFeatureAccess()) {
+            abort(403);
+        }
     }
 }

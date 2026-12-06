@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CashAddition;
 use App\Models\PaymentSale;
+use App\Models\Reservation;
 use App\Models\ReservationDeposit;
 use App\Models\ReservationDepositLog;
 use App\Models\Sale;
@@ -11,35 +12,72 @@ use Illuminate\Support\Facades\DB;
 
 class ReservationDepositCashService
 {
-    /** Active deposits a customer paid without a booking: the balance POS can spend. */
+    /** A standalone or expired, undelivered booking deposit remains available to its customer. */
     public function clientDeposits($clientId)
     {
+        return $this->eligibleDeposits($clientId, true);
+    }
+
+    private function eligibleDeposits($clientId, bool $includeElapsed)
+    {
         return ReservationDeposit::where('client_id', $clientId)
-            ->whereNull('reservation_id')
             ->where('status', ReservationDeposit::STATUS_ACTIVE)
+            ->where('amount', '>', 0)
+            ->where(function ($query) use ($clientId, $includeElapsed) {
+                $query->whereNull('reservation_id')
+                    ->orWhereHas('reservation', function ($reservation) use ($clientId, $includeElapsed) {
+                        $reservation->where('client_id', $clientId)->whereNull('sale_id')
+                            ->where(function ($status) use ($includeElapsed) {
+                                $status->where('status', Reservation::STATUS_EXPIRED);
+                                if ($includeElapsed) {
+                                    $status->orWhere(function ($elapsed) {
+                                        $elapsed->where('status', Reservation::STATUS_ACTIVE)
+                                            ->whereNotNull('expires_at')->where('expires_at', '<', now());
+                                    });
+                                }
+                            });
+                    });
+            })
             ->orderBy('id');
     }
 
     /**
-     * Pay a sale from the customer's standalone deposits; returns the amount covered.
+     * Pay a sale from eligible customer deposits; returns the amount covered.
      * Each deposit used leaves extra cash (sync) and becomes a 'Reservation Deposit' payment,
      * so the sale counts in full while the drawer only gains the cash actually handed over.
      */
     public function payFromDeposits(Sale $sale, $actorId): float
     {
+        return DB::transaction(function () use ($sale, $actorId) {
+            // Match the reservation delivery/refund lock order: reservations before deposits.
+            // No cash movement is created merely by expiry, and a delivered booking cannot qualify.
+            Reservation::where('client_id', $sale->client_id)
+                ->where('status', Reservation::STATUS_ACTIVE)->whereNull('sale_id')
+                ->whereNotNull('expires_at')->where('expires_at', '<', now())
+                ->update(['status' => Reservation::STATUS_EXPIRED]);
+
+            return $this->consumeEligibleDeposits($sale, $actorId);
+        }, 10);
+    }
+
+    private function consumeEligibleDeposits(Sale $sale, $actorId): float
+    {
         $due = round((float) $sale->GrandTotal - (float) $sale->paid_amount, 2);
         $paid = 0;
 
-        foreach ($this->clientDeposits($sale->client_id)->lockForUpdate()->get() as $deposit) {
+        foreach ($this->eligibleDeposits($sale->client_id, false)->lockForUpdate()->get() as $deposit) {
             if ($due <= 0) {
                 break;
             }
             $use = min((float) $deposit->amount, $due);
+            $before = (float) $deposit->amount;
+            app(ReservationDepositHistory::class)->change($deposit, 'used', $before, round($before - $use, 2), $actorId, $sale);
 
             // A deposit larger than the invoice: the rest stays as a new active deposit
             // with the same receipt date/cashier, so the received totals do not change.
             if ($use < (float) $deposit->amount) {
                 $rest = $deposit->replicate();
+                $rest->root_deposit_id = $deposit->root_deposit_id ?: $deposit->id;
                 $rest->Ref = app('App\Http\Controllers\ReservationDepositController')->getNumberOrder();
                 $rest->amount = round($deposit->amount - $use, 2);
                 $rest->notes = 'باقي العربون ' . $deposit->Ref;
@@ -84,17 +122,22 @@ class ReservationDepositCashService
     {
         DB::transaction(function () use ($deposit, $actorId, $sale) {
             $deposit = ReservationDeposit::lockForUpdate()->findOrFail($deposit->id);
-            $movements = CashAddition::where('reservation_deposit_id', $deposit->id);
-            $balance = (clone $movements)->where('status', CashAddition::STATUS_ACTIVE)
-                ->selectRaw("COALESCE(SUM(CASE WHEN type = 'deduction' THEN -amount ELSE amount END), 0) as balance")
-                ->value('balance');
+            // A MySQL transaction may already have a repeatable-read snapshot from POS.
+            // Read the locked, current movement rows rather than a stale aggregate.
+            $movements = CashAddition::withTrashed()->where('reservation_deposit_id', $deposit->id)
+                ->orderBy('id')->lockForUpdate()->get();
+            $balance = $movements->filter(function ($movement) {
+                return !$movement->trashed() && $movement->status === CashAddition::STATUS_ACTIVE;
+            })->sum(function ($movement) {
+                return $movement->type === CashAddition::TYPE_DEDUCTION ? -$movement->amount : $movement->amount;
+            });
             $target = $deposit->status === ReservationDeposit::STATUS_ACTIVE ? $deposit->amount : 0;
             $difference = round($target - (float) $balance, 2);
             if ($difference == 0) {
                 return;
             }
 
-            $sequence = (clone $movements)->withTrashed()->count() + 1;
+            $sequence = $movements->count() + 1;
             $reason = 'تعديل عربون الحجز';
             $date = now();
             if ($sequence === 1 && $difference > 0) {

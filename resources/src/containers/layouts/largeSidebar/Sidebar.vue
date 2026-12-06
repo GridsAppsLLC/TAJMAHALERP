@@ -423,7 +423,7 @@
                     </li>
                     <li
                         class="nav-item"
-                        v-if="currentUserPermissions && currentUserPermissions.includes('expense_view')"
+                        v-if="currentUserPermissions && currentUserPermissions.includes('financial_categories_admin')"
                     >
                         <router-link tag="a" class to="/app/expenses/category">
                             <i class="nav-icon i-Coin"></i>
@@ -456,7 +456,7 @@
                     </li>
                     <li
                         class="nav-item"
-                        v-if="currentUserPermissions && currentUserPermissions.includes('take_view')"
+                        v-if="currentUserPermissions && currentUserPermissions.includes('financial_categories_admin')"
                     >
                         <router-link tag="a" class to="/app/takes/categories">
                             <i class="nav-icon i-Coin"></i>

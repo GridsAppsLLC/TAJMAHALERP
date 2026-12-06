@@ -40,6 +40,9 @@
                     <b-button @click="Sort_Out_Qty_Desc()" size="sm" variant="outline-primary ripple m-1">
                         {{ $t("out_qty") }} ↓
                     </b-button>
+                    <b-button @click="Sort_Out_Qty_Asc()" size="sm" variant="outline-primary ripple m-1">
+                        {{ $t("out_qty") }} ↑
+                    </b-button>
                 </div>
 
 
@@ -249,6 +252,17 @@ export default {
             this.updateParams({
                 sort: {
                     type: "desc",
+                    field: "out_qty"
+                },
+                page: 1
+            });
+            this.Get_Items(1);
+        },
+
+        Sort_Out_Qty_Asc() {
+            this.updateParams({
+                sort: {
+                    type: "asc",
                     field: "out_qty"
                 },
                 page: 1

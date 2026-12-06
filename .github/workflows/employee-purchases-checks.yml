@@ -46,6 +46,10 @@ jobs:
           test "$DB_DATABASE" = ':memory:'
           php -r 'if (!in_array("sqlite", PDO::getAvailableDrivers(), true)) exit(1);'
           git diff --name-only --diff-filter=ACMR -z origin/main...HEAD -- '*.php' | xargs -0 -r -n1 php -l
+      - name: Check newly updated served bundle syntax
+        run: |
+          node --check public/js/bundle/cash_additions.js
+          node --check public/js/bundle/reservation_deposits.js
       - name: Install legacy test dependencies (isolated runner only)
         run: |
           # Laravel 8 and legacy JWT constraints predate current Composer/PHP.
@@ -59,7 +63,7 @@ jobs:
       - name: Run focused PHPUnit regressions
         run: |
           test ! -f bootstrap/cache/config.php
-          vendor/bin/phpunit --filter 'EmployeePurchaseClientMappingTest|PurchaseEmployeeTest|ClientPhoneRulesTest|SaleRefTest|QuotationSaleLinkTest|RewardPointsTest'
+          vendor/bin/phpunit --filter 'EmployeePurchaseClientMappingTest|PurchaseEmployeeTest|ClientPhoneRulesTest|SaleRefTest|QuotationSaleLinkTest|RewardPointsTest|ReservationDepositTest|BusinessDayServiceTest|OnlineSaleEditGuardTest|ReservationExpiryTest|RolePagePermissionsTest|CashAdditionTest'
       - name: Run MySQL migration and mapping smoke checks
         env:
           DB_CONNECTION: mysql
@@ -68,4 +72,6 @@ jobs:
           DB_DATABASE: employee_pr_check
           DB_USERNAME: ci_test
           DB_PASSWORD: ci_only
-        run: php tests/smoke/employee_purchase_mysql.php
+        run: |
+          php tests/smoke/employee_purchase_mysql.php
+          php tests/smoke/financial_mysql.php

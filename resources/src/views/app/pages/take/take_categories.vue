@@ -35,7 +35,7 @@
         </div>
         <div slot="table-actions" class="mt-2 mb-3">
           <b-button
-            v-if="currentUserPermissions && currentUserPermissions.includes('take_add')"
+            v-if="currentUserPermissions && currentUserPermissions.includes('financial_categories_admin')"
             @click="New_Category()"
             size="sm"
             variant="primary ripple m-1"
@@ -49,7 +49,7 @@
           <span v-if="props.column.field == 'actions'">
             <a
               @click="Edit_Category(props.row)"
-              v-if="props.row.can_manage && currentUserPermissions && currentUserPermissions.includes('take_edit')"
+              v-if="props.row.can_manage && currentUserPermissions && currentUserPermissions.includes('financial_categories_admin')"
               title="Edit"
               v-b-tooltip.hover
             >
@@ -58,7 +58,7 @@
             <a
               title="Delete"
               v-b-tooltip.hover
-              v-if="props.row.can_manage && currentUserPermissions && currentUserPermissions.includes('take_delete')"
+              v-if="props.row.can_manage && currentUserPermissions && currentUserPermissions.includes('financial_categories_admin')"
               @click="Delete_Category(props.row.id)"
             >
               <i class="i-Close-Window text-25 text-danger"></i>
@@ -452,6 +452,10 @@ export default {
   //----------------------------- Created function-------------------
 
   created: function() {
+    if (!this.currentUserPermissions || !this.currentUserPermissions.includes('financial_categories_admin')) {
+      this.$router.replace({ name: 'index_take' });
+      return;
+    }
     this.Get_Categories(1);
 
     Fire.$on("Create_Take_Category", () => {

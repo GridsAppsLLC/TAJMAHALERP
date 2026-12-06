@@ -1,0 +1,24 @@
+name: Cash additions sorting checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/Http/Controllers/CashAdditionController.php'
+      - 'resources/src/views/app/pages/take/cash_additions.vue'
+      - 'public/js/bundle/cash_additions.js'
+      - 'tests/frontend/cash-additions-sort.test.cjs'
+      - '.github/workflows/cash-additions-sort.yml'
+permissions:
+  contents: read
+jobs:
+  sorting:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check public/js/bundle/cash_additions.js
+      - run: node --test tests/frontend/cash-additions-sort.test.cjs

@@ -23,6 +23,9 @@ class ReservationDepositTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        if (config('database.default') !== 'sqlite' || config('database.connections.sqlite.database') !== ':memory:') {
+            throw new \RuntimeException('This test requires an isolated in-memory SQLite database.');
+        }
 
         Schema::dropIfExists('cash_additions');
         require_once database_path('migrations/2026_08_29_000003_create_cash_additions_table.php');
@@ -149,8 +152,12 @@ class ReservationDepositTest extends TestCase
             $table->timestamps();
         });
 
-        Gate::before(function () {
-            return true;
+        Schema::dropIfExists('reservation_deposit_events');
+        require_once database_path('migrations/2026_12_06_000002_create_reservation_deposit_events_table.php');
+        (new \CreateReservationDepositEventsTable)->up();
+
+        Gate::before(function ($user) {
+            return in_array($user->username, ['cashier_first', 'cashier_second', 'ordinary_cashier']) ? false : true;
         });
     }
 
@@ -266,6 +273,63 @@ class ReservationDepositTest extends TestCase
         ]), $deposit->id);
     }
 
+    public function test_authorized_cashiers_share_deposits_without_record_view(): void
+    {
+        $first = $this->createUser('cashier_first');
+        $second = $this->createUser('cashier_second');
+        \DB::table('roles')->whereIn('id', [$first->role_id, $second->role_id])
+            ->update(['name' => 'Cashier', 'label' => 'Cashier']);
+        \DB::table('permission_role')->whereIn('role_id', [$first->role_id, $second->role_id])->delete();
+
+        $permissionId = \DB::table('permissions')->insertGetId(['name' => 'reservation_deposits_admin', 'label' => 'Deposits']);
+        foreach ([$first, $second] as $user) {
+            \DB::table('permission_role')->insert(['permission_id' => $permissionId, 'role_id' => $user->role_id]);
+        }
+        $first = $first->fresh();
+        $second = $second->fresh();
+        $this->assertFalse($second->hasAdminFeatureAccess());
+        $this->assertTrue($second->hasFeaturePermission('reservation_deposits_admin'));
+
+        $client = Client::create(['name' => 'Shared client', 'code' => 17, 'phone' => '0598000001']);
+        $deposit = ReservationDeposit::create([
+            'Ref' => 'DEP_SHARED', 'client_id' => $client->id, 'received_by' => $first->id,
+            'amount' => 100, 'status' => ReservationDeposit::STATUS_ACTIVE, 'paid_at' => now(),
+        ]);
+        $removed = ReservationDeposit::create([
+            'Ref' => 'DEP_DELETED', 'client_id' => $client->id, 'received_by' => $first->id,
+            'amount' => 10, 'status' => ReservationDeposit::STATUS_ACTIVE, 'paid_at' => now(),
+        ]);
+        $removed->delete();
+
+        foreach ([$first, $second] as $user) {
+            $this->assertFalse($user->roles()->first()->inRole('record_view'));
+            $list = $this->controller()->index($this->request($user, ['search' => '0598000001']))->getData(true);
+            $this->assertSame(1, $list['totalRows']);
+            $this->assertSame('DEP_SHARED', $list['deposits'][0]['Ref']);
+            $this->assertSame('cashier_first', $list['deposits'][0]['received_by_name']);
+        }
+        $this->assertSame('100.00', $this->controller()->show($this->request($second), $deposit->id)->getData(true)['deposit']['amount']);
+        $deposit->update(['status' => ReservationDeposit::STATUS_USED]);
+        $list = $this->controller()->index($this->request($second, ['status' => ReservationDeposit::STATUS_ACTIVE]))->getData(true);
+        $this->assertSame(0, $list['totalRows']);
+    }
+
+    public function test_shared_visibility_does_not_grant_refund_permission(): void
+    {
+        $cashier = $this->createUser('ordinary_cashier');
+        \DB::table('roles')->where('id', $cashier->role_id)->update(['name' => 'Cashier', 'label' => 'Cashier']);
+        \DB::table('permission_role')->where('role_id', $cashier->role_id)->delete();
+        $cashier = $cashier->fresh();
+        foreach (['index', 'show', 'refund'] as $action) {
+            try {
+                $this->controller()->{$action}($this->request($cashier, ['refund_reason' => 'test']), 1);
+                $this->fail('Unauthorized deposit action was allowed: ' . $action);
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                $this->assertSame(403, $e->getStatusCode());
+            }
+        }
+    }
+
     private function controller(): ReservationDepositController
     {
         return app(ReservationDepositController::class);
@@ -276,7 +340,7 @@ class ReservationDepositTest extends TestCase
         $this->createDeliveryTables();
         $user = $this->createUser('cashier');
         $client = Client::create(['name' => 'Customer', 'code' => 3]);
-        $stock = \Mockery::mock(\App\Services\ReservationsService::class);
+        $stock = \Mockery::mock(\App\Services\ReservationsService::class)->makePartial();
         $stock->shouldReceive('assertAvailable')->andReturnNull();
         $controller = app(\App\Http\Controllers\ReservationController::class);
         $data = [
@@ -398,7 +462,7 @@ class ReservationDepositTest extends TestCase
         $this->createDeliveryTables();
         [$user, $reservation, $oldDeposit] = $this->cashFixture();
         $this->controller()->refund($this->request($user, ['refund_reason' => 'Returned']), $oldDeposit->id);
-        $stock = \Mockery::mock(\App\Services\ReservationsService::class);
+        $stock = \Mockery::mock(\App\Services\ReservationsService::class)->makePartial();
         $stock->shouldReceive('assertAvailable')->andReturnNull();
         app(\App\Http\Controllers\ReservationController::class)->update($this->request($user, [
             'client_id' => $reservation->client_id, 'warehouse_id' => 1, 'GrandTotal' => 100,
@@ -447,12 +511,69 @@ class ReservationDepositTest extends TestCase
         $this->assertSame(60.0, $cash->payFromDeposits($sale(60), $user->id));
         $this->assertSame(40.0, $this->cashBalance());
         $this->assertSame(40.0, (float) $cash->clientDeposits($client->id)->sum('amount'));
+        $root = ReservationDeposit::where('client_id', $client->id)->orderBy('id')->firstOrFail();
+        $rest = $cash->clientDeposits($client->id)->firstOrFail();
+        $this->assertSame($root->id, (int) $rest->root_deposit_id);
+        $history = app(\App\Services\ReservationDepositHistory::class)->history($rest);
+        $this->assertSame('100.00', $history['original_amount']);
+        $this->assertSame('40.00', $history['history_balance']);
+        $this->assertTrue($history['history_complete']);
+        $this->assertSame(['received', 'used'], $history['history_events']->pluck('action')->all());
 
         // Invoice larger than what is left: only the 40 comes from the deposit.
         $this->assertSame(40.0, $cash->payFromDeposits($sale(120), $user->id));
         $this->assertSame(0.0, $this->cashBalance());
         $this->assertSame(100.0, (float) \App\Models\PaymentSale::where('Reglement', 'Reservation Deposit')->sum('montant'));
+        $history = app(\App\Services\ReservationDepositHistory::class)->history($root->fresh());
+        $this->assertSame('0.00', $history['history_balance']);
+        $this->assertSame(['100.00', '-60.00', '-40.00'], $history['history_events']->pluck('amount')->all());
+        $this->assertSame(['100.00', '40.00', '0.00'], $history['history_events']->pluck('balance_after')->all());
         $this->assertSame(100.0, (float) $this->cashierReport($user)['deposits_received_total']);
+    }
+
+    public function test_elapsed_booking_deposit_stays_available_without_double_credit(): void
+    {
+        $this->createDeliveryTables();
+        [$user, $reservation, $deposit] = $this->cashFixture();
+        $cash = app(\App\Services\ReservationDepositCashService::class);
+        $cash->sync($deposit);
+        $reservation->update(['expires_at' => now()->addHour()]);
+        $this->assertSame(0.0, (float) $cash->clientDeposits($reservation->client_id)->sum('amount'));
+        $reservation->update(['expires_at' => now()->subMinute()]);
+        $this->assertSame(20.5, (float) $cash->clientDeposits($reservation->client_id)->sum('amount'));
+        $this->assertSame(Reservation::STATUS_ACTIVE, $reservation->fresh()->status);
+        $this->assertSame(20.5, $this->cashBalance());
+        $this->assertSame(1, \App\Models\CashAddition::count());
+
+        $sale = function ($total) use ($user, $reservation) {
+            return \App\Models\Sale::create([
+                'Ref' => 'SL_expired_' . $total, 'client_id' => $reservation->client_id,
+                'warehouse_id' => 1, 'user_id' => $user->id, 'is_pos' => 1,
+                'date' => now(), 'GrandTotal' => $total, 'paid_amount' => 0,
+            ]);
+        };
+        $this->assertSame(10.0, $cash->payFromDeposits($sale(10), $user->id));
+        $this->assertSame(Reservation::STATUS_EXPIRED, $reservation->fresh()->status);
+        $this->assertSame(10.5, (float) $cash->clientDeposits($reservation->client_id)->sum('amount'));
+        $this->assertSame(10.5, $this->cashBalance());
+        $this->assertSame(10.5, $cash->payFromDeposits($sale(50), $user->id));
+        $this->assertSame(0.0, (float) $cash->clientDeposits($reservation->client_id)->sum('amount'));
+        $this->assertSame(0.0, $this->cashBalance());
+        $this->assertSame(20.5, (float) \App\Models\PaymentSale::where('Reglement', 'Reservation Deposit')->sum('montant'));
+        $this->assertSame(2, ReservationDeposit::where('reservation_id', $reservation->id)->count());
+        app(\App\Services\ReservationsService::class)->expireOldReservations();
+        $this->assertSame(0.0, $this->cashBalance());
+    }
+
+    public function test_canceled_and_delivered_booking_deposits_are_never_available(): void
+    {
+        [$user, $reservation, $deposit] = $this->cashFixture();
+        $cash = app(\App\Services\ReservationDepositCashService::class);
+        $reservation->update(['expires_at' => now()->subHour()]);
+        foreach ([Reservation::STATUS_CANCELED, Reservation::STATUS_DELIVERED] as $status) {
+            $reservation->update(['status' => $status]);
+            $this->assertSame(0.0, (float) $cash->clientDeposits($reservation->client_id)->sum('amount'));
+        }
     }
 
     public function test_automatic_cash_movement_cannot_be_canceled_independently(): void
