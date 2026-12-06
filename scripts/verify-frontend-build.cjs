@@ -10,13 +10,19 @@ const required = [
     'public/mix-manifest.json',
 ];
 for (const file of required) {
-    assert.ok(fs.statSync(file).size > 0, file + ' is empty');
+    assert.ok(fs.statSync(file).isFile(), file + ' is missing');
+    if (file !== 'public/css/globals.css' || fs.statSync('resources/src/assets/styles/sass/globals/globals.scss').size > 0) {
+        assert.ok(fs.statSync(file).size > 0, file + ' is empty');
+    }
 }
-const manifest = JSON.parse(fs.readFileSync('public/mix-manifest.json', 'utf8'));
+// Laravel Mix 5 emits /js//main.min.js and /js//login.min.js.
+const normalize = value => value.split('?')[0].replace(/\/{2,}/g, '/');
+const manifest = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync('public/mix-manifest.json', 'utf8'))).map(([key, value]) => [normalize(key), normalize(value)]));
 for (const asset of ['/js/main.min.js', '/js/login.min.js', '/css/globals.css']) {
     assert.ok(Object.prototype.hasOwnProperty.call(manifest, asset), 'Missing manifest asset ' + asset);
-    const resolved = manifest[asset].split('?')[0];
-    assert.ok(fs.statSync(path.join('public', resolved)).size > 0, 'Missing emitted file ' + resolved);
+    const resolved = manifest[asset];
+    assert.equal(resolved, asset, 'Unexpected manifest mapping for ' + asset);
+    assert.ok(fs.statSync(path.join('public', resolved)).isFile(), 'Missing emitted file ' + resolved);
 }
 const dir = 'public/js/bundle';
 const chunks = fs.readdirSync(dir).filter(file => file.endsWith('.js'));
