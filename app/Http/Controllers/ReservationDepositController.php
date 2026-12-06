@@ -8,7 +8,6 @@ use App\Models\ReservationDeposit;
 use App\Models\Reservation;
 use App\Models\ReservationDepositLog;
 use App\Models\Client;
-use App\Models\Role;
 use App\Models\Sale;
 use Carbon\Carbon;
 use DB;
@@ -28,16 +27,10 @@ class ReservationDepositController extends BaseController
         $order = $request->SortField ?: 'id';
         $dir = $request->SortType == 'none' ? 'desc' : ($request->SortType ?: 'desc');
 
-        $role = Auth::user()->roles()->first();
-        $view_records = Role::findOrFail($role->id)->inRole('record_view');
-
+        // Like reservations, deposits belong to the customer, not the cashier.
+        // Keep the existing module authorization and refund permission unchanged.
         $query = ReservationDeposit::with('reservation', 'client', 'receiver', 'refunder', 'approver')
             ->whereNull('deleted_at')
-            ->when(!$view_records, function ($query) {
-                return $query->where(function ($query) {
-                    $query->where('received_by', Auth::id())->orWhere('refunded_by', Auth::id());
-                });
-            })
             ->when($request->filled('status'), function ($query) use ($request) {
                 return $query->where('status', $request->status);
             })

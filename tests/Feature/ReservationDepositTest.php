@@ -23,6 +23,9 @@ class ReservationDepositTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        if (config('database.default') !== 'sqlite' || config('database.connections.sqlite.database') !== ':memory:') {
+            throw new \RuntimeException('This test requires an isolated in-memory SQLite database.');
+        }
 
         Schema::dropIfExists('cash_additions');
         require_once database_path('migrations/2026_08_29_000003_create_cash_additions_table.php');
@@ -264,6 +267,48 @@ class ReservationDepositTest extends TestCase
         $this->controller()->refund($this->request($admin, [
             'refund_reason' => 'should fail',
         ]), $deposit->id);
+    }
+
+    public function test_authorized_cashiers_share_deposits_without_record_view(): void
+    {
+        $first = $this->createUser('cashier_first');
+        $second = $this->createUser('cashier_second');
+        \DB::table('roles')->whereIn('id', [$first->role_id, $second->role_id])
+            ->update(['name' => 'Cashier', 'label' => 'Cashier']);
+        \DB::table('permission_role')->whereIn('role_id', [$first->role_id, $second->role_id])->delete();
+
+        $client = Client::create(['name' => 'Shared client', 'code' => 17, 'phone' => '0598000001']);
+        $deposit = ReservationDeposit::create([
+            'Ref' => 'DEP_SHARED', 'client_id' => $client->id, 'received_by' => $first->id,
+            'amount' => 100, 'status' => ReservationDeposit::STATUS_ACTIVE, 'paid_at' => now(),
+        ]);
+        $removed = ReservationDeposit::create([
+            'Ref' => 'DEP_DELETED', 'client_id' => $client->id, 'received_by' => $first->id,
+            'amount' => 10, 'status' => ReservationDeposit::STATUS_ACTIVE, 'paid_at' => now(),
+        ]);
+        $removed->delete();
+
+        foreach ([$first, $second] as $user) {
+            $this->assertFalse($user->roles()->first()->inRole('record_view'));
+            $list = $this->controller()->index($this->request($user, ['search' => '0598000001']))->getData(true);
+            $this->assertSame(1, $list['totalRows']);
+            $this->assertSame('DEP_SHARED', $list['deposits'][0]['Ref']);
+            $this->assertSame('cashier_first', $list['deposits'][0]['received_by_name']);
+        }
+        $this->assertSame('100.00', $this->controller()->show($this->request($second), $deposit->id)->getData(true)['deposit']['amount']);
+        $deposit->update(['status' => ReservationDeposit::STATUS_USED]);
+        $list = $this->controller()->index($this->request($second, ['status' => ReservationDeposit::STATUS_ACTIVE]))->getData(true);
+        $this->assertSame(0, $list['totalRows']);
+    }
+
+    public function test_shared_visibility_does_not_grant_refund_permission(): void
+    {
+        $cashier = $this->createUser('ordinary_cashier');
+        \DB::table('roles')->where('id', $cashier->role_id)->update(['name' => 'Cashier', 'label' => 'Cashier']);
+        \DB::table('permission_role')->where('role_id', $cashier->role_id)->delete();
+        $cashier = $cashier->fresh();
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $this->controller()->refund($this->request($cashier, ['refund_reason' => 'test']), 1);
     }
 
     private function controller(): ReservationDepositController
