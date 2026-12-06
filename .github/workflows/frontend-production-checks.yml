@@ -21,7 +21,7 @@ jobs:
       - name: Source regressions
         run: node --test tests/frontend/*.test.cjs
       - name: Install locked frontend dependencies
-        run: npm ci --legacy-peer-deps --include=dev --no-audit --no-fund
+        run: npm ci --legacy-peer-deps --include=dev --ignore-scripts --no-audit --no-fund
       - name: Build production assets from source
         run: npm run production
       - name: Verify generated assets
