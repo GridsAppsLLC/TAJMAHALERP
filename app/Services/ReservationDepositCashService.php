@@ -122,17 +122,22 @@ class ReservationDepositCashService
     {
         DB::transaction(function () use ($deposit, $actorId, $sale) {
             $deposit = ReservationDeposit::lockForUpdate()->findOrFail($deposit->id);
-            $movements = CashAddition::where('reservation_deposit_id', $deposit->id);
-            $balance = (clone $movements)->where('status', CashAddition::STATUS_ACTIVE)
-                ->selectRaw("COALESCE(SUM(CASE WHEN type = 'deduction' THEN -amount ELSE amount END), 0) as balance")
-                ->value('balance');
+            // A MySQL transaction may already have a repeatable-read snapshot from POS.
+            // Read the locked, current movement rows rather than a stale aggregate.
+            $movements = CashAddition::withTrashed()->where('reservation_deposit_id', $deposit->id)
+                ->orderBy('id')->lockForUpdate()->get();
+            $balance = $movements->filter(function ($movement) {
+                return !$movement->trashed() && $movement->status === CashAddition::STATUS_ACTIVE;
+            })->sum(function ($movement) {
+                return $movement->type === CashAddition::TYPE_DEDUCTION ? -$movement->amount : $movement->amount;
+            });
             $target = $deposit->status === ReservationDeposit::STATUS_ACTIVE ? $deposit->amount : 0;
             $difference = round($target - (float) $balance, 2);
             if ($difference == 0) {
                 return;
             }
 
-            $sequence = (clone $movements)->withTrashed()->count() + 1;
+            $sequence = $movements->count() + 1;
             $reason = 'تعديل عربون الحجز';
             $date = now();
             if ($sequence === 1 && $difference > 0) {

@@ -234,22 +234,22 @@ class CashAdditionController extends BaseController
         $this->authorizeFeatureOr($request, 'cash_additions_admin', 'delete', Take::class);
         $request->validate(['cancel_reason' => 'required']);
 
-        $cashAddition = CashAddition::where('deleted_at', '=', null)->findOrFail($id);
-        if ($cashAddition->reservation_deposit_id) {
-            throw ValidationException::withMessages(['cancel_reason' => 'هذه الحركة مرتبطة بعربون؛ يتم تعديلها أو إرجاعها من الحجز أو صفحة العربونات.']);
-        }
-        if ($cashAddition->status === CashAddition::STATUS_CANCELED) {
+        return DB::transaction(function () use ($request, $id) {
+            // Serialize cancellation against administrator corrections of the same row.
+            $cashAddition = CashAddition::lockForUpdate()->findOrFail($id);
+            if ($cashAddition->reservation_deposit_id) {
+                throw ValidationException::withMessages(['cancel_reason' => 'هذه الحركة مرتبطة بعربون؛ يتم تعديلها أو إرجاعها من الحجز أو صفحة العربونات.']);
+            }
+            if ($cashAddition->status !== CashAddition::STATUS_CANCELED) {
+                $cashAddition->update([
+                    'status' => CashAddition::STATUS_CANCELED,
+                    'cancel_reason' => $request->cancel_reason,
+                    'canceled_by' => Auth::user()->id,
+                    'canceled_at' => Carbon::now(),
+                ]);
+            }
             return response()->json(['success' => true]);
-        }
-
-        $cashAddition->update([
-            'status' => CashAddition::STATUS_CANCELED,
-            'cancel_reason' => $request->cancel_reason,
-            'canceled_by' => Auth::user()->id,
-            'canceled_at' => Carbon::now(),
-        ]);
-
-        return response()->json(['success' => true]);
+        }, 5);
     }
 
     public function lookupSale(Request $request)
