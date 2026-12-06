@@ -9022,7 +9022,7 @@ staticStyle:{
 "text-align":"center",
 border:"1px solid black"
 }
-},[_vm._v("\n                            "+_vm._s(_vm.invoice_pos.symbol)+" "+_vm._s(_vm.formatNumber(_vm.invoice_pos.sale.discount,2))+"\n                        ")])]),_vm._v(" "),_vm.invoice_pos.sale.type_sale=="online"?_c("tr",{
+},[_vm._v("\n                            "+_vm._s(_vm.invoice_pos.symbol)+" "+_vm._s(_vm.formatNumber(_vm.invoice_pos.sale.discount,2))+"\n                        ")])]),_vm._v(" "),_vm.invoice_pos.sale.loyalty_discount>0?_c("tr",{staticStyle:{"margin-top":"10px"}},[_c("td",{staticClass:"total",staticStyle:{"text-align":"center",border:"1px solid black",background:"rgb(238, 238, 238)"},attrs:{colspan:"3"}},[_vm._v("خصم نقاط الولاء / Loyalty Points Discount")]),_vm._v(" "),_c("td",{staticClass:"total",staticStyle:{"text-align":"center",border:"1px solid black"}},[_vm._v(_vm._s(_vm.invoice_pos.symbol)+" "+_vm._s(_vm.formatNumber(_vm.invoice_pos.sale.loyalty_discount,2)))])]):_vm._e(),_vm._v(" "),_vm.invoice_pos.sale.type_sale=="online"?_c("tr",{
 staticStyle:{
 "margin-top":"10px"
 }

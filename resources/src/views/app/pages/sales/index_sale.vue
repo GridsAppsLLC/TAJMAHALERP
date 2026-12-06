@@ -557,6 +557,13 @@
                             </td>
                         </tr>
 
+                        <tr style="margin-top:10px" v-if="invoice_pos.sale.loyalty_discount > 0">
+                            <td style="text-align:center;border: 1px solid black;background: rgb(238, 238, 238);" colspan="3" class="total">خصم نقاط الولاء / Loyalty Points Discount</td>
+                            <td style="text-align:center;border: 1px solid black;" class="total">
+                                {{ invoice_pos.symbol }} {{ formatNumber(invoice_pos.sale.loyalty_discount, 2) }}
+                            </td>
+                        </tr>
+
                         <tr style="margin-top:10px" v-if="invoice_pos.sale.type_sale=='online'">
                             <td style="text-align:center;border: 1px solid black;background: rgb(238, 238, 238);"
                                 colspan="3" class="total">{{$t('Shipping')}}
