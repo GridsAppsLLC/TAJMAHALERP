@@ -4,7 +4,6 @@ const vm = require('node:vm');
 const test = require('node:test');
 
 const source = fs.readFileSync('resources/src/views/app/pages/reports/item_report.vue', 'utf8');
-const bundle = fs.readFileSync('public/js/bundle/item_report.js', 'utf8');
 
 function exercise(method, direction) {
     const calls = [];
@@ -39,12 +38,5 @@ for (const [suffix, direction, arrow] of [['Asc', 'asc', '↑'], ['Desc', 'desc'
         exercise(vm.runInNewContext('(function(){' + match[1] + '})'), direction);
         assert.ok(source.includes('@click="' + name + '()"'));
         assert.ok(source.includes('{{ $t("out_qty") }} ' + arrow));
-    });
-    test('served bundle ' + direction + ' action matches source', () => {
-        const match = bundle.match(new RegExp(name + ':function ' + name + '\\(\\)\\{([\\s\\S]*?this\\.Get_Items\\(1\\);)\\n\\},'));
-        assert.ok(match, 'bundle method exists');
-        exercise(vm.runInNewContext('(function(){' + match[1] + '})'), direction);
-        assert.ok(bundle.includes('return _vm.' + name + '();'));
-        assert.ok(bundle.includes('_vm._s(_vm.$t("out_qty"))+" ' + arrow));
     });
 }

@@ -3,7 +3,6 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const test = require('node:test');
 const source = fs.readFileSync('resources/src/views/app/pages/pos.vue', 'utf8');
-const bundle = fs.readFileSync('public/js/bundle/pos.js', 'utf8');
 
 function handler(code, name, compiled) {
     const begin = compiled ? '"' + name + '",function ' + name + '(' : '            ' + name + '(';
@@ -15,7 +14,7 @@ function handler(code, name, compiled) {
     return vm.runInNewContext('(function ' + fn.slice(0, end) + '\n})');
 }
 
-for (const [label, code, compiled] of [['source',source,false],['bundle',bundle,true]]) {
+for (const [label, code, compiled] of [['source',source,false]]) {
     const scan = handler(code,'Scan_Barcode',compiled);
     const submit = handler(code,'Submit_SearchProduct',compiled);
     function fixture(selectedIndex, exact, matches) {

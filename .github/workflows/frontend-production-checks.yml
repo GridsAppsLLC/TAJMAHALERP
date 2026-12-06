@@ -1,0 +1,31 @@
+name: Frontend production build and regressions
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --openssl-legacy-provider --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Source regressions
+        run: node --test tests/frontend/*.test.cjs
+      - name: Install locked frontend dependencies
+        run: npm ci --legacy-peer-deps --include=dev --no-audit --no-fund
+      - name: Build production assets from source
+        run: npm run production
+      - name: Verify generated assets
+        run: |
+          node scripts/verify-frontend-build.cjs
+          git ls-files -z -- public/js/bundle/ public/js/main.min.js public/js/login.min.js public/css/globals.css public/mix-manifest.json | python3 -c 'import sys; assert not sys.stdin.buffer.read(), "Build assets must not be tracked"'
+          git diff --exit-code

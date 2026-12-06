@@ -3,11 +3,9 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const test = require('node:test');
 const source = fs.readFileSync('resources/src/views/app/pages/take/cash_additions.vue', 'utf8');
-const bundle = fs.readFileSync('public/js/bundle/cash_additions.js', 'utf8');
 const php = fs.readFileSync('app/Http/Controllers/CashAdditionController.php', 'utf8');
 for (const [name, code, pattern] of [
-    ['source', source, /onSortChange\(params\)\s*\{([\s\S]*?)\n        \},/],
-    ['bundle', bundle, /onSortChange:function onSortChange\(params\)\{([\s\S]*?this\.loadCashAdditions\(\);)\n\},/]
+    ['source', source, /onSortChange\(params\)\s*\{([\s\S]*?)\n        \},/]
 ]) {
     test(name + ' amount sort resets page without clearing filters', () => {
         const match = code.match(pattern);
