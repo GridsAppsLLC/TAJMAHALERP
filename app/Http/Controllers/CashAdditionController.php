@@ -24,7 +24,7 @@ class CashAdditionController extends BaseController
         $pageStart = \Request::get('page', 1);
         $offSet = ($pageStart * $perPage) - $perPage;
         $order = $request->SortField ?: 'id';
-        $dir = $request->SortType == 'none' ? 'desc' : ($request->SortType ?: 'desc');
+        $dir = $request->SortType === 'asc' ? 'asc' : 'desc';
 
         $role = Auth::user()->roles()->first();
         $view_records = Role::findOrFail($role->id)->inRole('record_view');
@@ -72,8 +72,16 @@ class CashAdditionController extends BaseController
         $totalAmount = (clone $query)->where('status', CashAddition::STATUS_ACTIVE)
             ->selectRaw("COALESCE(SUM(CASE WHEN type = 'deduction' THEN -amount ELSE amount END), 0) as total")
             ->value('total');
-        $rows = $query->orderBy($sortable[$order] ?? 'id', $dir)
-            ->offset($offSet)
+        if ($order === 'signed_amount') {
+            // Match the signed amount shown in the cash movements table.
+            $query->orderByRaw("CASE WHEN type = 'deduction' THEN -amount ELSE amount END " . $dir);
+        } else {
+            $query->orderBy($sortable[$order] ?? 'id', $dir);
+        }
+        if ($order !== 'id') {
+            $query->orderBy('id', $dir);
+        }
+        $rows = $query->offset($offSet)
             ->limit($perPage)
             ->get();
 

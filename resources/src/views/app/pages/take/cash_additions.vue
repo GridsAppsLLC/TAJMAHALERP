@@ -90,13 +90,17 @@
         </b-card>
 
         <b-card>
+            <div class="mb-2">
+                <b-button size="sm" variant="outline-primary" class="mr-1" @click="sortSignedAmount('desc')">{{$t('new_ui_070521f0f9')}} ↓</b-button>
+                <b-button size="sm" variant="outline-primary" @click="sortSignedAmount('asc')">{{$t('new_ui_070521f0f9')}} ↑</b-button>
+            </div>
             <vue-good-table
                 mode="remote"
                 :columns="columns"
                 :rows="cash_additions"
                 :totalRows="totalRows"
                 :search-options="{ enabled: true, placeholder: $t('Search_this_table') }"
-                :pagination-options="{ enabled: true, mode: 'records', nextLabel: 'next', prevLabel: 'prev' }"
+                :pagination-options="{ enabled: true, mode: 'records', setCurrentPage: serverParams.page, nextLabel: 'next', prevLabel: 'prev' }"
                 :styleClass="'order-table vgt-table'"
                 @on-page-change="onPageChange"
                 @on-per-page-change="onPerPageChange"
@@ -290,8 +294,12 @@ export default {
             this.serverParams.page = 1;
             this.loadCashAdditions();
         },
+        sortSignedAmount(direction) {
+            this.onSortChange([{ field: "signed_amount", type: direction }]);
+        },
         onSortChange(params) {
             this.serverParams.sort = { field: params[0].field, type: params[0].type };
+            this.serverParams.page = 1;
             this.loadCashAdditions();
         },
         onSearch(value) {

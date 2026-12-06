@@ -5466,11 +5466,15 @@ this.limit=currentPerPage;
 this.serverParams.page=1;
 this.loadCashAdditions();
 },
+sortSignedAmount:function sortSignedAmount(direction){
+this.onSortChange([{field:"signed_amount",type:direction}]);
+},
 onSortChange:function onSortChange(params){
 this.serverParams.sort={
 field:params[0].field,
 type:params[0].type
 };
+this.serverParams.page=1;
 this.loadCashAdditions();
 },
 onSearch:function onSearch(value){
@@ -5809,7 +5813,7 @@ return _vm.deleteReason(reason);
 }
 }
 },[_vm._v(_vm._s(_vm.$t("new_ui_2d2bbdc2d6")))])],1)]);
-}),0)],1),_vm._v(" "),_c("b-card",[_c("vue-good-table",{
+}),0)],1),_vm._v(" "),_c("b-card",[_c("div",{staticClass:"mb-2"},[_c("b-button",{staticClass:"mr-1",attrs:{size:"sm",variant:"outline-primary"},on:{click:function click(){return _vm.sortSignedAmount("desc");}}},[_vm._v(_vm._s(_vm.$t("new_ui_070521f0f9"))+" ↓")]),_vm._v(" "),_c("b-button",{attrs:{size:"sm",variant:"outline-primary"},on:{click:function click(){return _vm.sortSignedAmount("asc");}}},[_vm._v(_vm._s(_vm.$t("new_ui_070521f0f9"))+" ↑")])],1),_vm._v(" "),_c("vue-good-table",{
 attrs:{
 mode:"remote",
 columns:_vm.columns,
@@ -5822,6 +5826,7 @@ placeholder:_vm.$t("Search_this_table")
 "pagination-options":{
 enabled:true,
 mode:"records",
+setCurrentPage:_vm.serverParams.page,
 nextLabel:"next",
 prevLabel:"prev"
 },
