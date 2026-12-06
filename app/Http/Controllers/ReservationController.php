@@ -18,6 +18,7 @@ use App\Models\Warehouse;
 use App\Models\product_warehouse;
 use App\Services\ReservationsService;
 use App\Services\ReservationDepositCashService;
+use App\Services\ReservationDepositHistory;
 use App\Services\RewardsService;
 use App\utils\helpers;
 use Carbon\Carbon;
@@ -147,6 +148,7 @@ class ReservationController extends BaseController
                 ]);
 
                 app(ReservationDepositCashService::class)->sync($deposit, Auth::id());
+                app(ReservationDepositHistory::class)->received($deposit, Auth::id());
 
                 ReservationDepositLog::create([
                     'reservation_deposit_id' => $deposit->id,
@@ -244,6 +246,7 @@ class ReservationController extends BaseController
                 ];
 
                 if ($deposit && $deposit->status === ReservationDeposit::STATUS_ACTIVE) {
+                    app(ReservationDepositHistory::class)->change($deposit, 'adjusted', (float) $deposit->amount, (float) $depositData['amount'], Auth::id());
                     $deposit->update($depositData);
                 } else {
                     $deposit = ReservationDeposit::create(array_merge($depositData, [
@@ -252,6 +255,7 @@ class ReservationController extends BaseController
                         'received_by' => Auth::user()->id,
                         'paid_at' => Carbon::now(),
                     ]));
+                    app(ReservationDepositHistory::class)->received($deposit, Auth::id());
                 }
 
                 ReservationDepositLog::create([
@@ -261,6 +265,7 @@ class ReservationController extends BaseController
                     'notes' => 'Reservation deposit updated ' . $reservation->Ref,
                 ]);
             } elseif ($deposit && $deposit->status === ReservationDeposit::STATUS_ACTIVE) {
+                app(ReservationDepositHistory::class)->change($deposit, 'adjusted', (float) $deposit->amount, 0, Auth::id());
                 $deposit->update([
                     'amount' => 0,
                     'reservation_total' => $reservation->GrandTotal,
@@ -288,6 +293,7 @@ class ReservationController extends BaseController
 
             // The customer gets the deposit back: mark it refunded so it leaves extra cash.
             if ($deposit && $deposit->status === ReservationDeposit::STATUS_ACTIVE) {
+                app(ReservationDepositHistory::class)->change($deposit, 'refunded', (float) $deposit->amount, 0, Auth::id());
                 $deposit->update([
                     'status' => ReservationDeposit::STATUS_REFUNDED,
                     'refunded_at' => Carbon::now(),
@@ -381,6 +387,7 @@ class ReservationController extends BaseController
 
                 if ($reservation->deposit && $reservation->deposit->status === ReservationDeposit::STATUS_ACTIVE) {
                     app(ReservationDepositCashService::class)->sync($reservation->deposit, Auth::id());
+                    app(ReservationDepositHistory::class)->change($reservation->deposit, 'used', (float) $reservation->deposit->amount, 0, Auth::id(), $sale);
                     $reservation->deposit->update([
                         'status' => ReservationDeposit::STATUS_USED,
                         'used_at' => Carbon::now(),

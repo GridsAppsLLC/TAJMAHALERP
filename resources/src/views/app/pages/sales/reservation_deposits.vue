@@ -83,6 +83,20 @@
                     <b-col md="6"><strong>{{$t('new_ui_c70729a1b9')}}</strong> {{selectedDeposit.paid_at || '-'}}</b-col>
                 </b-row>
                 <hr>
+                <div class="d-flex justify-content-between flex-wrap align-items-center">
+                    <h5>{{historyLabel('title')}} — {{selectedDeposit.root_ref}}</h5>
+                    <b-button size="sm" variant="outline-primary" @click="printHistory">{{historyLabel('print')}}</b-button>
+                </div>
+                <p>{{historyLabel('original')}}: {{selectedDeposit.original_amount == null ? historyLabel('unknown') : selectedDeposit.original_amount}} | {{historyLabel('balance')}}: {{selectedDeposit.history_balance}}</p>
+                <p v-if="!selectedDeposit.history_complete" class="text-warning">{{historyLabel('incomplete')}}</p>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered">
+                        <thead><tr><th v-for="key in ['date','action','amount','balance','sale','actor']" :key="key">{{historyLabel(key)}}</th></tr></thead>
+                        <tbody><tr v-for="event in selectedDeposit.history_events || []" :key="event.id">
+                            <td>{{event.created_at}}</td><td>{{historyLabel(event.action)}}</td><td>{{event.amount}}</td><td>{{event.balance_after}}</td><td>{{event.sale_ref || '-'}}</td><td>{{event.actor || '-'}}</td>
+                        </tr></tbody>
+                    </table>
+                </div>
                 <h5>{{$t('new_ui_59d63bad0e')}}</h5>
                 <table class="table table-sm table-bordered">
                     <thead>
@@ -311,6 +325,38 @@ export default {
                 this.$refs.topScrollbar.scrollLeft = event.target.scrollLeft;
             }
         },
+        historyLabel(key){
+var ar=String(this.$i18n.locale).toLowerCase().indexOf('ar')===0;
+var labels={title:['كشف حساب العربون','Deposit statement'],original:['المبلغ الأصلي','Original amount'],balance:['الرصيد المتبقي','Remaining balance'],incomplete:['السجل التاريخي غير مكتمل؛ لا يمكن تأكيد المبلغ الأصلي.','Historical record incomplete; original receipt amount cannot be verified.'],unknown:['غير مؤكد','Unverified'],action:['الحركة','Movement'],date:['التاريخ','Date'],amount:['القيمة','Amount'],sale:['الفاتورة','Invoice'],actor:['الموظف','Employee'],print:['طباعة كشف العربون','Print deposit statement'],received:['استلام','Received'],opening:['رصيد افتتاحي موثق عند بدء التتبع','Opening balance at start of tracking'],adjusted:['تعديل','Adjustment'],used:['استخدام','Used'],refunded:['استرداد','Refunded']};
+return labels[key]?labels[key][ar?0:1]:key;
+},
+        printHistory(){
+var d=this.selectedDeposit;
+if(!d)return;
+var popup=window.open('','_blank','width=800,height=700');
+if(!popup){if(this.$bvToast)this.$bvToast.toast(this.historyLabel('print'),{variant:'warning'});return;}
+popup.opener=null;
+var doc=popup.document;
+doc.title=this.historyLabel('title')+' '+d.root_ref;
+doc.documentElement.dir=String(this.$i18n.locale).toLowerCase().indexOf('ar')===0?'rtl':'ltr';
+var style=doc.createElement('style');
+style.textContent='body{font:14px Arial,sans-serif;margin:28px;color:#111} h1{font-size:20px} table{border-collapse:collapse;width:100%;margin-top:16px} td,th{border:1px solid #aaa;padding:7px;text-align:start} tr{break-inside:avoid} @media print{body{margin:10mm}}';
+doc.head.appendChild(style);
+var add=function(parent,tag,value){var el=doc.createElement(tag);el.textContent=value==null?'—':String(value);parent.appendChild(el);return el;};
+add(doc.body,'h1',this.historyLabel('title')+' — '+(d.root_ref||d.Ref));
+add(doc.body,'p',this.$t('new_ui_17cee9fd44')+' '+(d.client_name||''));
+add(doc.body,'p',this.$t('new_ui_c70729a1b9')+' '+(d.paid_at||''));
+add(doc.body,'p',this.historyLabel('original')+': '+(d.original_amount==null?this.historyLabel('unknown'):d.original_amount));
+add(doc.body,'p',this.historyLabel('balance')+': '+d.history_balance);
+if(!d.history_complete)add(doc.body,'p',this.historyLabel('incomplete'));
+var table=doc.createElement('table');doc.body.appendChild(table);
+var header=doc.createElement('tr');table.appendChild(header);
+var self=this;
+['date','action','amount','balance','sale','actor'].forEach(function(k){add(header,'th',self.historyLabel(k));});
+(d.history_events||[]).forEach(function(event){var row=doc.createElement('tr');table.appendChild(row);[event.created_at,self.historyLabel(event.action),event.amount,event.balance_after,event.sale_ref,event.actor].forEach(function(v){add(row,'td',v);});});
+popup.focus();
+popup.print();
+},
         openDeposit(row) {
             axios.get("reservation-deposits/" + row.id).then(response => {
                 this.selectedDeposit = response.data.deposit;

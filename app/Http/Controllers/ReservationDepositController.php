@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\ReservationDepositCashService;
+use App\Services\ReservationDepositHistory;
 
 use App\Models\ReservationDeposit;
 use App\Models\Reservation;
@@ -92,7 +93,7 @@ class ReservationDepositController extends BaseController
             'reservation', 'client', 'receiver', 'refunder', 'approver', 'logs.user'
         )->findOrFail($id);
 
-        $item = $this->formatDeposit($deposit);
+        $item = array_merge($this->formatDeposit($deposit), app(ReservationDepositHistory::class)->history($deposit));
         $item['logs'] = $deposit->logs->map(function ($log) {
             return [
                 'action' => $log->action,
@@ -185,6 +186,7 @@ class ReservationDepositController extends BaseController
 
             app(ReservationDepositCashService::class)->sync($deposit, Auth::id());
             $this->log($deposit, 'created', 'Standalone reservation deposit');
+            app(ReservationDepositHistory::class)->received($deposit, Auth::id());
 
             return $deposit->load('reservation', 'client', 'receiver', 'refunder', 'approver');
         }, 10);
@@ -212,6 +214,7 @@ class ReservationDepositController extends BaseController
             }
 
             app(ReservationDepositCashService::class)->sync($deposit, Auth::id());
+            app(ReservationDepositHistory::class)->change($deposit, 'refunded', (float) $deposit->amount, 0, Auth::id());
             $deposit->update([
                 'status' => ReservationDeposit::STATUS_REFUNDED,
                 'refunded_at' => Carbon::now(),

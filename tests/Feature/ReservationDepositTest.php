@@ -149,6 +149,10 @@ class ReservationDepositTest extends TestCase
             $table->timestamps();
         });
 
+        Schema::dropIfExists('reservation_deposit_events');
+        require_once database_path('migrations/2026_12_06_000002_create_reservation_deposit_events_table.php');
+        (new \CreateReservationDepositEventsTable)->up();
+
         Gate::before(function () {
             return true;
         });
@@ -447,11 +451,23 @@ class ReservationDepositTest extends TestCase
         $this->assertSame(60.0, $cash->payFromDeposits($sale(60), $user->id));
         $this->assertSame(40.0, $this->cashBalance());
         $this->assertSame(40.0, (float) $cash->clientDeposits($client->id)->sum('amount'));
+        $root = ReservationDeposit::where('client_id', $client->id)->orderBy('id')->firstOrFail();
+        $rest = $cash->clientDeposits($client->id)->firstOrFail();
+        $this->assertSame($root->id, (int) $rest->root_deposit_id);
+        $history = app(\App\Services\ReservationDepositHistory::class)->history($rest);
+        $this->assertSame('100.00', $history['original_amount']);
+        $this->assertSame('40.00', $history['history_balance']);
+        $this->assertTrue($history['history_complete']);
+        $this->assertSame(['received', 'used'], $history['history_events']->pluck('action')->all());
 
         // Invoice larger than what is left: only the 40 comes from the deposit.
         $this->assertSame(40.0, $cash->payFromDeposits($sale(120), $user->id));
         $this->assertSame(0.0, $this->cashBalance());
         $this->assertSame(100.0, (float) \App\Models\PaymentSale::where('Reglement', 'Reservation Deposit')->sum('montant'));
+        $history = app(\App\Services\ReservationDepositHistory::class)->history($root->fresh());
+        $this->assertSame('0.00', $history['history_balance']);
+        $this->assertSame(['100.00', '-60.00', '-40.00'], $history['history_events']->pluck('amount')->all());
+        $this->assertSame(['100.00', '40.00', '0.00'], $history['history_events']->pluck('balance_after')->all());
         $this->assertSame(100.0, (float) $this->cashierReport($user)['deposits_received_total']);
     }
 

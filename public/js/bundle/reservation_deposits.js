@@ -4610,6 +4610,38 @@ if(this.$refs.topScrollbar){
 this.$refs.topScrollbar.scrollLeft=event.target.scrollLeft;
 }
 },
+historyLabel:function historyLabel(key){
+var ar=String(this.$i18n.locale).toLowerCase().indexOf('ar')===0;
+var labels={title:['كشف حساب العربون','Deposit statement'],original:['المبلغ الأصلي','Original amount'],balance:['الرصيد المتبقي','Remaining balance'],incomplete:['السجل التاريخي غير مكتمل؛ لا يمكن تأكيد المبلغ الأصلي.','Historical record incomplete; original receipt amount cannot be verified.'],unknown:['غير مؤكد','Unverified'],action:['الحركة','Movement'],date:['التاريخ','Date'],amount:['القيمة','Amount'],sale:['الفاتورة','Invoice'],actor:['الموظف','Employee'],print:['طباعة كشف العربون','Print deposit statement'],received:['استلام','Received'],opening:['رصيد افتتاحي موثق عند بدء التتبع','Opening balance at start of tracking'],adjusted:['تعديل','Adjustment'],used:['استخدام','Used'],refunded:['استرداد','Refunded']};
+return labels[key]?labels[key][ar?0:1]:key;
+},
+printHistory:function printHistory(){
+var d=this.selectedDeposit;
+if(!d)return;
+var popup=window.open('','_blank','width=800,height=700');
+if(!popup){if(this.$bvToast)this.$bvToast.toast(this.historyLabel('print'),{variant:'warning'});return;}
+popup.opener=null;
+var doc=popup.document;
+doc.title=this.historyLabel('title')+' '+d.root_ref;
+doc.documentElement.dir=String(this.$i18n.locale).toLowerCase().indexOf('ar')===0?'rtl':'ltr';
+var style=doc.createElement('style');
+style.textContent='body{font:14px Arial,sans-serif;margin:28px;color:#111} h1{font-size:20px} table{border-collapse:collapse;width:100%;margin-top:16px} td,th{border:1px solid #aaa;padding:7px;text-align:start} tr{break-inside:avoid} @media print{body{margin:10mm}}';
+doc.head.appendChild(style);
+var add=function(parent,tag,value){var el=doc.createElement(tag);el.textContent=value==null?'—':String(value);parent.appendChild(el);return el;};
+add(doc.body,'h1',this.historyLabel('title')+' — '+(d.root_ref||d.Ref));
+add(doc.body,'p',this.$t('new_ui_17cee9fd44')+' '+(d.client_name||''));
+add(doc.body,'p',this.$t('new_ui_c70729a1b9')+' '+(d.paid_at||''));
+add(doc.body,'p',this.historyLabel('original')+': '+(d.original_amount==null?this.historyLabel('unknown'):d.original_amount));
+add(doc.body,'p',this.historyLabel('balance')+': '+d.history_balance);
+if(!d.history_complete)add(doc.body,'p',this.historyLabel('incomplete'));
+var table=doc.createElement('table');doc.body.appendChild(table);
+var header=doc.createElement('tr');table.appendChild(header);
+var self=this;
+['date','action','amount','balance','sale','actor'].forEach(function(k){add(header,'th',self.historyLabel(k));});
+(d.history_events||[]).forEach(function(event){var row=doc.createElement('tr');table.appendChild(row);[event.created_at,self.historyLabel(event.action),event.amount,event.balance_after,event.sale_ref,event.actor].forEach(function(v){add(row,'td',v);});});
+popup.focus();
+popup.print();
+},
 openDeposit:function openDeposit(row){
 var _this3=this;
 axios.get("reservation-deposits/"+row.id).then(function(response){
@@ -5012,7 +5044,7 @@ md:"6"
 attrs:{
 md:"6"
 }
-},[_c("strong",[_vm._v(_vm._s(_vm.$t("new_ui_c70729a1b9")))]),_vm._v(" "+_vm._s(_vm.selectedDeposit.paid_at||"-"))])],1),_vm._v(" "),_c("hr"),_vm._v(" "),_c("h5",[_vm._v(_vm._s(_vm.$t("new_ui_59d63bad0e")))]),_vm._v(" "),_c("table",{
+},[_c("strong",[_vm._v(_vm._s(_vm.$t("new_ui_c70729a1b9")))]),_vm._v(" "+_vm._s(_vm.selectedDeposit.paid_at||"-"))])],1),_vm._v(" "),_c("hr"),_vm._v(" "),_c("div",{staticClass:"d-flex justify-content-between flex-wrap align-items-center"},[_c("h5",[_vm._v(_vm._s(_vm.historyLabel('title'))+" — "+_vm._s(_vm.selectedDeposit.root_ref))]),_c("b-button",{attrs:{size:"sm",variant:"outline-primary"},on:{click:_vm.printHistory}},[_vm._v(_vm._s(_vm.historyLabel('print')))])],1),_c("p",[_vm._v(_vm._s(_vm.historyLabel('original'))+": "+_vm._s(_vm.selectedDeposit.original_amount==null?_vm.historyLabel('unknown'):_vm.selectedDeposit.original_amount)+" | "+_vm._s(_vm.historyLabel('balance'))+": "+_vm._s(_vm.selectedDeposit.history_balance))]),!_vm.selectedDeposit.history_complete?_c("p",{staticClass:"text-warning"},[_vm._v(_vm._s(_vm.historyLabel('incomplete')))]):_vm._e(),_c("div",{staticClass:"table-responsive"},[_c("table",{staticClass:"table table-sm table-bordered"},[_c("thead",[_c("tr",_vm._l(['date','action','amount','balance','sale','actor'],function(key){return _c("th",{key:key},[_vm._v(_vm._s(_vm.historyLabel(key)))]);}),0)]),_c("tbody",_vm._l(_vm.selectedDeposit.history_events||[],function(event){return _c("tr",{key:event.id},[_c("td",[_vm._v(_vm._s(event.created_at))]),_c("td",[_vm._v(_vm._s(_vm.historyLabel(event.action)))]),_c("td",[_vm._v(_vm._s(event.amount))]),_c("td",[_vm._v(_vm._s(event.balance_after))]),_c("td",[_vm._v(_vm._s(event.sale_ref||'-'))]),_c("td",[_vm._v(_vm._s(event.actor||'-'))])]);}),0)])]),_vm._v(" "),_c("h5",[_vm._v(_vm._s(_vm.$t("new_ui_59d63bad0e")))]),_vm._v(" "),_c("table",{
 staticClass:"table table-sm table-bordered"
 },[_c("thead",[_c("tr",[_c("th",[_vm._v(_vm._s(_vm.$t("new_ui_15cf94ac2d")))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.$t("new_ui_d79fe04a04")))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.$t("new_ui_d94d702d83")))]),_vm._v(" "),_c("th",[_vm._v(_vm._s(_vm.$t("new_ui_4806563404")))])])]),_vm._v(" "),_c("tbody",_vm._l(_vm.selectedDeposit.logs||[],function(log,index){
 return _c("tr",{

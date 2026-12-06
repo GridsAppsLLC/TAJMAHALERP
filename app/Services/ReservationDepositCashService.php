@@ -27,6 +27,13 @@ class ReservationDepositCashService
      */
     public function payFromDeposits(Sale $sale, $actorId): float
     {
+        return DB::transaction(function () use ($sale, $actorId) {
+            return $this->consumeEligibleDeposits($sale, $actorId);
+        }, 10);
+    }
+
+    private function consumeEligibleDeposits(Sale $sale, $actorId): float
+    {
         $due = round((float) $sale->GrandTotal - (float) $sale->paid_amount, 2);
         $paid = 0;
 
@@ -35,11 +42,14 @@ class ReservationDepositCashService
                 break;
             }
             $use = min((float) $deposit->amount, $due);
+            $before = (float) $deposit->amount;
+            app(ReservationDepositHistory::class)->change($deposit, 'used', $before, round($before - $use, 2), $actorId, $sale);
 
             // A deposit larger than the invoice: the rest stays as a new active deposit
             // with the same receipt date/cashier, so the received totals do not change.
             if ($use < (float) $deposit->amount) {
                 $rest = $deposit->replicate();
+                $rest->root_deposit_id = $deposit->root_deposit_id ?: $deposit->id;
                 $rest->Ref = app('App\Http\Controllers\ReservationDepositController')->getNumberOrder();
                 $rest->amount = round($deposit->amount - $use, 2);
                 $rest->notes = 'باقي العربون ' . $deposit->Ref;
