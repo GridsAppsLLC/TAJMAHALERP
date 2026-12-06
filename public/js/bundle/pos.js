@@ -6587,23 +6587,11 @@ _this22.rewardSettings.is_enabled=false;
 }),"getResultValue",function getResultValue(result){
 return result.code+" "+"("+result.name+")";
 }),"Submit_SearchProduct",function Submit_SearchProduct(result){
-if(!this.hasAvailableStock(result)){
-this.$refs.autocomplete.value="";
+if(!result||!result.code){
 return;
 }
-this.product={};
-this.product.code=result.code;
-// this.product.stock = result.qte_sale;
-this.product.current=result.qte_sale;
-this.product.fix_stock=result.qte_available!==undefined&&result.qte_available!==null?result.qte_available:result.qte;
-if(result.qte_sale<1){
-this.product.quantity=result.qte_sale;
-}else {
-this.product.quantity=1;
-}
-this.product.product_variant_id=result.product_variant_id;
-this.Get_Product_Details(result,result.id);
-this.$refs.autocomplete.value="";
+this.Clear_Search_Input();
+this.Add_Scanned_Product(result);
 }),"Find_Scanned_Product",function Find_Scanned_Product(code){
 var exact_code=this.products_pos.filter(function(product){
 return product.code===code;
@@ -6647,9 +6635,13 @@ var code=(event.target.value||"").trim();
 if(code===""||this.sale.warehouse_id==""){
 return;
 }
+// Preserve keyboard-highlighted suggestions before barcode handling.
+var autocomplete=this.$refs.autocomplete;
+if(autocomplete&&autocomplete.core&&autocomplete.core.selectedIndex>-1){
+return;
+}
 var product=this.Find_Scanned_Product(code);
-// Enter on a suggestion, or text that still lists matches, stays a normal search
-if(!product&&(this.$refs.autocomplete.core.selectedIndex>-1||this.Matches_Product_List(code))){
+if(!product&&this.Matches_Product_List(code)){
 return;
 }
 event.preventDefault();
