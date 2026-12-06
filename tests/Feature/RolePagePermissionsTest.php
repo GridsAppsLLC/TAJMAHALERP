@@ -24,6 +24,9 @@ class RolePagePermissionsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        if (config('database.default') !== 'sqlite' || config('database.connections.sqlite.database') !== ':memory:') {
+            throw new \RuntimeException('Permission tests require isolated in-memory SQLite.');
+        }
 
         foreach (['permission_role', 'permissions', 'role_user', 'roles', 'users'] as $table) {
             Schema::dropIfExists($table);
@@ -147,29 +150,40 @@ class RolePagePermissionsTest extends TestCase
         app(CashierDiscrepancyController::class)->index($this->requestAs(['Pos_view']));
     }
 
-    public function test_cashier_sees_every_take_category_but_manages_only_their_own()
+    public function test_cashier_transaction_permissions_do_not_grant_category_management()
     {
-        Schema::dropIfExists('take_categories');
-        Schema::create('take_categories', function (Blueprint $table) {
-            $table->increments('id');
-            $table->integer('user_id');
-            $table->string('name');
-            $table->text('description')->nullable();
-            $table->timestamps();
-            $table->softDeletes();
-        });
-        DB::table('take_categories')->insert([
-            ['id' => 1, 'user_id' => 1, 'name' => 'هدايا'],
-            ['id' => 2, 'user_id' => 4, 'name' => 'ضيافة'],
-        ]);
-        DB::table('permissions')->insert(['name' => 'take_view']);
-
-        $request = $this->requestAs(['take_view']);
+        $permissions = ['expense_view', 'expense_add', 'expense_edit', 'expense_delete', 'take_view', 'take_add', 'take_edit', 'take_delete'];
+        foreach ($permissions as $name) {
+            DB::table('permissions')->insert(['name' => $name]);
+        }
+        $request = $this->requestAs($permissions);
         Auth::setUser($request->user());
-        $request->merge(['limit' => 10]);
+        $this->assertFalse($request->user()->hasAdminFeatureAccess());
+        $this->assertTrue($request->user()->roles()->first()->inRole('expense_edit'));
+        $this->assertTrue($request->user()->roles()->first()->inRole('take_edit'));
+        foreach ([app(\App\Http\Controllers\CategoryExpenseController::class), app(TakeCategoryController::class)] as $controller) {
+            foreach (['index', 'store', 'update', 'destroy', 'delete_by_selection'] as $method) {
+                try {
+                    $controller->{$method}($request, 1);
+                    $this->fail('Cashier must not manage categories: ' . $method);
+                } catch (HttpException $e) {
+                    $this->assertSame(403, $e->getStatusCode());
+                }
+            }
+        }
+    }
 
-        $rows = app(TakeCategoryController::class)->index($request)->getData(true)['take_categories'];
-
-        $this->assertSame([true, false], array_column($rows, 'can_manage'));
+    public function test_expense_category_policy_checks_admin_not_transaction_permissions()
+    {
+        $request = $this->requestAs([]);
+        $cashier = $request->user();
+        $policy = new \App\Policies\ExpenseCategoryPolicy();
+        foreach (['view', 'create', 'update', 'delete'] as $ability) {
+            $this->assertFalse($policy->{$ability}($cashier));
+        }
+        $cashier->username = 'admin';
+        foreach (['view', 'create', 'update', 'delete'] as $ability) {
+            $this->assertTrue($policy->{$ability}($cashier));
+        }
     }
 }

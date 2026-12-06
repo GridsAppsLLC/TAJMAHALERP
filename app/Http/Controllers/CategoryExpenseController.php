@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\ExpenseCategory;
-use App\Models\Role;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,9 +14,7 @@ class CategoryExpenseController extends BaseController
 
     public function index(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'view', ExpenseCategory::class);
-        $role = Auth::user()->roles()->first();
-        $view_records = Role::findOrFail($role->id)->inRole('record_view');
+        $this->assertCategoryAdmin($request);
         // How many items do you want to display.
         $perPage = $request->limit;
         $pageStart = \Request::get('page', 1);
@@ -29,11 +26,6 @@ class CategoryExpenseController extends BaseController
 
         // Check If User Has Permission View  All Records
         $ExpenseCategory = ExpenseCategory::where('deleted_at', '=', null)
-            ->where(function ($query) use ($view_records) {
-                if (!$view_records) {
-                    return $query->where('user_id', '=', Auth::user()->id);
-                }
-            })
             ->where(function ($query) use ($request) {
                 return $query->when($request->filled('search'), function ($query) use ($request) {
                     return $query->where('name', 'LIKE', "%{$request->search}%")
@@ -58,7 +50,7 @@ class CategoryExpenseController extends BaseController
 
     public function store(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'create', ExpenseCategory::class);
+        $this->assertCategoryAdmin($request);
 
         request()->validate([
             'name' => 'required',
@@ -75,25 +67,19 @@ class CategoryExpenseController extends BaseController
 
     //------------ function show -----------\\
 
-    public function show($id){
-    //
-
+    public function show(Request $request, $id)
+    {
+        $this->assertCategoryAdmin($request);
+        return response()->json(ExpenseCategory::whereNull('deleted_at')->findOrFail($id));
     }
 
     //-------------- Update Category ---------------\\
 
     public function update(Request $request, $id)
     {
-        $this->authorizeForUser($request->user('api'), 'update', ExpenseCategory::class);
-        $role = Auth::user()->roles()->first();
-        $view_records = Role::findOrFail($role->id)->inRole('record_view');
+        $this->assertCategoryAdmin($request);
         $ExpenseCategory = ExpenseCategory::findOrFail($id);
 
-        // Check If User Has Permission view All Records
-        if (!$view_records) {
-            // Check If User->id === ExpenseCategory->id
-            $this->authorizeForUser($request->user('api'), 'check_record', $ExpenseCategory);
-        }
 
         request()->validate([
             'name' => 'required',
@@ -112,16 +98,9 @@ class CategoryExpenseController extends BaseController
 
     public function destroy(Request $request, $id)
     {
-        $this->authorizeForUser($request->user('api'), 'delete', ExpenseCategory::class);
-        $role = Auth::user()->roles()->first();
-        $view_records = Role::findOrFail($role->id)->inRole('record_view');
+        $this->assertCategoryAdmin($request);
         $ExpenseCategory = ExpenseCategory::findOrFail($id);
 
-        // Check If User Has Permission view All Records
-        if (!$view_records) {
-            // Check If User->id === ExpenseCategory->id
-            $this->authorizeForUser($request->user('api'), 'check_record', $ExpenseCategory);
-        }
         $ExpenseCategory->update([
             'deleted_at' => Carbon::now(),
         ]);
@@ -133,19 +112,12 @@ class CategoryExpenseController extends BaseController
 
     public function delete_by_selection(Request $request)
     {
-        $this->authorizeForUser($request->user('api'), 'delete', ExpenseCategory::class);
+        $this->assertCategoryAdmin($request);
         $selectedIds = $request->selectedIds;
-        $role = Auth::user()->roles()->first();
-        $view_records = Role::findOrFail($role->id)->inRole('record_view');
 
         foreach ($selectedIds as $category_id) {
             $ExpenseCategory = ExpenseCategory::findOrFail($category_id);
 
-            // Check If User Has Permission view All Records
-            if (!$view_records) {
-                // Check If User->id === ExpenseCategory->id
-                $this->authorizeForUser($request->user('api'), 'check_record', $ExpenseCategory);
-            }
             $ExpenseCategory->update([
                 'deleted_at' => Carbon::now(),
             ]);
@@ -153,4 +125,12 @@ class CategoryExpenseController extends BaseController
         return response()->json(['success' => true], 200);
     }
 
+
+    private function assertCategoryAdmin(Request $request): void
+    {
+        $user = $request->user('api');
+        if (!$user || !$user->hasAdminFeatureAccess()) {
+            abort(403);
+        }
+    }
 }

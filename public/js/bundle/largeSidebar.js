@@ -3651,7 +3651,7 @@ to:"/app/expenses/list"
 staticClass:"nav-icon i-Money-2"
 }),_vm._v(" "),_c("span",{
 staticClass:"item-name"
-},[_vm._v(_vm._s(_vm.$t("ListExpenses")))])])],1):_vm._e(),_vm._v(" "),_vm.currentUserPermissions&&_vm.currentUserPermissions.includes("expense_view")?_c("li",{
+},[_vm._v(_vm._s(_vm.$t("ListExpenses")))])])],1):_vm._e(),_vm._v(" "),_vm.currentUserPermissions&&_vm.currentUserPermissions.includes("financial_categories_admin")?_c("li",{
 staticClass:"nav-item"
 },[_c("router-link",{
 attrs:{
@@ -3692,7 +3692,7 @@ to:"/app/takes/list"
 staticClass:"nav-icon i-Coins-3"
 }),_vm._v(" "),_c("span",{
 staticClass:"item-name"
-},[_vm._v(_vm._s(_vm.$t("ListTakes")))])])],1):_vm._e(),_vm._v(" "),_vm.currentUserPermissions&&_vm.currentUserPermissions.includes("take_view")?_c("li",{
+},[_vm._v(_vm._s(_vm.$t("ListTakes")))])])],1):_vm._e(),_vm._v(" "),_vm.currentUserPermissions&&_vm.currentUserPermissions.includes("financial_categories_admin")?_c("li",{
 staticClass:"nav-item"
 },[_c("router-link",{
 attrs:{

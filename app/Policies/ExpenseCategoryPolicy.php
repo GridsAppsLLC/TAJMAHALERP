@@ -4,7 +4,6 @@ namespace App\Policies;
 
 use App\Models\ExpenseCategory;
 use App\Models\User;
-use App\Models\Permission;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class ExpenseCategoryPolicy
@@ -31,8 +30,7 @@ class ExpenseCategoryPolicy
      */
     public function view(User $user)
     {
-        $permission = Permission::where('name', 'expense_view')->first();
-        return $user->hasRole($permission->roles);
+        return $user->hasAdminFeatureAccess();
     }
 
     /**
@@ -44,8 +42,7 @@ class ExpenseCategoryPolicy
 
     public function create(User $user)
     {
-        $permission = Permission::where('name', 'expense_add')->first();
-        return $user->hasRole($permission->roles);
+        return $user->hasAdminFeatureAccess();
     }
 
     /**
@@ -57,8 +54,7 @@ class ExpenseCategoryPolicy
      */
     public function update(User $user)
     {
-        $permission = Permission::where('name', 'expense_edit')->first();
-        return $user->hasRole($permission->roles);
+        return $user->hasAdminFeatureAccess();
     }
 
     /**
@@ -70,13 +66,12 @@ class ExpenseCategoryPolicy
      */
     public function delete(User $user)
     {
-        $permission = Permission::where('name', 'expense_delete')->first();
-        return $user->hasRole($permission->roles);
+        return $user->hasAdminFeatureAccess();
     }
 
     public function check_record(User $user, $expenseCategory)
     {
-        return $user->id === $expenseCategory->user_id;
+        return $user->hasAdminFeatureAccess();
     }
 
     /**

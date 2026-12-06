@@ -91,7 +91,13 @@ class UserController extends BaseController
         $user['logo'] = Setting::first()->logo;
         $user['footer'] = Setting::first()->footer;
         $user['developed_by'] = Setting::first()->developed_by;
-        $permissions = Auth::user()->roles()->first()->permissions->pluck('name');
+        // This is a derived capability, not a configurable cashier permission.
+        $permissions = Auth::user()->roles()->first()->permissions->pluck('name')
+            ->reject(function ($permission) { return $permission === 'financial_categories_admin'; })
+            ->values();
+        if (Auth::user()->hasAdminFeatureAccess()) {
+            $permissions->push('financial_categories_admin');
+        }
         if (Auth::user()->hasEmployeePurchaseAccess()) {
             $permissions = $permissions->merge([
                 'employee_purchases_view',

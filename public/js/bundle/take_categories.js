@@ -3538,6 +3538,10 @@ _this7.$swal(_this7.$t("Delete.Failed"),_this7.$t("Delete.Therewassomethingwrong
 
 created:function created(){
 var _this8=this;
+if(!this.currentUserPermissions||!this.currentUserPermissions.includes("financial_categories_admin")){
+this.$router.replace({name:"index_take"});
+return;
+}
 this.Get_Categories(1);
 Fire.$on("Create_Take_Category",function(){
 _this8.Get_Categories(_this8.serverParams.page);
@@ -3605,7 +3609,7 @@ on:{
 scopedSlots:_vm._u([{
 key:"table-row",
 fn:function fn(props){
-return [props.column.field=="actions"?_c("span",[props.row.can_manage&&_vm.currentUserPermissions&&_vm.currentUserPermissions.includes("take_edit")?_c("a",{
+return [props.column.field=="actions"?_c("span",[props.row.can_manage&&_vm.currentUserPermissions&&_vm.currentUserPermissions.includes("financial_categories_admin")?_c("a",{
 directives:[{
 name:"b-tooltip",
 rawName:"v-b-tooltip.hover",
@@ -3623,7 +3627,7 @@ return _vm.Edit_Category(props.row);
 }
 },[_c("i",{
 staticClass:"i-Edit text-25 text-success"
-})]):_vm._e(),_vm._v(" "),props.row.can_manage&&_vm.currentUserPermissions&&_vm.currentUserPermissions.includes("take_delete")?_c("a",{
+})]):_vm._e(),_vm._v(" "),props.row.can_manage&&_vm.currentUserPermissions&&_vm.currentUserPermissions.includes("financial_categories_admin")?_c("a",{
 directives:[{
 name:"b-tooltip",
 rawName:"v-b-tooltip.hover",
@@ -3662,7 +3666,7 @@ attrs:{
 slot:"table-actions"
 },
 slot:"table-actions"
-},[_vm.currentUserPermissions&&_vm.currentUserPermissions.includes("take_add")?_c("b-button",{
+},[_vm.currentUserPermissions&&_vm.currentUserPermissions.includes("financial_categories_admin")?_c("b-button",{
 attrs:{
 size:"sm",
 variant:"primary ripple m-1"

@@ -59,7 +59,7 @@ jobs:
       - name: Run focused PHPUnit regressions
         run: |
           test ! -f bootstrap/cache/config.php
-          vendor/bin/phpunit --filter 'EmployeePurchaseClientMappingTest|PurchaseEmployeeTest|ClientPhoneRulesTest|SaleRefTest|QuotationSaleLinkTest|RewardPointsTest'
+          vendor/bin/phpunit --filter 'EmployeePurchaseClientMappingTest|PurchaseEmployeeTest|ClientPhoneRulesTest|SaleRefTest|QuotationSaleLinkTest|RewardPointsTest|RolePagePermissionsTest'
       - name: Run MySQL migration and mapping smoke checks
         env:
           DB_CONNECTION: mysql
