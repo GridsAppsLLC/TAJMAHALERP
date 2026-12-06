@@ -152,8 +152,8 @@ class ReservationDepositTest extends TestCase
             $table->timestamps();
         });
 
-        Gate::before(function () {
-            return true;
+        Gate::before(function ($user) {
+            return in_array($user->username, ['cashier_first', 'cashier_second', 'ordinary_cashier']) ? false : true;
         });
     }
 
@@ -277,6 +277,15 @@ class ReservationDepositTest extends TestCase
             ->update(['name' => 'Cashier', 'label' => 'Cashier']);
         \DB::table('permission_role')->whereIn('role_id', [$first->role_id, $second->role_id])->delete();
 
+        $permissionId = \DB::table('permissions')->insertGetId(['name' => 'reservation_deposits_admin', 'label' => 'Deposits']);
+        foreach ([$first, $second] as $user) {
+            \DB::table('permission_role')->insert(['permission_id' => $permissionId, 'role_id' => $user->role_id]);
+        }
+        $first = $first->fresh();
+        $second = $second->fresh();
+        $this->assertFalse($second->hasAdminFeatureAccess());
+        $this->assertTrue($second->hasFeaturePermission('reservation_deposits_admin'));
+
         $client = Client::create(['name' => 'Shared client', 'code' => 17, 'phone' => '0598000001']);
         $deposit = ReservationDeposit::create([
             'Ref' => 'DEP_SHARED', 'client_id' => $client->id, 'received_by' => $first->id,
@@ -307,8 +316,14 @@ class ReservationDepositTest extends TestCase
         \DB::table('roles')->where('id', $cashier->role_id)->update(['name' => 'Cashier', 'label' => 'Cashier']);
         \DB::table('permission_role')->where('role_id', $cashier->role_id)->delete();
         $cashier = $cashier->fresh();
-        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
-        $this->controller()->refund($this->request($cashier, ['refund_reason' => 'test']), 1);
+        foreach (['index', 'show', 'refund'] as $action) {
+            try {
+                $this->controller()->{$action}($this->request($cashier, ['refund_reason' => 'test']), 1);
+                $this->fail('Unauthorized deposit action was allowed: ' . $action);
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                $this->assertSame(403, $e->getStatusCode());
+            }
+        }
     }
 
     private function controller(): ReservationDepositController
