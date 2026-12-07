@@ -94,6 +94,12 @@
                 <b-button size="sm" variant="outline-primary" class="mr-1" @click="sortSignedAmount('desc')">{{$t('new_ui_070521f0f9')}} ↓</b-button>
                 <b-button size="sm" variant="outline-primary" @click="sortSignedAmount('asc')">{{$t('new_ui_070521f0f9')}} ↑</b-button>
             </div>
+            <div v-show="showTopScrollbar" ref="topScrollbar" role="region" tabindex="0"
+                 :aria-label="$t('new_ui_865491a2c5')" @scroll="syncTableFromTop"
+                 style="width:100%;overflow-x:auto;overflow-y:hidden;margin-bottom:8px">
+                <div :style="{width: tableScrollWidth + 'px', height: '1px'}"></div>
+            </div>
+            <div ref="horizontalTable">
             <vue-good-table
                 mode="remote"
                 :columns="columns"
@@ -126,6 +132,7 @@
                     </span>
                 </template>
             </vue-good-table>
+            </div>
             <div class="mt-3 font-weight-bold">{{$t('new_ui_88c6f01113')}} {{formatNumber(total_amount)}} {{$t('new_ui_ca4c554bd8')}}</div>
         </b-card>
         <b-modal id="cash-edit-modal" :title="$t('new_ui_b4f76c3aa2')" hide-footer :no-close-on-backdrop="editSaving">
@@ -147,9 +154,11 @@
 
 <script>
 import NProgress from "nprogress";
+import horizontalTableScroll from "../shared/horizontalTableScroll";
 import {mapGetters} from "vuex";
 
 export default {
+    mixins: [horizontalTableScroll],
     metaInfo: {
         title: "Cash Movements"
     },
