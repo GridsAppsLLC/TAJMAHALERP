@@ -673,11 +673,11 @@ export default {
                     <head>
                         <meta charset="UTF-8">
                         <style>
-                            @page { size: auto; margin: 2mm; }
+                            @page { size: auto; margin: 2mm 0.13in; }
                             html, body { width: auto; min-height: 0; margin: 0; padding: 0; direction: rtl; }
                             body { font-family: Arial, Tahoma, sans-serif; color: #111; }
                             * { box-sizing: border-box; }
-                            .employee-print-invoice { width: 100%; max-width: 70mm; margin: 0 auto; padding: 0 1mm; direction: rtl; }
+                            .employee-print-invoice { width: 100%; max-width: 72mm; margin: 0 auto; padding: 0; direction: rtl; }
                             .print-header { text-align: center; border-bottom: 1px solid #111; padding-bottom: 4px; margin-bottom: 5px; }
                             .print-header img { width: 38mm; height: 24mm; object-fit: contain; display: block; margin: 0 auto 1mm; }
                             .print-header h2 { font-size: 15px; margin: 0 0 2px; line-height: 1.25; }
