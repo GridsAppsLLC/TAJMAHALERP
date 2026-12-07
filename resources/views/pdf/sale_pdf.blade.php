@@ -103,7 +103,7 @@
                </tr>
                @if(($sale['loyalty_discount'] ?? 0) > 0)
                <tr>
-                  <td>Loyalty Points Discount</td>
+                  <td><span dir="rtl">خصم نقاط</span></td>
                   <td>{{$symbol}} {{number_format($sale['loyalty_discount'], 2, '.', '')}}</td>
                </tr>
                @endif
