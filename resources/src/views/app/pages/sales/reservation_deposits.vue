@@ -341,6 +341,8 @@ doc.title=this.historyLabel('title')+' '+d.root_ref;
 doc.documentElement.dir=String(this.$i18n.locale).toLowerCase().indexOf('ar')===0?'rtl':'ltr';
 var style=doc.createElement('style');
 style.textContent='body{font:14px Arial,sans-serif;margin:28px;color:#111} h1{font-size:20px} table{border-collapse:collapse;width:100%;margin-top:16px} td,th{border:1px solid #aaa;padding:7px;text-align:start} tr{break-inside:avoid} @media print{body{margin:10mm}}';
+// Print margins are defined in the document, not browser history.
+style.textContent += '@page{margin-left:0.13in;margin-right:0.13in} @media print{body{margin-left:0;margin-right:0}}';
 doc.head.appendChild(style);
 var add=function(parent,tag,value){var el=doc.createElement(tag);el.textContent=value==null?'—':String(value);parent.appendChild(el);return el;};
 add(doc.body,'h1',this.historyLabel('title')+' — '+(d.root_ref||d.Ref));
