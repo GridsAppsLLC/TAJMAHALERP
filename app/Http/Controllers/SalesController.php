@@ -947,6 +947,7 @@ class SalesController extends BaseController
         $sale_details['discount'] = $sale_data->discount;
         $sale_details['loyalty_discount'] = app(RewardsService::class)->redeemedValueForSale($sale_data);
         $sale_details['shipping'] = $sale_data->shipping;
+        $sale_details['type_sale'] = $sale_data->type_sale;
         $sale_details['tax_rate'] = $sale_data->tax_rate;
         $sale_details['TaxNet'] = $sale_data->TaxNet;
         $sale_details['client_name'] = $sale_data['client']->name;
@@ -1184,6 +1185,7 @@ class SalesController extends BaseController
         $sale['discount'] = number_format($sale_data->discount, 2, '.', '');
         $sale['loyalty_discount'] = app(RewardsService::class)->redeemedValueForSale($sale_data);
         $sale['shipping'] = number_format($sale_data->shipping, 2, '.', '');
+        $sale['type_sale'] = $sale_data->type_sale;
         $sale['statut'] = $sale_data->statut;
         $sale['Ref'] = $sale_data->Ref;
         $sale['date'] = $sale_data->date;
