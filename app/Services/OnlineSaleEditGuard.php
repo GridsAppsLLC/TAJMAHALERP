@@ -8,6 +8,22 @@ use Illuminate\Validation\ValidationException;
 
 class OnlineSaleEditGuard
 {
+    // Reject unsupported charges before creating a sale or mutating stock/payments.
+    public static function shippingForNewSale(string $type, $shipping)
+    {
+        if ($type !== Sale::$Sale_TYPE_ONLINE) {
+            return $shipping;
+        }
+
+        if ($shipping !== null && (!is_numeric($shipping) || !is_finite((float) $shipping) || (float) $shipping != 0.0)) {
+            throw ValidationException::withMessages([
+                'shipping' => 'الشحن غير متاح لفواتير الأونلاين الجديدة.',
+            ]);
+        }
+
+        return 0;
+    }
+
     public static function validate(Sale $sale, Request $request): void
     {
         if ($sale->type_sale !== Sale::$Sale_TYPE_ONLINE) {
