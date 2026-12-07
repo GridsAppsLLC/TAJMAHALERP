@@ -627,7 +627,7 @@ export default {
                             p { margin: 1px 0; font-size: 10px; }
                             .invoice-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 5px 0; }
                             .invoice-meta div { border: 1px solid #222; padding: 3px; min-width: 0; }
-                            .invoice-meta span { display: block; font-size: 11px; color: #555; font-weight: 700; }
+                            .invoice-meta span { display: block; font-size: 12px; color: #000; font-weight: 900; line-height: 1.3; }
                             .invoice-meta strong { display: block; font-size: 10px; margin-top: 1px; word-break: break-word; }
                             table { border-collapse: collapse; width: 100%; max-width: 100%; margin-top: 5px; table-layout: fixed; page-break-inside: avoid; break-inside: avoid; }
                             tr, th, td { page-break-inside: avoid; break-inside: avoid; }
@@ -637,7 +637,7 @@ export default {
                             .invoice-table th:nth-child(3), .invoice-table td:nth-child(3) { width: 17%; }
                             .invoice-table th:nth-child(4), .invoice-table td:nth-child(4) { width: 17%; }
                             .invoice-table th:nth-child(5), .invoice-table td:nth-child(5) { width: 19%; }
-                            th, .invoice-totals td:first-child { background: #eee; font-weight: bold; }
+                            th, .invoice-totals td:first-child { background: #fff; color: #000; font-weight: 900; }
                             .invoice-totals { margin-top: 4px; page-break-before: avoid; break-before: avoid; page-break-inside: avoid; break-inside: avoid; }
                             .invoice-totals td:first-child { width: 64%; }
                             .invoice-totals td:last-child { width: 36%; }
