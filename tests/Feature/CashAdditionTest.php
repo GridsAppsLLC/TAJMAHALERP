@@ -230,6 +230,57 @@ class CashAdditionTest extends TestCase
         $this->assertSame('180.00', $history[1]['after']['amount']);
     }
 
+    public function test_cashier_cannot_edit_or_read_other_cashier_history_without_record_view(): void
+    {
+        $admin = $this->createUser();
+        $admin->update(['username' => 'admin']);
+        $id = $this->controller()->store($this->request($admin, ['amount' => 150, 'reason' => 'Original']))->getData(true)['id'];
+        $row = CashAddition::findOrFail($id);
+        $cashier = $this->createUser();
+        $cashier->setRelation('roles', collect([new class {
+            public $name = 'Cashier';
+            public $label = 'Cashier';
+            public function inRole($permission) { return $permission === 'take_edit'; }
+        }]));
+        $payload = ['amount' => '190', 'reason' => 'Correction', 'edit_reason' => 'Count correction', 'edit_version' => $this->version($row)];
+        foreach (['update', 'editHistory'] as $action) {
+            try {
+                $this->controller()->$action($this->request($cashier, $payload), $id);
+                $this->fail('Unscoped cashier access was accepted');
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                $this->assertSame(403, $e->getStatusCode());
+            }
+        }
+        $this->assertSame(150.0, $row->fresh()->amount);
+        $this->assertDatabaseMissing('cash_addition_edits', ['cash_addition_id' => $id]);
+    }
+
+    public function test_edit_requires_nonempty_reason_and_cannot_change_cancelled_movement(): void
+    {
+        $admin = $this->createUser();
+        $admin->update(['username' => 'admin']);
+        $id = $this->controller()->store($this->request($admin, ['amount' => 150, 'reason' => 'Original']))->getData(true)['id'];
+        $row = CashAddition::findOrFail($id);
+        $payload = ['amount' => '190', 'reason' => 'Correction', 'edit_reason' => '   ', 'edit_version' => $this->version($row)];
+        try {
+            $this->controller()->update($this->request($admin, $payload), $id);
+            $this->fail('A blank correction reason was accepted');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('edit_reason', $e->errors());
+        }
+        $row->update(['status' => CashAddition::STATUS_CANCELED]);
+        $payload['edit_reason'] = 'Count correction';
+        $payload['edit_version'] = $this->version($row->fresh());
+        try {
+            $this->controller()->update($this->request($admin, $payload), $id);
+            $this->fail('Cancelled movement edit was accepted');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('amount', $e->errors());
+        }
+        $this->assertSame(150.0, $row->fresh()->amount);
+        $this->assertDatabaseMissing('cash_addition_edits', ['cash_addition_id' => $id]);
+    }
+
     private function version(CashAddition $row): string
     {
         $method = new \ReflectionMethod(CashAdditionController::class, 'editVersion');
