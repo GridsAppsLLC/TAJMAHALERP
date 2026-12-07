@@ -21,6 +21,7 @@ for (const [label, code, compiled] of [['source',source,false]]) {
         const calls = [];
         const state = {
             sale: {warehouse_id: 1},
+            unlockScanAudio() {},
             $refs: {autocomplete: {core: {selectedIndex}}},
             Find_Scanned_Product() { return exact; },
             Matches_Product_List() { return matches; },
