@@ -1536,6 +1536,8 @@
                 SearchProduct: "",
                 SearchBarcode: "",
                 scan_pending: {},
+                scan_generation: 0,
+                scan_lookups: 0,
                 search_selection: null,
                 scan_cleared: false,
                 product_details_cache: {},
@@ -2293,6 +2295,12 @@
 
             //---------------------- Event Select Warehouse ------------------------------\\
             Selected_Warehouse(value) {
+                // Pending responses belong to the previous cart/warehouse.
+                this.scan_generation++;
+                this.scan_pending = {};
+                this.scan_lookups = 0;
+                this.products_pos = [];
+                this.Clear_Search_Input();
                 this.Get_Products_By_Warehouse(value);
                 this.getProducts(1);
             },
@@ -2356,10 +2364,13 @@
             //------------------------------------ Get Products By Warehouse -------------------------\\
 
             Get_Products_By_Warehouse(id) {
+                const generation = this.scan_generation;
                 return axios
                     .get("Products/Warehouse/" + id + "?stock=" + 1)
                     .then(response => {
-                        this.products_pos = response.data;
+                        if (generation === this.scan_generation && String(id) === String(this.sale.warehouse_id)) {
+                            this.products_pos = response.data;
+                        }
                     })
                     .catch(response => {
                     });
@@ -2628,6 +2639,10 @@
 
             //-- check Qty of  details order if Null or zero
             verifiedForm() {
+                if (Object.keys(this.scan_pending).length || this.scan_lookups > 0) {
+                    this.makeToast("warning", "يرجى انتظار اكتمال إضافة المنتجات إلى الفاتورة.", this.$t("Warning"));
+                    return false;
+                }
                 if (this.details.length <= 0) {
                     this.makeToast(
                         "warning",
@@ -2948,11 +2963,13 @@
             Get_Product_Details(product, product_id) {
                 // keep this request's product even if another scan starts meanwhile
                 const target = this.product;
+                const generation = this.scan_generation;
                 const cached = this.product_details_cache[product_id];
                 const request = cached
                     ? Promise.resolve({data: cached})
                     : axios.get("Products/" + product_id);
                 request.then(response => {
+                    if (generation !== this.scan_generation) return;
                     this.product_details_cache[product_id] = response.data;
                     this.product = target;
                     this.product.discount = 0;
@@ -2982,6 +2999,7 @@
                     // Complete the animation of theprogress bar.
                     NProgress.done();
                 }).catch(() => {
+                    if (generation !== this.scan_generation) return;
                     delete this.scan_pending[product.code];
                     this.playScanFeedback("error");
                     this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
@@ -3311,7 +3329,7 @@
                 if (autocomplete.$refs.input) {
                     autocomplete.$refs.input.value = "";
                 }
-                autocomplete.core.hideResults();
+                if (autocomplete.core && autocomplete.core.hideResults) autocomplete.core.hideResults();
                 this.scan_cleared = true;
             },
 
@@ -3381,9 +3399,12 @@
 
             // The POS list only holds products in stock, so ask the server why this code is missing
             Check_Unavailable_Barcode(code) {
-                axios
+                const generation = this.scan_generation;
+                this.scan_lookups++;
+                return axios
                     .get("pos/barcode-status", {params: {code: code, warehouse_id: this.sale.warehouse_id}})
                     .then(({data}) => {
+                        if (generation !== this.scan_generation) return;
                         if (data.status === "unknown") {
                             this.playScanFeedback("unknown");
                             this.Show_Center_Alert("danger", this.$t("Barcode_Not_Defined") + " : " + code, this.$t("Warning"), true);
@@ -3392,7 +3413,8 @@
                             this.Show_Center_Alert("danger", this.$t("Barcode_Out_Of_Stock") + " : " + data.name, this.$t("Warning"), true);
                         } else {
                             // Restocked after this screen loaded
-                            this.Get_Products_By_Warehouse(this.sale.warehouse_id).then(() => {
+                            return this.Get_Products_By_Warehouse(this.sale.warehouse_id).then(() => {
+                                if (generation !== this.scan_generation) return;
                                 const product = this.Find_Scanned_Product(data.code);
                                 if (product) {
                                     this.Add_Scanned_Product(product);
@@ -3400,15 +3422,15 @@
                                     this.playScanFeedback("error");
                                     this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
                                 }
-                            }).catch(() => {
-                                this.playScanFeedback("error");
-                                this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
                             });
                         }
                     })
                     .catch(() => {
+                        if (generation !== this.scan_generation) return;
                         this.playScanFeedback("error");
                         this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
+                    }).finally(() => {
+                        if (generation === this.scan_generation) this.scan_lookups--;
                     });
             },
 
@@ -3615,6 +3637,10 @@
         },
 
         beforeDestroy() {
+            this.scan_generation++;
+            if (this._scanAudioContext) {
+                try { this._scanAudioContext.close().catch(() => {}); } catch (_) {}
+            }
             document.removeEventListener("keydown", this.Handle_Sticky_Alert_Keys, true);
             clearTimeout(this.centerAlertTimer);
         }
