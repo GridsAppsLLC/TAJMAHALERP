@@ -959,7 +959,7 @@
                                     </td>
                                 </tr>
 
-                                <tr style="margin-top:10px" v-if="invoice_pos.sale.type_sale === 'online'">
+                                <tr style="margin-top:10px" v-if="invoice_pos.sale.type_sale === 'online' && Number(invoice_pos.sale.shipping) !== 0">
                                     <td style="text-align:center;border: 1px solid black;background: rgb(238, 238, 238);"
                                         colspan="3" class="total">{{ $t('Shipping') }}
                                     </td>
