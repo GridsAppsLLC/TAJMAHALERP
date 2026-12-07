@@ -144,7 +144,7 @@
                                     <td>خصم نقاط الولاء / Loyalty Points Discount</td>
                                     <td>{{currentUser.currency}} {{formatNumber(sale.loyalty_discount,2)}}</td>
                                 </tr>
-                                <tr>
+                                <tr v-if="sale.type_sale !== 'online' || Number(sale.shipping) !== 0">
                                     <td>{{$t('Shipping')}}</td>
                                     <td>{{currentUser.currency}} {{formatNumber(sale.shipping,2)}}</td>
                                 </tr>
