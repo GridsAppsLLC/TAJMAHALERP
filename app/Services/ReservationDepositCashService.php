@@ -32,7 +32,7 @@ class ReservationDepositCashService
                                 if ($includeElapsed) {
                                     $status->orWhere(function ($elapsed) {
                                         $elapsed->where('status', Reservation::STATUS_ACTIVE)
-                                            ->whereNotNull('expires_at')->where('expires_at', '<', now());
+                                            ->whereNotNull('expires_at')->where('expires_at', '<=', now());
                                     });
                                 }
                             });
@@ -53,7 +53,7 @@ class ReservationDepositCashService
             // No cash movement is created merely by expiry, and a delivered booking cannot qualify.
             Reservation::where('client_id', $sale->client_id)
                 ->where('status', Reservation::STATUS_ACTIVE)->whereNull('sale_id')
-                ->whereNotNull('expires_at')->where('expires_at', '<', now())
+                ->whereNotNull('expires_at')->where('expires_at', '<=', now())
                 ->update(['status' => Reservation::STATUS_EXPIRED]);
 
             return $this->consumeEligibleDeposits($sale, $actorId);
