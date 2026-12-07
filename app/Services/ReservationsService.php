@@ -165,11 +165,12 @@ class ReservationsService
         }
     }
 
-    public function expireOldReservations()
+    public function expireOldReservations(): int
     {
-        Reservation::where('status', Reservation::STATUS_ACTIVE)
+        return Reservation::where('status', Reservation::STATUS_ACTIVE)
+            ->whereNull('sale_id')
             ->whereNotNull('expires_at')
-            ->where('expires_at', '<', Carbon::now())
+            ->where('expires_at', '<=', Carbon::now())
             ->update(['status' => Reservation::STATUS_EXPIRED]);
     }
 
