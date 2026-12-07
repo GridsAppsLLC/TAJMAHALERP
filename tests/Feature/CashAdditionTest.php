@@ -207,6 +207,29 @@ class CashAdditionTest extends TestCase
         $this->controller()->update($this->request($cashier, []), 1);
     }
 
+    public function test_authorized_cashier_can_edit_own_movement_and_read_append_only_history(): void
+    {
+        $cashier = $this->createUser();
+        $cashier->setRelation('roles', collect([new class {
+            public $name = 'Cashier';
+            public $label = 'Cashier';
+            public function inRole($permission) { return $permission === 'take_edit'; }
+        }]));
+        $id = $this->controller()->store($this->request($cashier, ['amount' => 150, 'reason' => 'Original']))->getData(true)['id'];
+        $row = CashAddition::findOrFail($id);
+        foreach (['175.25', '180.00'] as $amount) {
+            $this->controller()->update($this->request($cashier, [
+                'amount' => $amount, 'reason' => 'Corrected', 'edit_reason' => 'Count correction',
+                'edit_version' => $this->version($row->fresh()),
+            ]), $id);
+        }
+        $history = $this->controller()->editHistory($this->request($cashier, []), $id)->getData(true)['history'];
+        $this->assertCount(2, $history);
+        $this->assertSame('150.00', $history[0]['before']['amount']);
+        $this->assertSame('175.25', $history[1]['before']['amount']);
+        $this->assertSame('180.00', $history[1]['after']['amount']);
+    }
+
     private function version(CashAddition $row): string
     {
         $method = new \ReflectionMethod(CashAdditionController::class, 'editVersion');

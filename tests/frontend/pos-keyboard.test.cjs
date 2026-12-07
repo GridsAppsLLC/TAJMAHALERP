@@ -21,7 +21,10 @@ for (const [label, code, compiled] of [['source',source,false]]) {
         const calls = [];
         const state = {
             sale: {warehouse_id: 1},
+            unlockScanAudio() {},
             $refs: {autocomplete: {core: {selectedIndex}}},
+            search_selection: null,
+            Submit_SearchProduct: submit,
             Find_Scanned_Product() { return exact; },
             Matches_Product_List() { return matches; },
             Clear_Search_Input() { calls.push('clear'); },
@@ -36,6 +39,18 @@ for (const [label, code, compiled] of [['source',source,false]]) {
         assert.deepEqual(f.calls,[]);
         submit.call(f.state,{code:'chosen'});
         assert.deepEqual(f.calls,['clear','chosen']);
+    });
+    test(label+' highlighted current name result is submitted exactly once',()=>{
+        const f=fixture(0,null,true);
+        f.state.search_selection={input:'123',result:{code:'chosen'}};
+        scan.call(f.state,f.event);
+        assert.deepEqual(f.calls,['prevent','stop','clear','chosen']);
+    });
+    test(label+' stale selection cannot override a new exact barcode',()=>{
+        const f=fixture(-1,{code:'123'},false);
+        f.state.search_selection={input:'old',result:{code:'wrong'}};
+        scan.call(f.state,f.event);
+        assert.deepEqual(f.calls,['prevent','stop','clear','123']);
     });
     test(label+' direct barcode still enters scan queue',()=>{
         const f=fixture(-1,{code:'123'},false);

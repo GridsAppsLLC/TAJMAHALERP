@@ -531,6 +531,26 @@ class ReservationDepositTest extends TestCase
         $this->assertSame(100.0, (float) $this->cashierReport($user)['deposits_received_total']);
     }
 
+    public function test_scheduler_expires_booking_and_preserves_deposit_balance_idempotently(): void
+    {
+        $this->createDeliveryTables();
+        [$user, $reservation, $deposit] = $this->cashFixture();
+        $cash = app(\App\Services\ReservationDepositCashService::class);
+        $cash->sync($deposit);
+        $reservation->update(['expires_at' => now()->addHour()]);
+        $this->artisan('reservations:expire')->assertExitCode(0);
+        $this->assertSame(Reservation::STATUS_ACTIVE, $reservation->fresh()->status);
+        $this->assertSame(0.0, (float) $cash->clientDeposits($reservation->client_id)->sum('amount'));
+        $reservation->update(['expires_at' => now()->subMinute()]);
+        $this->artisan('reservations:expire')->assertExitCode(0);
+        $this->artisan('reservations:expire')->assertExitCode(0);
+        $this->assertSame(Reservation::STATUS_EXPIRED, $reservation->fresh()->status);
+        $this->assertSame(20.5, (float) $cash->clientDeposits($reservation->client_id)->sum('amount'));
+        $this->assertSame(20.5, $this->cashBalance());
+        $this->assertSame(1, \App\Models\CashAddition::count());
+        $this->assertSame(1, ReservationDeposit::where('reservation_id', $reservation->id)->count());
+    }
+
     public function test_elapsed_booking_deposit_stays_available_without_double_credit(): void
     {
         $this->createDeliveryTables();

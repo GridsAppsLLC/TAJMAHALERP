@@ -4,6 +4,12 @@
 
         <div v-if="isLoading" class="loading_page spinner spinner-primary mr-3"></div>
         <b-card class="wrapper" v-if="!isLoading">
+            <div v-show="showTopScrollbar" ref="topScrollbar" role="region" tabindex="0"
+                 :aria-label="$t('new_ui_865491a2c5')" @scroll="syncTableFromTop"
+                 style="width:100%;overflow-x:auto;overflow-y:hidden;margin-bottom:8px">
+                <div :style="{width: tableScrollWidth + 'px', height: '1px'}"></div>
+            </div>
+            <div ref="horizontalTable">
             <vue-good-table
                 mode="remote"
                 :rtl="false"
@@ -40,9 +46,6 @@
                     <b-button @click="Sort_Out_Qty_Desc()" size="sm" variant="outline-primary ripple m-1">
                         {{ $t("out_qty") }} ↓
                     </b-button>
-                    <b-button @click="Sort_Out_Qty_Asc()" size="sm" variant="outline-primary ripple m-1">
-                        {{ $t("out_qty") }} ↑
-                    </b-button>
                 </div>
 
 
@@ -60,6 +63,7 @@
                 </template>
 
             </vue-good-table>
+            </div>
         </b-card>
 
         <!-- Sidebar Filter -->
@@ -111,10 +115,12 @@
 
 <script>
 import NProgress from "nprogress";
+import horizontalTableScroll from "../shared/horizontalTableScroll";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
 
 export default {
+    mixins: [horizontalTableScroll],
     metaInfo: {
         title: "Report Items"
     },
@@ -252,17 +258,6 @@ export default {
             this.updateParams({
                 sort: {
                     type: "desc",
-                    field: "out_qty"
-                },
-                page: 1
-            });
-            this.Get_Items(1);
-        },
-
-        Sort_Out_Qty_Asc() {
-            this.updateParams({
-                sort: {
-                    type: "asc",
                     field: "out_qty"
                 },
                 page: 1

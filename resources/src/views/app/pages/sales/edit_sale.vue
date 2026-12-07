@@ -179,7 +179,7 @@
                         <td class="bold">{{$t('Discount')}}</td>
                         <td>{{currentUser.currency}} {{formatNumber(sale.discount ,2)}}</td>
                       </tr>
-                      <tr>
+                      <tr v-if="sale.type_sale !== 'online' || Number(sale.shipping) !== 0">
                         <td class="bold">{{$t('Shipping')}}</td>
                         <td>{{currentUser.currency}} {{formatNumber(sale.shipping ,2)}}</td>
                       </tr>

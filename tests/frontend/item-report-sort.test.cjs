@@ -30,7 +30,7 @@ function exercise(method, direction) {
     assert.deepEqual(calls, [1]);
 }
 
-for (const [suffix, direction, arrow] of [['Asc', 'asc', '↑'], ['Desc', 'desc', '↓']]) {
+for (const [suffix, direction, arrow] of [['Desc', 'desc', '↓']]) {
     const name = 'Sort_Out_Qty_' + suffix;
     test('source ' + direction + ' action resets page and preserves filters', () => {
         const match = source.match(new RegExp(name + '\\(\\)\\s*\\{([\\s\\S]*?)\\n        \\},'));
@@ -40,3 +40,8 @@ for (const [suffix, direction, arrow] of [['Asc', 'asc', '↑'], ['Desc', 'desc'
         assert.ok(source.includes('{{ $t("out_qty") }} ' + arrow));
     });
 }
+
+test('only the original outgoing quantity shortcut is rendered', () => {
+    assert.equal((source.match(/@click="Sort_Out_Qty_Desc\(\)"/g) || []).length, 1);
+    assert.doesNotMatch(source, /Sort_Out_Qty_Asc/);
+});

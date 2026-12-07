@@ -255,6 +255,7 @@ Route::middleware(['auth:api', 'Is_Active'])->group(function () {
     //-----------------------------------------------------------------------\\
     Route::resource('cash-movement-reasons', 'CashMovementReasonController')->only(['index', 'store', 'update', 'destroy']);
     Route::get('cash-additions/lookup-sale', 'CashAdditionController@lookupSale');
+    Route::get('cash-additions/{id}/edit-history', 'CashAdditionController@editHistory');
     Route::post('cash-additions/{id}/cancel', 'CashAdditionController@cancel');
     Route::resource('cash-additions', 'CashAdditionController')->only(['index', 'store', 'update']);
 

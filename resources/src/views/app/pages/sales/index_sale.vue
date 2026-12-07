@@ -558,13 +558,13 @@
                         </tr>
 
                         <tr style="margin-top:10px" v-if="invoice_pos.sale.loyalty_discount > 0">
-                            <td style="text-align:center;border: 1px solid black;background: rgb(238, 238, 238);" colspan="3" class="total">خصم نقاط الولاء / Loyalty Points Discount</td>
+                            <td style="text-align:center;border: 1px solid black;background: rgb(238, 238, 238);" colspan="3" class="total">خصم نقاط</td>
                             <td style="text-align:center;border: 1px solid black;" class="total">
                                 {{ invoice_pos.symbol }} {{ formatNumber(invoice_pos.sale.loyalty_discount, 2) }}
                             </td>
                         </tr>
 
-                        <tr style="margin-top:10px" v-if="invoice_pos.sale.type_sale=='online'">
+                        <tr style="margin-top:10px" v-if="invoice_pos.sale.type_sale=='online' && Number(invoice_pos.sale.shipping) !== 0">
                             <td style="text-align:center;border: 1px solid black;background: rgb(238, 238, 238);"
                                 colspan="3" class="total">{{$t('Shipping')}}
                             </td>
@@ -934,7 +934,7 @@
                             <meta charset="UTF-8">
                             <meta name="viewport" content="width=device-width, initial-scale=1.0">
                             <meta http-equiv="X-UA-Compatible" content="ie=edge">
-                            <link rel="stylesheet" href="/css/pos_print.css">
+                            <link rel="stylesheet" href="/css/pos_print.css?v=20261207-margins">
                             <style>
                                 @media print {
                                     body {

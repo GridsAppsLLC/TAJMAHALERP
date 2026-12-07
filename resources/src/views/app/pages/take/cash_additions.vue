@@ -94,6 +94,12 @@
                 <b-button size="sm" variant="outline-primary" class="mr-1" @click="sortSignedAmount('desc')">{{$t('new_ui_070521f0f9')}} ↓</b-button>
                 <b-button size="sm" variant="outline-primary" @click="sortSignedAmount('asc')">{{$t('new_ui_070521f0f9')}} ↑</b-button>
             </div>
+            <div v-show="showTopScrollbar" ref="topScrollbar" role="region" tabindex="0"
+                 :aria-label="$t('new_ui_865491a2c5')" @scroll="syncTableFromTop"
+                 style="width:100%;overflow-x:auto;overflow-y:hidden;margin-bottom:8px">
+                <div :style="{width: tableScrollWidth + 'px', height: '1px'}"></div>
+            </div>
+            <div ref="horizontalTable">
             <vue-good-table
                 mode="remote"
                 :columns="columns"
@@ -118,6 +124,7 @@
                         <span :class="props.row.status == 'active' ? 'badge badge-success' : 'badge badge-danger'">{{props.row.status == 'active' ? $t('new_ui_6f63796667') : $t('new_ui_91b1e14592')}}</span>
                     </span>
                     <span v-else-if="props.column.field == 'actions'">
+                        <b-button size="sm" variant="outline-secondary" class="mr-1" @click="openEditHistory(props.row)">{{historyText('history')}}</b-button>
                         <span v-if="props.row.reservation_deposit_id" class="text-muted">{{$t('new_ui_062b2eee13')}}</span>
                         <template v-else-if="props.row.status == 'active'">
                             <b-button v-if="props.row.can_edit" size="sm" variant="outline-primary" class="mr-1" @click="openCashEdit(props.row)">{{$t('new_ui_b4f76c3aa2')}}</b-button>
@@ -126,8 +133,20 @@
                     </span>
                 </template>
             </vue-good-table>
+            </div>
             <div class="mt-3 font-weight-bold">{{$t('new_ui_88c6f01113')}} {{formatNumber(total_amount)}} {{$t('new_ui_ca4c554bd8')}}</div>
         </b-card>
+        <b-modal id="cash-history-modal" :title="historyText('history')" hide-footer>
+            <p v-if="historyLoading">{{historyText('loading')}}</p>
+            <p v-else-if="historyError" class="text-danger">{{historyText('error')}}</p>
+            <p v-else-if="!editHistory.length">{{historyText('empty')}}</p>
+            <div v-for="entry in editHistory" :key="entry.id" class="border-bottom py-2">
+                <strong>{{entry.created_at}} — {{entry.editor_name || entry.edited_by}}</strong>
+                <div>{{historyText('before')}}: {{entry.before && entry.before.amount}}</div>
+                <div>{{historyText('after')}}: {{entry.after && entry.after.amount}}</div>
+                <div>{{historyText('reason')}}: {{entry.reason}}</div>
+            </div>
+        </b-modal>
         <b-modal id="cash-edit-modal" :title="$t('new_ui_b4f76c3aa2')" hide-footer :no-close-on-backdrop="editSaving">
             <form v-if="editForm" @submit.prevent="saveCashEdit">
                 <p><strong>{{editForm.Ref}}</strong></p>
@@ -147,9 +166,11 @@
 
 <script>
 import NProgress from "nprogress";
+import horizontalTableScroll from "../shared/horizontalTableScroll";
 import {mapGetters} from "vuex";
 
 export default {
+    mixins: [horizontalTableScroll],
     metaInfo: {
         title: "Cash Movements"
     },
@@ -158,6 +179,10 @@ export default {
             saving: false,
             editSaving: false,
             editForm: null,
+            editHistory: [],
+            historyLoading: false,
+            historyError: false,
+            historyRequest: 0,
             form: this.emptyForm(),
             movementTypeOptions: [
                 { value: "addition", text: this.$t('new_ui_ea26c1bf94') },
@@ -250,6 +275,25 @@ export default {
                     this.saving = false;
                     NProgress.done();
                 });
+        },
+        historyText(key) {
+            const ar = String(this.$i18n.locale).toLowerCase().startsWith('ar');
+            const labels = {history:['سجل التعديلات','Edit history'],loading:['جار التحميل','Loading'],empty:['لا توجد تعديلات مسجلة','No recorded edits'],error:['تعذر تحميل السجل','Unable to load history'],before:['قبل التعديل','Before'],after:['بعد التعديل','After'],reason:['سبب التعديل','Correction reason']};
+            return labels[key][ar ? 0 : 1];
+        },
+        openEditHistory(row) {
+            const request = ++this.historyRequest;
+            this.editHistory = [];
+            this.historyError = false;
+            this.historyLoading = true;
+            this.$bvModal.show('cash-history-modal');
+            axios.get('cash-additions/' + row.id + '/edit-history').then(response => {
+                if (request === this.historyRequest) this.editHistory = response.data.history || [];
+            }).catch(() => {
+                if (request === this.historyRequest) this.historyError = true;
+            }).finally(() => {
+                if (request === this.historyRequest) this.historyLoading = false;
+            });
         },
         editReasonLabel() {
             return String(this.$i18n.locale).toLowerCase().startsWith('ar') ? 'سبب التعديل (إلزامي)' : 'Reason for correction (required)';

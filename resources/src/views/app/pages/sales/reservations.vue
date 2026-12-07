@@ -616,18 +616,18 @@ export default {
                     <head>
                         <title>${this.$t('new_ui_8763d39b0f')}</title>
                         <style>
-                            @page { size: 72mm auto; margin: 0; }
+                            @page { size: auto; margin: 0 0.13in; }
                             * { box-sizing: border-box; }
-                            html, body { width: 72mm; margin: 0; padding: 0; }
+                            html, body { width: 100%; margin: 0; padding: 0; }
                             body { font-family: Arial, sans-serif; direction: rtl; color: #111; font-size: 10px; line-height: 13px; }
-                            .reservation-invoice { width: 72mm; max-width: 72mm; margin: 0 auto; padding: 2mm; overflow: hidden; page-break-inside: avoid; break-inside: avoid; }
+                            .reservation-invoice { width: 100%; max-width: 72mm; margin: 0 auto; padding: 2mm 0; overflow: hidden; page-break-inside: avoid; break-inside: avoid; }
                             .invoice-header { text-align: center; border-bottom: 1px solid #222; padding-bottom: 3px; margin-bottom: 5px; }
                             .invoice-logo { width: 110px; height: 80px; object-fit: contain; margin-bottom: 2px; }
                             h4 { margin: 2px 0 4px; font-size: 16px; }
                             p { margin: 1px 0; font-size: 10px; }
                             .invoice-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 5px 0; }
                             .invoice-meta div { border: 1px solid #222; padding: 3px; min-width: 0; }
-                            .invoice-meta span { display: block; font-size: 11px; color: #555; font-weight: 700; }
+                            .invoice-meta span { display: block; font-size: 12px; color: #000; font-weight: 900; line-height: 1.3; }
                             .invoice-meta strong { display: block; font-size: 10px; margin-top: 1px; word-break: break-word; }
                             table { border-collapse: collapse; width: 100%; max-width: 100%; margin-top: 5px; table-layout: fixed; page-break-inside: avoid; break-inside: avoid; }
                             tr, th, td { page-break-inside: avoid; break-inside: avoid; }
@@ -637,7 +637,7 @@ export default {
                             .invoice-table th:nth-child(3), .invoice-table td:nth-child(3) { width: 17%; }
                             .invoice-table th:nth-child(4), .invoice-table td:nth-child(4) { width: 17%; }
                             .invoice-table th:nth-child(5), .invoice-table td:nth-child(5) { width: 19%; }
-                            th, .invoice-totals td:first-child { background: #eee; font-weight: bold; }
+                            th, .invoice-totals td:first-child { background: #fff; color: #000; font-weight: 900; }
                             .invoice-totals { margin-top: 4px; page-break-before: avoid; break-before: avoid; page-break-inside: avoid; break-inside: avoid; }
                             .invoice-totals td:first-child { width: 64%; }
                             .invoice-totals td:last-child { width: 36%; }
