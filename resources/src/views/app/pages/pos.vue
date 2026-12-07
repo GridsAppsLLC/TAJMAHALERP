@@ -326,28 +326,6 @@
                                                 </validation-provider>
                                             </b-col>
 
-                                            <!-- Shipping  -->
-                                            <b-col v-if="typePosCurrent === 'create_sale_online'" lg="4" md="4" sm="12">
-                                                <validation-provider name="Shipping" :rules="{ regex: /^\d*\.?\d*$/ }"
-                                                                     v-slot="validationContext">
-                                                    <b-form-group
-                                                                  :label="$t('Shipping')">
-                                                        <b-input-group :append="currentUser.currency">
-                                                            <b-form-input :state="getValidationState(validationContext)"
-                                                                          aria-describedby="Shipping-feedback"
-                                                                          label="Shipping"
-                                                                          v-model.number="sale.shipping"
-                                                                          @keyup="keyup_Shipping()"></b-form-input>
-                                                        </b-input-group>
-
-                                                        <b-form-invalid-feedback id="Shipping-feedback">{{
-                                                            validationContext.errors[0]
-                                                            }}
-                                                        </b-form-invalid-feedback>
-                                                    </b-form-group>
-                                                </validation-provider>
-                                            </b-col>
-
                                             <b-col md="6" sm="12">
                                                 <b-button @click="Reset_Pos()" variant="primary ripple  btn-block mt-1">
                                                     <i class="i-Power-2"></i>
@@ -1307,13 +1285,6 @@
                                                     {{ formatNumber(sale.discount, 2) }}</span>
                                             </b-list-group-item>
 
-                                            <b-list-group-item v-if="typePosCurrent === 'create_sale_online'"
-                                                               class="d-flex justify-content-between align-items-center">
-                                                {{ $t('Shipping') }}
-                                                <span class="font-weight-bold">{{ currentUser.currency }}
-                                                    {{ formatNumber(sale.shipping, 2) }}</span>
-                                            </b-list-group-item>
-
                                             <b-list-group-item v-if="rewardRedeemValue > 0"
                                                 class="d-flex justify-content-between align-items-center">
                                                 خصم النقاط ({{ sale.reward_points_to_redeem }} نقطة)
@@ -1855,6 +1826,10 @@
             },
             changeTypePos(value) {
                 this.typePosCurrent = value;
+                if (this.isOnlineUser || value === "create_sale_online") {
+                    this.sale.shipping = 0;
+                    this.CaclulTotal();
+                }
             },
             changeTypePosProductFilter(value) {
                 this.typePosProductFilter = value;
@@ -3032,6 +3007,9 @@
                 this.sale.TaxNet = parseFloat(
                     (total_without_discount * this.sale.tax_rate) / 100
                 );
+                if (this.isOnlineUser || this.typePosCurrent === "create_sale_online") {
+                    this.sale.shipping = 0;
+                }
                 this.GrandTotal = parseFloat(
                     total_without_discount + this.sale.TaxNet + this.sale.shipping
                 );
