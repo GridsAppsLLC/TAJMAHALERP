@@ -616,11 +616,11 @@ export default {
                     <head>
                         <title>${this.$t('new_ui_8763d39b0f')}</title>
                         <style>
-                            @page { size: 72mm auto; margin: 0; }
+                            @page { size: auto; margin: 0 0.13in; }
                             * { box-sizing: border-box; }
-                            html, body { width: 72mm; margin: 0; padding: 0; }
+                            html, body { width: 100%; margin: 0; padding: 0; }
                             body { font-family: Arial, sans-serif; direction: rtl; color: #111; font-size: 10px; line-height: 13px; }
-                            .reservation-invoice { width: 72mm; max-width: 72mm; margin: 0 auto; padding: 2mm; overflow: hidden; page-break-inside: avoid; break-inside: avoid; }
+                            .reservation-invoice { width: 100%; max-width: 72mm; margin: 0 auto; padding: 2mm 0; overflow: hidden; page-break-inside: avoid; break-inside: avoid; }
                             .invoice-header { text-align: center; border-bottom: 1px solid #222; padding-bottom: 3px; margin-bottom: 5px; }
                             .invoice-logo { width: 110px; height: 80px; object-fit: contain; margin-bottom: 2px; }
                             h4 { margin: 2px 0 4px; font-size: 16px; }
