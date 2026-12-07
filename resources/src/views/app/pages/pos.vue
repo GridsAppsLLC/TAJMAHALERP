@@ -530,7 +530,7 @@
                                 <div @keydown.enter.capture="Scan_Barcode">
                                     <autocomplete :search="search" :placeholder="$t('Scan_Search_Product_by_Code_Name')"
                                                   aria-label="Search for a Product" :get-result-value="getResultValue"
-                                                  @submit="Submit_SearchProduct" ref="autocomplete" :debounce-time="300"/>
+                                                  @submit="Submit_SearchProduct" @update="Track_Search_Selection" ref="autocomplete" :debounce-time="300"/>
                                 </div>
                             </b-col>
                             <!-- Filter By Params -->
@@ -1565,6 +1565,7 @@
                 SearchProduct: "",
                 SearchBarcode: "",
                 scan_pending: {},
+                search_selection: null,
                 scan_cleared: false,
                 product_details_cache: {},
                 clients: [],
@@ -3236,6 +3237,15 @@
 
             //------------------------- Submit Search Product
 
+            Track_Search_Selection(results, selectedIndex) {
+                const autocomplete = this.$refs.autocomplete;
+                const input = autocomplete && autocomplete.$refs && autocomplete.$refs.input;
+                const result = Array.isArray(results) && selectedIndex >= 0 ? results[selectedIndex] : null;
+                this.search_selection = result && result.code && input
+                    ? { result: result, input: String(input.value || "").trim() }
+                    : null;
+            },
+
             Submit_SearchProduct(result) {
                 if (!result || !result.code) {
                     return;
@@ -3255,6 +3265,7 @@
             },
 
             Clear_Search_Input() {
+                this.search_selection = null;
                 const autocomplete = this.$refs.autocomplete;
                 if (!autocomplete) {
                     return;
@@ -3293,10 +3304,19 @@
                 if (code === "" || this.sale.warehouse_id == "") {
                     return;
                 }
-                // A keyboard-highlighted suggestion takes precedence over an exact barcode.
-                // Let autocomplete dispatch its normal submit event; do not clear its selection.
+                // Submit the highlighted, still-current suggestion explicitly. Stop the
+                // original keydown so the autocomplete cannot submit it a second time.
+                const selected = this.search_selection;
+                const expanded = event.target.getAttribute && event.target.getAttribute("aria-expanded");
+                if (selected && selected.input === code && expanded !== "false") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.Submit_SearchProduct(selected.result);
+                    return;
+                }
+                // Compatibility fallback if the installed autocomplete did not emit update.
                 const autocomplete = this.$refs.autocomplete;
-                if (autocomplete && autocomplete.core && autocomplete.core.selectedIndex > -1) {
+                if (autocomplete && autocomplete.core && autocomplete.core.selectedIndex > -1 && expanded !== "false") {
                     return;
                 }
                 const product = this.Find_Scanned_Product(code);
@@ -3318,7 +3338,7 @@
                 return this.products_pos.some(product =>
                     product.name.toLowerCase().includes(term) ||
                     product.code.toLowerCase() === term ||
-                    (product.barcode || "").toLowerCase() === term
+                    String(product.barcode || "").toLowerCase() === term
                 );
             },
 
@@ -3367,7 +3387,7 @@
                         return (
                             product.name.toLowerCase().includes(input.toLowerCase()) ||
                             product.code.toLowerCase() === input.toLowerCase() ||
-                            product.barcode.toLowerCase() === input.toLowerCase()
+                            String(product.barcode || "").toLowerCase() === input.toLowerCase()
                         );
                     }).sort(byClosestMatch(input));
                 } else {
