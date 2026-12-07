@@ -286,7 +286,11 @@ class SalesController extends BaseController
             'quotation_id' => 'nullable|integer|min:1',
         ]);
 
-        \DB::transaction(function () use ($request) {
+        $saleType = in_array($request->input('type_sale'), ['create_sale_online', Sale::$Sale_TYPE_ONLINE], true)
+            ? Sale::$Sale_TYPE_ONLINE : Sale::$Sale_TYPE_OFFLINE;
+        $shipping = \App\Services\OnlineSaleEditGuard::shippingForNewSale($saleType, $request->input('shipping'));
+
+        \DB::transaction(function () use ($request, $saleType, $shipping) {
             $quotation = null;
             if ($request->filled('quotation_id')) {
                 // Lock the quotation before any sale, stock, or payment writes.
@@ -323,12 +327,12 @@ class SalesController extends BaseController
             $order->tax_rate = $request->tax_rate;
             $order->TaxNet = $request->TaxNet;
             $order->discount = $request->discount;
-            $order->shipping = $request->shipping;
+            $order->shipping = $shipping;
             $order->statut = $request->statut;
             $order->payment_statut = 'unpaid';
             $order->notes = $request->notes;
             $order->user_id = Auth::user()->id;
-            $order->type_sale = ($request->type_sale == "create_sale_online") ? (Sale::$Sale_TYPE_ONLINE) : (Sale::$Sale_TYPE_OFFLINE);
+            $order->type_sale = $saleType;
 
 
             $order->save();
