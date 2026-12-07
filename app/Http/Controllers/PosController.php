@@ -86,7 +86,11 @@ class PosController extends BaseController
             ]);
         }
 
-        $item = \DB::transaction(function () use ($request, $reservations) {
+        $saleType = (in_array($request->input('type_sale'), ['create_sale_online', Sale::$Sale_TYPE_ONLINE], true) || strtolower(Auth::user()->username) === 'online')
+            ? Sale::$Sale_TYPE_ONLINE : Sale::$Sale_TYPE_OFFLINE;
+        $shipping = \App\Services\OnlineSaleEditGuard::shippingForNewSale($saleType, $request->input('shipping'));
+
+        $item = \DB::transaction(function () use ($request, $reservations, $saleType, $shipping) {
             $helpers = new helpers();
             $role = Auth::user()->roles()->first();
             $view_records = Role::findOrFail($role->id)->inRole('record_view');
@@ -102,12 +106,10 @@ class PosController extends BaseController
             $order->tax_rate = $request->tax_rate;
             $order->TaxNet = $request->TaxNet;
             $order->discount = $request->discount;
-            $order->shipping = $request->shipping;
+            $order->shipping = $shipping;
             $order->GrandTotal = $request->GrandTotal;
             $order->statut = 'completed';
-            $order->type_sale = ($request['type_sale'] == "create_sale_online" || strtolower(Auth::user()->username) === 'online')
-                ? Sale::$Sale_TYPE_ONLINE
-                : Sale::$Sale_TYPE_OFFLINE;
+            $order->type_sale = $saleType;
 
             $saleUserId = null;
             if ($request->filled('online_user_id') && strtolower(Auth::user()->username) === 'online') {
