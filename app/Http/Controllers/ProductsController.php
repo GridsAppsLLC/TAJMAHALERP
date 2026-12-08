@@ -817,6 +817,12 @@ class ProductsController extends BaseController
     public function Products_by_Warehouse(request $request, $id)
     {
         $data = [];
+        $posAvailable = $request->boolean('pos_available');
+        $reserved = [];
+        if ($posAvailable) {
+            $this->authorizeForUser($request->user('api'), 'Sales_pos', \App\Models\Sale::class);
+            $reserved = app(\App\Services\ReservationsService::class)->reservedBaseQuantitiesForWarehouse($id);
+        }
         $product_warehouse_data = product_warehouse::with('warehouse', 'product', 'productVariant')
             ->where('warehouse_id', $id)
             ->where('deleted_at', '=', null)
@@ -852,11 +858,20 @@ class ProductsController extends BaseController
             $firstimage = explode(',', $product_warehouse['product']->image);
             $item['image'] = $firstimage[0];
 
+            $saleStock = (float) $product_warehouse->qte;
+            if ($posAvailable) {
+                $key = $product_warehouse->product_id . ':' . ($product_warehouse->product_variant_id ?: '');
+                $saleStock = max(0, $saleStock - ($reserved[$key] ?? 0));
+                $item['qte_available'] = $saleStock;
+                if ($request->stock == '1' && $saleStock <= 0) {
+                    continue;
+                }
+            }
             if ($product_warehouse['product']['unitSale']->operator == '/') {
-                $item['qte_sale'] = $product_warehouse->qte * $product_warehouse['product']['unitSale']->operator_value;
+                $item['qte_sale'] = $saleStock * $product_warehouse['product']['unitSale']->operator_value;
                 $price = $product_warehouse['product']->price / $product_warehouse['product']['unitSale']->operator_value;
             } else {
-                $item['qte_sale'] = $product_warehouse->qte / $product_warehouse['product']['unitSale']->operator_value;
+                $item['qte_sale'] = $saleStock / $product_warehouse['product']['unitSale']->operator_value;
                 $price = $product_warehouse['product']->price * $product_warehouse['product']['unitSale']->operator_value;
             }
 
