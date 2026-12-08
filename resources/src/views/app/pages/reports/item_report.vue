@@ -4,10 +4,14 @@
 
         <div v-if="isLoading" class="loading_page spinner spinner-primary mr-3"></div>
         <b-card class="wrapper" v-if="!isLoading">
-            <div v-show="showTopScrollbar" ref="topScrollbar" role="region" tabindex="0"
-                 :aria-label="$t('new_ui_865491a2c5')" @scroll="syncTableFromTop"
-                 style="width:100%;overflow-x:auto;overflow-y:hidden;margin-bottom:8px">
-                <div :style="{width: tableScrollWidth + 'px', height: '1px'}"></div>
+            <div v-show="showTopScrollbar" class="d-flex align-items-center mb-2" dir="ltr">
+                <b-button type="button" size="sm" variant="outline-secondary" class="mr-1" :aria-label="horizontalScrollLabel('left')" @click="scrollTableBy(-1)">←</b-button>
+                <div ref="topScrollbar" role="region" tabindex="0"
+                     :aria-label="$t('new_ui_865491a2c5')" @scroll="syncTableFromTop"
+                     style="flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;min-height:12px">
+                    <div :style="{width: tableScrollWidth + 'px', height: '1px'}"></div>
+                </div>
+                <b-button type="button" size="sm" variant="outline-secondary" class="ml-1" :aria-label="horizontalScrollLabel('right')" @click="scrollTableBy(1)">→</b-button>
             </div>
             <div ref="horizontalTable">
             <vue-good-table
