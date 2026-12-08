@@ -90,14 +90,14 @@
         </b-card>
 
         <b-card>
-            <div class="mb-2">
-                <b-button size="sm" variant="outline-primary" class="mr-1" @click="sortSignedAmount('desc')">{{$t('new_ui_070521f0f9')}} ↓</b-button>
-                <b-button size="sm" variant="outline-primary" @click="sortSignedAmount('asc')">{{$t('new_ui_070521f0f9')}} ↑</b-button>
-            </div>
-            <div v-show="showTopScrollbar" ref="topScrollbar" role="region" tabindex="0"
-                 :aria-label="$t('new_ui_865491a2c5')" @scroll="syncTableFromTop"
-                 style="width:100%;overflow-x:auto;overflow-y:hidden;margin-bottom:8px">
-                <div :style="{width: tableScrollWidth + 'px', height: '1px'}"></div>
+            <div v-show="showTopScrollbar" class="d-flex align-items-center mb-2" dir="ltr">
+                <b-button type="button" size="sm" variant="outline-secondary" class="mr-1" :aria-label="horizontalScrollLabel('left')" @click="scrollTableBy(-1)">←</b-button>
+                <div ref="topScrollbar" role="region" tabindex="0"
+                     :aria-label="$t('new_ui_865491a2c5')" @scroll="syncTableFromTop"
+                     style="flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;min-height:12px">
+                    <div :style="{width: tableScrollWidth + 'px', height: '1px'}"></div>
+                </div>
+                <b-button type="button" size="sm" variant="outline-secondary" class="ml-1" :aria-label="horizontalScrollLabel('right')" @click="scrollTableBy(1)">→</b-button>
             </div>
             <div ref="horizontalTable">
             <vue-good-table
@@ -376,9 +376,6 @@ export default {
             this.limit = currentPerPage;
             this.serverParams.page = 1;
             this.loadCashAdditions();
-        },
-        sortSignedAmount(direction) {
-            this.onSortChange([{ field: "signed_amount", type: direction }]);
         },
         onSortChange(params) {
             this.serverParams.sort = { field: params[0].field, type: params[0].type };
