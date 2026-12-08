@@ -103,14 +103,16 @@
                </tr>
                @if(($sale['loyalty_discount'] ?? 0) > 0)
                <tr>
-                  <td>Loyalty Points Discount</td>
+                  <td><span dir="rtl">خصم نقاط</span></td>
                   <td>{{$symbol}} {{number_format($sale['loyalty_discount'], 2, '.', '')}}</td>
                </tr>
                @endif
+               @if(($sale['type_sale'] ?? null) !== 'online' || (float) $sale['shipping'] != 0)
                <tr>
                   <td>Shipping</td>
                   <td>{{$sale['shipping']}} </td>
                </tr>
+               @endif
                <tr>
                   <td>Total</td>
                   <td>{{$symbol}} {{$sale['GrandTotal']}} </td>

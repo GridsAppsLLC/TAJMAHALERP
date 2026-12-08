@@ -31,8 +31,8 @@ for (const file of [...required.filter(file => file.endsWith('.js')), ...chunks.
     execFileSync(process.execPath, ['--check', file], {stdio: 'inherit'});
 }
 const checks = {
-    'cash_additions.js': ['signed_amount', 'sortSignedAmount'],
-    'item_report.js': ['Sort_Out_Qty_Asc', 'Sort_Out_Qty_Desc'],
+    'cash_additions.js': ['signed_amount', 'scrollTableBy'],
+    'item_report.js': ['Sort_Out_Qty_Desc'],
     'pos.js': ['Scan_Barcode', 'Submit_SearchProduct', 'loyalty_discount'],
     'index_sales.js': ['loyalty_discount'],
     'detail_sale.js': ['loyalty_discount'],

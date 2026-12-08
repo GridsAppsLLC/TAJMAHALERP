@@ -28,6 +28,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
+        // Expire bookings independently of either backup mode and page traffic.
+        $schedule->command('reservations:expire')->everyMinute()->withoutOverlapping(5);
 
         if (config('backup.multi_cloud_enabled')) {
             $log = storage_path('logs/multi-cloud-backup.log');

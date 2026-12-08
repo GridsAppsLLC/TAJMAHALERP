@@ -54,13 +54,17 @@ class PosController extends BaseController
             return response()->json(['status' => 'unknown']);
         }
 
+        $reserved = app(ReservationsService::class)->reservedBaseQuantitiesForWarehouse($request->warehouse_id, $product->id);
         $stock = product_warehouse::where('product_id', $product->id)
             ->where('warehouse_id', $request->warehouse_id)
             ->where('deleted_at', '=', null)
             ->when($variant, function ($query) use ($variant) {
                 return $query->where('product_variant_id', $variant->id);
             })
-            ->sum('qte');
+            ->get()->sum(function ($row) use ($reserved) {
+                $key = $row->product_id . ':' . ($row->product_variant_id ?: '');
+                return max(0, (float) $row->qte - ($reserved[$key] ?? 0));
+            });
 
         return response()->json([
             'status' => $stock > 0 ? 'available' : 'out_of_stock',
@@ -86,7 +90,11 @@ class PosController extends BaseController
             ]);
         }
 
-        $item = \DB::transaction(function () use ($request, $reservations) {
+        $saleType = (in_array($request->input('type_sale'), ['create_sale_online', Sale::$Sale_TYPE_ONLINE], true) || strtolower(Auth::user()->username) === 'online')
+            ? Sale::$Sale_TYPE_ONLINE : Sale::$Sale_TYPE_OFFLINE;
+        $shipping = \App\Services\OnlineSaleEditGuard::shippingForNewSale($saleType, $request->input('shipping'));
+
+        $item = \DB::transaction(function () use ($request, $reservations, $saleType, $shipping) {
             $helpers = new helpers();
             $role = Auth::user()->roles()->first();
             $view_records = Role::findOrFail($role->id)->inRole('record_view');
@@ -102,12 +110,10 @@ class PosController extends BaseController
             $order->tax_rate = $request->tax_rate;
             $order->TaxNet = $request->TaxNet;
             $order->discount = $request->discount;
-            $order->shipping = $request->shipping;
+            $order->shipping = $shipping;
             $order->GrandTotal = $request->GrandTotal;
             $order->statut = 'completed';
-            $order->type_sale = ($request['type_sale'] == "create_sale_online" || strtolower(Auth::user()->username) === 'online')
-                ? Sale::$Sale_TYPE_ONLINE
-                : Sale::$Sale_TYPE_OFFLINE;
+            $order->type_sale = $saleType;
 
             $saleUserId = null;
             if ($request->filled('online_user_id') && strtolower(Auth::user()->username) === 'online') {

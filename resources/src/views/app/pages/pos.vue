@@ -326,28 +326,6 @@
                                                 </validation-provider>
                                             </b-col>
 
-                                            <!-- Shipping  -->
-                                            <b-col v-if="typePosCurrent === 'create_sale_online'" lg="4" md="4" sm="12">
-                                                <validation-provider name="Shipping" :rules="{ regex: /^\d*\.?\d*$/ }"
-                                                                     v-slot="validationContext">
-                                                    <b-form-group
-                                                                  :label="$t('Shipping')">
-                                                        <b-input-group :append="currentUser.currency">
-                                                            <b-form-input :state="getValidationState(validationContext)"
-                                                                          aria-describedby="Shipping-feedback"
-                                                                          label="Shipping"
-                                                                          v-model.number="sale.shipping"
-                                                                          @keyup="keyup_Shipping()"></b-form-input>
-                                                        </b-input-group>
-
-                                                        <b-form-invalid-feedback id="Shipping-feedback">{{
-                                                            validationContext.errors[0]
-                                                            }}
-                                                        </b-form-invalid-feedback>
-                                                    </b-form-group>
-                                                </validation-provider>
-                                            </b-col>
-
                                             <b-col md="6" sm="12">
                                                 <b-button @click="Reset_Pos()" variant="primary ripple  btn-block mt-1">
                                                     <i class="i-Power-2"></i>
@@ -530,7 +508,7 @@
                                 <div @keydown.enter.capture="Scan_Barcode">
                                     <autocomplete :search="search" :placeholder="$t('Scan_Search_Product_by_Code_Name')"
                                                   aria-label="Search for a Product" :get-result-value="getResultValue"
-                                                  @submit="Submit_SearchProduct" ref="autocomplete" :debounce-time="300"/>
+                                                  @submit="Submit_SearchProduct" @update="Track_Search_Selection" ref="autocomplete" :debounce-time="300"/>
                                 </div>
                             </b-col>
                             <!-- Filter By Params -->
@@ -576,7 +554,7 @@
                             </b-col>
 
                             <div class="col-md-12 d-flex flex-row flex-wrap bd-highlight list-item mt-2">
-                                <div @click="Check_Product_Exist(product, product.id)" v-for="product in products"
+                                <div @click="Add_Scanned_Product(product)" v-for="product in products"
                                      class="card o-hidden bd-highlight m-1"
                                      :class="{ 'pos-product-out': availableSaleQty(product) <= 0 }">
                                     <!-- The card has a fixed height: the image shrinks so color/size lines don't push the color strip out -->
@@ -953,13 +931,13 @@
                                 </tr>
 
                                 <tr style="margin-top:10px" v-if="invoice_pos.sale.loyalty_discount > 0">
-                                    <td style="text-align:center;border: 1px solid black;background: rgb(238, 238, 238);" colspan="3" class="total">خصم نقاط الولاء / Loyalty Points Discount</td>
+                                    <td style="text-align:center;border: 1px solid black;background: rgb(238, 238, 238);" colspan="3" class="total">خصم نقاط</td>
                                     <td style="text-align:center;border: 1px solid black;" class="total">
                                         {{ invoice_pos.symbol }} {{ formatNumber(invoice_pos.sale.loyalty_discount, 2) }}
                                     </td>
                                 </tr>
 
-                                <tr style="margin-top:10px" v-if="invoice_pos.sale.type_sale === 'online'">
+                                <tr style="margin-top:10px" v-if="invoice_pos.sale.type_sale === 'online' && Number(invoice_pos.sale.shipping) !== 0">
                                     <td style="text-align:center;border: 1px solid black;background: rgb(238, 238, 238);"
                                         colspan="3" class="total">{{ $t('Shipping') }}
                                     </td>
@@ -1307,13 +1285,6 @@
                                                     {{ formatNumber(sale.discount, 2) }}</span>
                                             </b-list-group-item>
 
-                                            <b-list-group-item v-if="typePosCurrent === 'create_sale_online'"
-                                                               class="d-flex justify-content-between align-items-center">
-                                                {{ $t('Shipping') }}
-                                                <span class="font-weight-bold">{{ currentUser.currency }}
-                                                    {{ formatNumber(sale.shipping, 2) }}</span>
-                                            </b-list-group-item>
-
                                             <b-list-group-item v-if="rewardRedeemValue > 0"
                                                 class="d-flex justify-content-between align-items-center">
                                                 خصم النقاط ({{ sale.reward_points_to_redeem }} نقطة)
@@ -1565,6 +1536,9 @@
                 SearchProduct: "",
                 SearchBarcode: "",
                 scan_pending: {},
+                scan_generation: 0,
+                scan_lookups: 0,
+                search_selection: null,
                 scan_cleared: false,
                 product_details_cache: {},
                 clients: [],
@@ -1854,6 +1828,10 @@
             },
             changeTypePos(value) {
                 this.typePosCurrent = value;
+                if (this.isOnlineUser || value === "create_sale_online") {
+                    this.sale.shipping = 0;
+                    this.CaclulTotal();
+                }
             },
             changeTypePosProductFilter(value) {
                 this.typePosProductFilter = value;
@@ -2317,6 +2295,12 @@
 
             //---------------------- Event Select Warehouse ------------------------------\\
             Selected_Warehouse(value) {
+                // Pending responses belong to the previous cart/warehouse.
+                this.scan_generation++;
+                this.scan_pending = {};
+                this.scan_lookups = 0;
+                this.products_pos = [];
+                this.Clear_Search_Input();
                 this.Get_Products_By_Warehouse(value);
                 this.getProducts(1);
             },
@@ -2380,10 +2364,13 @@
             //------------------------------------ Get Products By Warehouse -------------------------\\
 
             Get_Products_By_Warehouse(id) {
+                const generation = this.scan_generation;
                 return axios
-                    .get("Products/Warehouse/" + id + "?stock=" + 1)
+                    .get("Products/Warehouse/" + id + "?stock=1&pos_available=1")
                     .then(response => {
-                        this.products_pos = response.data;
+                        if (generation === this.scan_generation && String(id) === String(this.sale.warehouse_id)) {
+                            this.products_pos = response.data;
+                        }
                     })
                     .catch(response => {
                     });
@@ -2424,12 +2411,62 @@
                 return true;
             },
 
+            // Unlock browser audio during a cashier gesture; sound must never block a sale.
+            unlockScanAudio() {
+                try {
+                    if (!this._scanAudioContext) {
+                        const AudioContext = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioContext) return;
+                        this._scanAudioContext = new AudioContext();
+                    }
+                    if (this._scanAudioContext.state === "suspended") {
+                        this._scanAudioContext.resume().catch(() => {});
+                    }
+                } catch (_) {}
+            },
+
+            playScanFeedback(status) {
+                try {
+                    const ctx = this._scanAudioContext;
+                    if (!ctx || ctx.state !== "running") {
+                        if (status === "success" && this.audio) {
+                            this.audio.currentTime = 0;
+                            const playback = this.audio.play();
+                            if (playback && playback.catch) playback.catch(() => {});
+                        }
+                        return;
+                    }
+                    const patterns = {
+                        success: [[1300, .09]],
+                        unknown: [[550, .13], [550, .13]],
+                        stock: [[410, .18], [280, .23]],
+                        error: [[700, .12], [420, .12], [230, .24]]
+                    };
+                    let time = Math.max(ctx.currentTime + .01, this._scanAudioEnd || 0);
+                    for (const [frequency, duration] of patterns[status] || patterns.error) {
+                        const tone = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        tone.frequency.value = frequency;
+                        gain.gain.setValueAtTime(.001, time);
+                        gain.gain.exponentialRampToValueAtTime(.18, time + .01);
+                        gain.gain.exponentialRampToValueAtTime(.001, time + duration);
+                        tone.connect(gain);
+                        gain.connect(ctx.destination);
+                        tone.onended = () => { tone.disconnect(); gain.disconnect(); };
+                        tone.start(time);
+                        tone.stop(time + duration);
+                        time += duration + .04;
+                    }
+                    this._scanAudioEnd = time;
+                } catch (_) {}
+            },
+
             add_product(code) {
                 // scans of this code that came in while it was loading
                 const pending_scans = this.scan_pending[code] || 0;
                 delete this.scan_pending[code];
-                this.audio.play();
                 if (!this.hasAvailableStock(this.product)) {
+                    this.playScanFeedback("stock");
                     this.$refs.autocomplete.value = "";
                     return;
                 }
@@ -2445,6 +2482,7 @@
                         this.product.detail_id = 1;
                     }
                     this.details.push(this.product);
+                    this.playScanFeedback("success");
                 }
                 for (let i = 0; i < pending_scans; i++) {
                     this.increment_qty_scanner(code);
@@ -2601,6 +2639,10 @@
 
             //-- check Qty of  details order if Null or zero
             verifiedForm() {
+                if (Object.keys(this.scan_pending).length || this.scan_lookups > 0) {
+                    this.makeToast("warning", "يرجى انتظار اكتمال إضافة المنتجات إلى الفاتورة.", this.$t("Warning"));
+                    return false;
+                }
                 if (this.details.length <= 0) {
                     this.makeToast(
                         "warning",
@@ -2648,7 +2690,7 @@
                             <meta charset="UTF-8">
                             <meta name="viewport" content="width=device-width, initial-scale=1.0">
                             <meta http-equiv="X-UA-Compatible" content="ie=edge">
-                            <link rel="stylesheet" href="/css/pos_print.css?v=20260908-1155">
+                            <link rel="stylesheet" href="/css/pos_print.css?v=20261207-margins">
                             <style>
                                 @media print {
                                     body {
@@ -2921,11 +2963,13 @@
             Get_Product_Details(product, product_id) {
                 // keep this request's product even if another scan starts meanwhile
                 const target = this.product;
+                const generation = this.scan_generation;
                 const cached = this.product_details_cache[product_id];
                 const request = cached
                     ? Promise.resolve({data: cached})
                     : axios.get("Products/" + product_id);
                 request.then(response => {
+                    if (generation !== this.scan_generation) return;
                     this.product_details_cache[product_id] = response.data;
                     this.product = target;
                     this.product.discount = 0;
@@ -2955,7 +2999,10 @@
                     // Complete the animation of theprogress bar.
                     NProgress.done();
                 }).catch(() => {
+                    if (generation !== this.scan_generation) return;
                     delete this.scan_pending[product.code];
+                    this.playScanFeedback("error");
+                    this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
                     NProgress.done();
                 });
             },
@@ -2978,6 +3025,9 @@
                 this.sale.TaxNet = parseFloat(
                     (total_without_discount * this.sale.tax_rate) / 100
                 );
+                if (this.isOnlineUser || this.typePosCurrent === "create_sale_online") {
+                    this.sale.shipping = 0;
+                }
                 this.GrandTotal = parseFloat(
                     total_without_discount + this.sale.TaxNet + this.sale.shipping
                 );
@@ -3024,16 +3074,22 @@
 
             //----------------------------------- Increment QTY with barcode scanner ------------------------------\\
             increment_qty_scanner: function (code) {
+                let outcome = "error";
                 for (var i = 0; i < this.details.length; i++) {
                     if (this.details[i].code === code) {
                         if (this.canSetDetailQuantity(this.details[i], this.details[i].quantity + 1)) {
                             this.details[i].quantity++;
+                            outcome = "success";
+                        } else {
+                            outcome = "stock";
                         }
                         this.GetExtraDiscountDynamic(this.details[i].product_id, this.details[i].quantity);//to update extra_discount_dynamic
+                        break;
                     }
                 }
                 this.CaclulTotal();
                 this.$forceUpdate();
+                this.playScanFeedback(outcome);
             },
 
             //----------------------------------- Increment QTY ------------------------------\\
@@ -3236,6 +3292,15 @@
 
             //------------------------- Submit Search Product
 
+            Track_Search_Selection(results, selectedIndex) {
+                const autocomplete = this.$refs.autocomplete;
+                const input = autocomplete && autocomplete.$refs && autocomplete.$refs.input;
+                const result = Array.isArray(results) && selectedIndex >= 0 ? results[selectedIndex] : null;
+                this.search_selection = result && result.code && input
+                    ? { result: result, input: String(input.value || "").trim() }
+                    : null;
+            },
+
             Submit_SearchProduct(result) {
                 if (!result || !result.code) {
                     return;
@@ -3255,6 +3320,7 @@
             },
 
             Clear_Search_Input() {
+                this.search_selection = null;
                 const autocomplete = this.$refs.autocomplete;
                 if (!autocomplete) {
                     return;
@@ -3263,16 +3329,16 @@
                 if (autocomplete.$refs.input) {
                     autocomplete.$refs.input.value = "";
                 }
-                autocomplete.core.hideResults();
+                if (autocomplete.core && autocomplete.core.hideResults) autocomplete.core.hideResults();
                 this.scan_cleared = true;
             },
 
             // Each scan counts at once: increment if in the list, otherwise queue it while the product loads
             Add_Scanned_Product(product) {
+                this.unlockScanAudio();
+                if (!product || !product.code || !this.sale.warehouse_id) return;
                 const code = product.code;
                 if (this.details.some(detail => detail.code === code)) {
-                    this.audio.currentTime = 0;
-                    this.audio.play();
                     this.increment_qty_scanner(code);
                     return;
                 }
@@ -3281,6 +3347,7 @@
                     return;
                 }
                 if (!this.hasAvailableStock(product)) {
+                    this.playScanFeedback("stock");
                     return;
                 }
                 this.scan_pending[code] = 0;
@@ -3293,10 +3360,20 @@
                 if (code === "" || this.sale.warehouse_id == "") {
                     return;
                 }
-                // A keyboard-highlighted suggestion takes precedence over an exact barcode.
-                // Let autocomplete dispatch its normal submit event; do not clear its selection.
+                this.unlockScanAudio();
+                // Submit the highlighted, still-current suggestion explicitly. Stop the
+                // original keydown so the autocomplete cannot submit it a second time.
+                const selected = this.search_selection;
+                const expanded = event.target.getAttribute && event.target.getAttribute("aria-expanded");
+                if (selected && selected.input === code && expanded !== "false") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.Submit_SearchProduct(selected.result);
+                    return;
+                }
+                // Compatibility fallback if the installed autocomplete did not emit update.
                 const autocomplete = this.$refs.autocomplete;
-                if (autocomplete && autocomplete.core && autocomplete.core.selectedIndex > -1) {
+                if (autocomplete && autocomplete.core && autocomplete.core.selectedIndex > -1 && expanded !== "false") {
                     return;
                 }
                 const product = this.Find_Scanned_Product(code);
@@ -3318,31 +3395,44 @@
                 return this.products_pos.some(product =>
                     product.name.toLowerCase().includes(term) ||
                     product.code.toLowerCase() === term ||
-                    (product.barcode || "").toLowerCase() === term
+                    String(product.barcode || "").toLowerCase() === term
                 );
             },
 
             // The POS list only holds products in stock, so ask the server why this code is missing
             Check_Unavailable_Barcode(code) {
-                axios
+                const generation = this.scan_generation;
+                this.scan_lookups++;
+                return axios
                     .get("pos/barcode-status", {params: {code: code, warehouse_id: this.sale.warehouse_id}})
                     .then(({data}) => {
+                        if (generation !== this.scan_generation) return;
                         if (data.status === "unknown") {
+                            this.playScanFeedback("unknown");
                             this.Show_Center_Alert("danger", this.$t("Barcode_Not_Defined") + " : " + code, this.$t("Warning"), true);
                         } else if (data.status === "out_of_stock") {
+                            this.playScanFeedback("stock");
                             this.Show_Center_Alert("danger", this.$t("Barcode_Out_Of_Stock") + " : " + data.name, this.$t("Warning"), true);
                         } else {
                             // Restocked after this screen loaded
-                            this.Get_Products_By_Warehouse(this.sale.warehouse_id).then(() => {
+                            return this.Get_Products_By_Warehouse(this.sale.warehouse_id).then(() => {
+                                if (generation !== this.scan_generation) return;
                                 const product = this.Find_Scanned_Product(data.code);
                                 if (product) {
                                     this.Add_Scanned_Product(product);
+                                } else {
+                                    this.playScanFeedback("error");
+                                    this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
                                 }
                             });
                         }
                     })
                     .catch(() => {
+                        if (generation !== this.scan_generation) return;
+                        this.playScanFeedback("error");
                         this.makeToast("danger", this.$t("InvalidData"), this.$t("Failed"));
+                    }).finally(() => {
+                        if (generation === this.scan_generation) this.scan_lookups--;
                     });
             },
 
@@ -3367,7 +3457,7 @@
                         return (
                             product.name.toLowerCase().includes(input.toLowerCase()) ||
                             product.code.toLowerCase() === input.toLowerCase() ||
-                            product.barcode.toLowerCase() === input.toLowerCase()
+                            String(product.barcode || "").toLowerCase() === input.toLowerCase()
                         );
                     }).sort(byClosestMatch(input));
                 } else {
@@ -3382,7 +3472,10 @@
             //---------------------------------- Check if Product Exist in Order List ---------------------\\
 
             Check_Product_Exist(product, id) {
+                this.unlockScanAudio();
                 if (!this.hasAvailableStock(product)) {
+                    delete this.scan_pending[product.code];
+                    this.playScanFeedback("stock");
                     return;
                 }
                 // this.audio.play();
@@ -3546,6 +3639,10 @@
         },
 
         beforeDestroy() {
+            this.scan_generation++;
+            if (this._scanAudioContext) {
+                try { this._scanAudioContext.close().catch(() => {}); } catch (_) {}
+            }
             document.removeEventListener("keydown", this.Handle_Sticky_Alert_Keys, true);
             clearTimeout(this.centerAlertTimer);
         }

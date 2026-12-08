@@ -68,7 +68,7 @@ class CashAdditionController extends BaseController
             'status' => 'status',
         ];
 
-        $canEdit = $request->user('api')->hasAdminFeatureAccess();
+        $actor = $request->user('api');
         $totalRows = $query->count();
         $totalAmount = (clone $query)->where('status', CashAddition::STATUS_ACTIVE)
             ->selectRaw("COALESCE(SUM(CASE WHEN type = 'deduction' THEN -amount ELSE amount END), 0) as total")
@@ -87,7 +87,7 @@ class CashAdditionController extends BaseController
             ->get();
 
         return response()->json([
-            'cash_additions' => $rows->map(function ($row) use ($canEdit) {
+            'cash_additions' => $rows->map(function ($row) use ($actor) {
                 return [
                     'id' => $row->id,
                     'Ref' => $row->Ref,
@@ -105,7 +105,7 @@ class CashAdditionController extends BaseController
                     'notes' => $row->notes,
                     'cancel_reason' => $row->cancel_reason,
                     'reservation_deposit_id' => $row->reservation_deposit_id,
-                    'can_edit' => $canEdit && !$row->reservation_deposit_id && $row->status === CashAddition::STATUS_ACTIVE,
+                    'can_edit' => $this->canEditCashMovement($actor, $row) && !$row->reservation_deposit_id && $row->status === CashAddition::STATUS_ACTIVE,
                     'edit_version' => $this->editVersion($row),
                 ];
             }),
@@ -170,8 +170,8 @@ class CashAdditionController extends BaseController
     public function update(Request $request, $id)
     {
         $actor = $request->user('api');
-        // A financial correction is intentionally restricted to administrators.
-        if (!$actor || !$actor->hasAdminFeatureAccess()) {
+        // Use explicit existing edit permission, never grant administrator access.
+        if (!$actor || !$actor->hasFeaturePermission('take_edit')) {
             abort(403);
         }
         $data = $request->validate([
@@ -184,6 +184,7 @@ class CashAdditionController extends BaseController
 
         return DB::transaction(function () use ($actor, $data, $id) {
             $row = CashAddition::lockForUpdate()->findOrFail($id);
+            abort_unless($this->canEditCashMovement($actor, $row), 403);
             if ($row->reservation_deposit_id || $row->status !== CashAddition::STATUS_ACTIVE) {
                 throw ValidationException::withMessages(['amount' => 'لا يمكن تعديل حركة ملغاة أو مرتبطة بعربون.']);
             }
@@ -210,6 +211,39 @@ class CashAdditionController extends BaseController
             }
             return response()->json(['success' => true]);
         }, 5);
+    }
+
+    private function canEditCashMovement(User $actor, CashAddition $row): bool
+    {
+        return $actor->hasAdminFeatureAccess() || (
+            $actor->hasFeaturePermission('take_edit')
+            && ((int) $row->user_id === (int) $actor->id || $actor->hasFeaturePermission('record_view'))
+        );
+    }
+
+    public function editHistory(Request $request, $id)
+    {
+        $this->authorizeFeatureOr($request, 'cash_additions_admin', 'view', Take::class);
+        $actor = $request->user('api');
+        $row = CashAddition::whereNull('deleted_at')->findOrFail($id);
+        abort_unless($actor->hasAdminFeatureAccess() || (int) $row->user_id === (int) $actor->id || $actor->hasFeaturePermission('record_view'), 403);
+        $history = DB::table('cash_addition_edits')
+            ->leftJoin('users', 'users.id', '=', 'cash_addition_edits.edited_by')
+            ->where('cash_addition_id', $row->id)
+            ->orderBy('cash_addition_edits.id')
+            ->get(['cash_addition_edits.*', 'users.username as editor_name'])
+            ->map(function ($entry) {
+                return [
+                    'id' => $entry->id,
+                    'before' => json_decode($entry->before_values, true),
+                    'after' => json_decode($entry->after_values, true),
+                    'reason' => $entry->reason,
+                    'edited_by' => $entry->edited_by,
+                    'editor_name' => $entry->editor_name,
+                    'created_at' => $entry->created_at,
+                ];
+            });
+        return response()->json(['history' => $history]);
     }
 
     private function editSnapshot(CashAddition $row): array

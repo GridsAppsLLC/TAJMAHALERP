@@ -20,6 +20,26 @@ class OnlineSaleEditGuardTest extends TestCase
         return ['product_id' => 1, 'quantity' => 2, 'no_unit' => 1, 'sale_unit_id' => 1, 'subtotal' => 20];
     }
 
+    public function test_new_online_shipping_is_zero_for_missing_or_zero_amount(): void
+    {
+        foreach ([null, 0, '0.00', 0.0] as $value) {
+            $this->assertSame(0, OnlineSaleEditGuard::shippingForNewSale('online', $value));
+        }
+        $this->assertSame(15, OnlineSaleEditGuard::shippingForNewSale('offline', 15));
+    }
+
+    public function test_new_online_nonzero_shipping_is_rejected(): void
+    {
+        foreach ([15, -1, 0.001, 'invalid', []] as $value) {
+            try {
+                OnlineSaleEditGuard::shippingForNewSale('online', $value);
+                $this->fail('Invalid online shipping was accepted');
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('shipping', $e->errors());
+            }
+        }
+    }
+
     public function test_existing_shipping_and_discount_edit_allowed(): void
     {
         $this->checkEdit('online', ['shipping' => 15, 'discount' => 10, 'details' => [$this->line()]]);

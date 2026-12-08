@@ -340,7 +340,9 @@ var doc=popup.document;
 doc.title=this.historyLabel('title')+' '+d.root_ref;
 doc.documentElement.dir=String(this.$i18n.locale).toLowerCase().indexOf('ar')===0?'rtl':'ltr';
 var style=doc.createElement('style');
-style.textContent='body{font:14px Arial,sans-serif;margin:28px;color:#111} h1{font-size:20px} table{border-collapse:collapse;width:100%;margin-top:16px} td,th{border:1px solid #aaa;padding:7px;text-align:start} tr{break-inside:avoid} @media print{body{margin:10mm}}';
+style.textContent='*{box-sizing:border-box} body{font:12px Arial,sans-serif;color:#000;margin:12px auto;padding:0;width:calc(100% - 16px);max-width:72mm;overflow-wrap:anywhere} h1{font-size:16px;font-weight:700;text-align:center;margin:0 0 8px} p{margin:4px 0} .movement{border-top:1px solid #000;padding:5px 0;break-inside:avoid;page-break-inside:avoid} .movement dl{margin:0} .movement dt{font-weight:700;color:#000;margin:3px 0 0} .movement dd{margin:0} @page{size:portrait;margin:3mm} @media print{body{width:100%;margin:0 auto;padding:0;max-width:72mm}}';
+// Print margins are defined in the document, not browser history.
+style.textContent += '@page{margin-left:0.13in;margin-right:0.13in} @media print{body{margin-left:0;margin-right:0}}';
 doc.head.appendChild(style);
 var add=function(parent,tag,value){var el=doc.createElement(tag);el.textContent=value==null?'—':String(value);parent.appendChild(el);return el;};
 add(doc.body,'h1',this.historyLabel('title')+' — '+(d.root_ref||d.Ref));
@@ -349,11 +351,19 @@ add(doc.body,'p',this.$t('new_ui_c70729a1b9')+' '+(d.paid_at||''));
 add(doc.body,'p',this.historyLabel('original')+': '+(d.original_amount==null?this.historyLabel('unknown'):d.original_amount));
 add(doc.body,'p',this.historyLabel('balance')+': '+d.history_balance);
 if(!d.history_complete)add(doc.body,'p',this.historyLabel('incomplete'));
-var table=doc.createElement('table');doc.body.appendChild(table);
-var header=doc.createElement('tr');table.appendChild(header);
 var self=this;
-['date','action','amount','balance','sale','actor'].forEach(function(k){add(header,'th',self.historyLabel(k));});
-(d.history_events||[]).forEach(function(event){var row=doc.createElement('tr');table.appendChild(row);[event.created_at,self.historyLabel(event.action),event.amount,event.balance_after,event.sale_ref,event.actor].forEach(function(v){add(row,'td',v);});});
+(d.history_events||[]).forEach(function(event){
+    var movement=doc.createElement('section');
+    movement.className='movement';
+    doc.body.appendChild(movement);
+    var fields=doc.createElement('dl');
+    movement.appendChild(fields);
+    var values=[event.created_at,self.historyLabel(event.action),event.amount,event.balance_after,event.sale_ref,event.actor];
+    ['date','action','amount','balance','sale','actor'].forEach(function(key,index){
+        add(fields,'dt',self.historyLabel(key));
+        add(fields,'dd',values[index]);
+    });
+});
 popup.focus();
 popup.print();
 },

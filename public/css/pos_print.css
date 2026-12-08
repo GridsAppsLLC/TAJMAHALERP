@@ -150,7 +150,7 @@ tfoot tr th:first-child {text-align: left;}
 
   html,
   body {
-    width: 72mm;
+    width: 100%;
     margin: 0;
     padding: 0;
   }
@@ -166,17 +166,17 @@ tfoot tr th:first-child {text-align: left;}
   }
 
   #invoice-POS {
-    width: 72mm;
+    width: 100%;
     max-width: 72mm;
     margin: 0 auto;
-    padding: 0 1mm;
+    padding: 0;
     page-break-inside: avoid;
     break-inside: avoid;
   }
 
   #invoice-POS > div {
     max-width: 72mm !important;
-    width: 72mm !important;
+    width: 100% !important;
   }
 
   #invoice-POS img {
@@ -209,8 +209,8 @@ tfoot tr th:first-child {text-align: left;}
 
 
   @page {
-    size: 72mm auto;
-    margin: 0;
+    size: auto;
+    margin: 0 0.13in;
   }
 }
 
