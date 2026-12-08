@@ -2366,7 +2366,7 @@
             Get_Products_By_Warehouse(id) {
                 const generation = this.scan_generation;
                 return axios
-                    .get("Products/Warehouse/" + id + "?stock=" + 1)
+                    .get("Products/Warehouse/" + id + "?stock=1&pos_available=1")
                     .then(response => {
                         if (generation === this.scan_generation && String(id) === String(this.sale.warehouse_id)) {
                             this.products_pos = response.data;
