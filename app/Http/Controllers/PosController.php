@@ -54,13 +54,17 @@ class PosController extends BaseController
             return response()->json(['status' => 'unknown']);
         }
 
+        $reserved = app(ReservationsService::class)->reservedBaseQuantitiesForWarehouse($request->warehouse_id, $product->id);
         $stock = product_warehouse::where('product_id', $product->id)
             ->where('warehouse_id', $request->warehouse_id)
             ->where('deleted_at', '=', null)
             ->when($variant, function ($query) use ($variant) {
                 return $query->where('product_variant_id', $variant->id);
             })
-            ->sum('qte');
+            ->get()->sum(function ($row) use ($reserved) {
+                $key = $row->product_id . ':' . ($row->product_variant_id ?: '');
+                return max(0, (float) $row->qte - ($reserved[$key] ?? 0));
+            });
 
         return response()->json([
             'status' => $stock > 0 ? 'available' : 'out_of_stock',
