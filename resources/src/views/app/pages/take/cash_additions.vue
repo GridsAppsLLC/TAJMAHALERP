@@ -90,7 +90,7 @@
         </b-card>
 
         <b-card>
-            <div v-show="showTopScrollbar" class="d-flex align-items-center mb-2" dir="ltr">
+            <div v-show="showTopScrollbar" :class="{'d-flex': showTopScrollbar}" class="align-items-center mb-2" dir="ltr">
                 <b-button type="button" size="sm" variant="outline-secondary" class="mr-1" :aria-label="horizontalScrollLabel('left')" @click="scrollTableBy(-1)">←</b-button>
                 <div ref="topScrollbar" role="region" tabindex="0"
                      :aria-label="$t('new_ui_865491a2c5')" @scroll="syncTableFromTop"
