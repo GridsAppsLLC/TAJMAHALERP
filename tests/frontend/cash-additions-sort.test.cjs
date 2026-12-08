@@ -22,8 +22,9 @@ for (const [name, code, pattern] of [
             assert.equal(state.limit, 25);
             assert.equal(calls, 1);
         }
-        assert.ok(code.includes('↑') && code.includes('↓'));
-        assert.ok(code.includes('sortSignedAmount'));
+        assert.doesNotMatch(code, /@click="sortSignedAmount/);
+        assert.match(code, /@click="scrollTableBy\(-1\)"/);
+        assert.match(code, /@click="scrollTableBy\(1\)"/);
     });
 }
 test('backend uses signed amount and a fixed direction allowlist', () => {
