@@ -2411,54 +2411,120 @@
                 return true;
             },
 
-            // Unlock browser audio during a cashier gesture; sound must never block a sale.
+            // Prefetch the four approved V2 sounds before the first scan.
+            preloadScanSounds() {
+                if (this._scanAudioFiles) return;
+                this._scanAudioFiles = {
+                    success: "/audio/pos-v2/success.mp3",
+                    unknown: "/audio/pos-v2/unknown.mp3",
+                    stock: "/audio/pos-v2/out_of_stock.mp3",
+                    error: "/audio/pos-v2/error.mp3"
+                };
+                this._scanAudioBytes = {};
+                this._scanAudioBuffers = {};
+                for (const status of Object.keys(this._scanAudioFiles)) {
+                    const url = this._scanAudioFiles[status];
+                    this._scanAudioBytes[status] = Promise.resolve().then(() => fetch(url))
+                        .then(response => {
+                            if (!response.ok) throw new Error("Sound unavailable");
+                            return response.arrayBuffer();
+                        }).catch(() => null);
+                }
+            },
+
+            // Unlock audio on a cashier gesture, never block product processing.
             unlockScanAudio() {
                 try {
+                    this.preloadScanSounds();
                     if (!this._scanAudioContext) {
                         const AudioContext = window.AudioContext || window.webkitAudioContext;
                         if (!AudioContext) return;
                         this._scanAudioContext = new AudioContext();
+                        const ctx = this._scanAudioContext;
+                        for (const status of Object.keys(this._scanAudioFiles)) {
+                            this._scanAudioBuffers[status] = this._scanAudioBytes[status].then(bytes => {
+                                if (!bytes || this._scanAudioDisposed || ctx.state === "closed") return null;
+                                return new Promise((resolve, reject) => ctx.decodeAudioData(bytes, resolve, reject));
+                            }).catch(() => null);
+                        }
                     }
                     if (this._scanAudioContext.state === "suspended") {
-                        this._scanAudioContext.resume().catch(() => {});
+                        this._scanAudioResume = this._scanAudioContext.resume().catch(() => {});
                     }
                 } catch (_) {}
             },
 
+            // File playback is primary. Queue start times so rapid scans remain distinguishable.
             playScanFeedback(status) {
                 try {
+                    if (this._scanAudioDisposed) return;
+                    this.preloadScanSounds();
+                    if (!Object.prototype.hasOwnProperty.call(this._scanAudioFiles, status)) status = "error";
                     const ctx = this._scanAudioContext;
-                    if (!ctx || ctx.state !== "running") {
-                        if (status === "success" && this.audio) {
-                            this.audio.currentTime = 0;
-                            const playback = this.audio.play();
-                            if (playback && playback.catch) playback.catch(() => {});
-                        }
-                        return;
-                    }
-                    const patterns = {
-                        success: [[1300, .09]],
-                        unknown: [[550, .13], [550, .13]],
-                        stock: [[410, .18], [280, .23]],
-                        error: [[700, .12], [420, .12], [230, .24]]
+                    const within = (promise, ms) => {
+                        let timer;
+                        return Promise.race([Promise.resolve(promise), new Promise(resolve => {
+                            timer = setTimeout(() => resolve(null), ms);
+                        })]).finally(() => clearTimeout(timer));
                     };
-                    let time = Math.max(ctx.currentTime + .01, this._scanAudioEnd || 0);
-                    for (const [frequency, duration] of patterns[status] || patterns.error) {
-                        const tone = ctx.createOscillator();
-                        const gain = ctx.createGain();
-                        tone.frequency.value = frequency;
-                        gain.gain.setValueAtTime(.001, time);
-                        gain.gain.exponentialRampToValueAtTime(.18, time + .01);
-                        gain.gain.exponentialRampToValueAtTime(.001, time + duration);
-                        tone.connect(gain);
-                        gain.connect(ctx.destination);
-                        tone.onended = () => { tone.disconnect(); gain.disconnect(); };
-                        tone.start(time);
-                        tone.stop(time + duration);
-                        time += duration + .04;
-                    }
-                    this._scanAudioEnd = time;
+                    this._scanAudioDispatch = (this._scanAudioDispatch || Promise.resolve()).then(async () => {
+                        if (this._scanAudioDisposed) return;
+                        if (ctx && ctx.state === "suspended") await within(this._scanAudioResume, 250);
+                        if (this._scanAudioDisposed) return;
+                        if (!ctx || ctx.state !== "running") {
+                            // On a browser without a usable AudioContext, try the matching file.
+                            const audio = new Audio(this._scanAudioFiles[status]);
+                            audio.play().catch(() => {
+                                if (status === "success" && this.audio && !this._scanAudioDisposed) {
+                                    this.audio.currentTime = 0;
+                                    this.audio.play().catch(() => {});
+                                }
+                            });
+                            return;
+                        }
+                        const buffer = await within(this._scanAudioBuffers[status], 250);
+                        if (this._scanAudioDisposed || ctx.state !== "running") return;
+                        if (buffer) {
+                            const source = ctx.createBufferSource();
+                            source.buffer = buffer;
+                            source.connect(ctx.destination);
+                            source.onended = () => source.disconnect();
+                            const time = Math.max(ctx.currentTime + .01, this._scanAudioEnd || 0);
+                            source.start(time);
+                            this._scanAudioEnd = time + buffer.duration + .025;
+                        } else {
+                            this.playScanToneFallback(ctx, status);
+                        }
+                    }).catch(() => {});
                 } catch (_) {}
+            },
+
+            // Distinct synthetic fallback when a file is unavailable or not decoded yet.
+            playScanToneFallback(ctx, status) {
+                const patterns = {
+                    success: [["sine", 920, 920, .065], ["sine", 1540, 1540, .08]],
+                    unknown: [["square", 790, 790, .06], ["square", 790, 790, .06], ["square", 790, 790, .06]],
+                    stock: [["triangle", 490, 190, .37]],
+                    error: [["sawtooth", 750, 330, .16], ["sawtooth", 750, 330, .16]]
+                };
+                let time = Math.max(ctx.currentTime + .01, this._scanAudioEnd || 0);
+                for (const [type, frequency, endFrequency, duration] of patterns[status] || patterns.error) {
+                    const tone = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    tone.type = type;
+                    tone.frequency.setValueAtTime(frequency, time);
+                    tone.frequency.exponentialRampToValueAtTime(endFrequency, time + duration);
+                    gain.gain.setValueAtTime(.001, time);
+                    gain.gain.exponentialRampToValueAtTime(type === "sine" ? .18 : .09, time + .008);
+                    gain.gain.exponentialRampToValueAtTime(.001, time + duration);
+                    tone.connect(gain);
+                    gain.connect(ctx.destination);
+                    tone.onended = () => { tone.disconnect(); gain.disconnect(); };
+                    tone.start(time);
+                    tone.stop(time + duration);
+                    time += duration + (status === "unknown" ? .065 : .035);
+                }
+                this._scanAudioEnd = time;
             },
 
             add_product(code) {
@@ -3622,6 +3688,7 @@
         //-------------------- Created Function -----\\
 
         created() {
+            this.preloadScanSounds();
             this.GetElementsPos();
             Fire.$on("pay_now", () => {
                 setTimeout(() => {
@@ -3639,6 +3706,7 @@
         },
 
         beforeDestroy() {
+            this._scanAudioDisposed = true;
             this.scan_generation++;
             if (this._scanAudioContext) {
                 try { this._scanAudioContext.close().catch(() => {}); } catch (_) {}
