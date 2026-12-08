@@ -79,6 +79,49 @@ class ReservationsService
         return $reservationQuantity + $employeeQuantity;
     }
 
+    // Batch the same reservation and employee-hold rules used by the sale guard.
+    // POS search can contain thousands of SKUs, so avoid one query per stock row.
+    public function reservedBaseQuantitiesForWarehouse($warehouseId, $productId = null): array
+    {
+        $bookings = ReservationDetail::query()
+            ->join('reservations', 'reservations.id', '=', 'reservation_details.reservation_id')
+            ->where('reservations.warehouse_id', $warehouseId)
+            ->where('reservations.status', Reservation::STATUS_ACTIVE)
+            ->whereNull('reservations.deleted_at')
+            ->when($productId !== null, function ($query) use ($productId) {
+                $query->where('reservation_details.product_id', $productId);
+            })
+            ->get(['reservation_details.product_id', 'reservation_details.product_variant_id',
+                'reservation_details.sale_unit_id', 'reservation_details.quantity']);
+
+        $employee = EmployeePurchaseDetail::query()
+            ->join('employee_purchase_accounts', 'employee_purchase_accounts.id', '=', 'employee_purchase_details.employee_purchase_account_id')
+            ->where('employee_purchase_accounts.warehouse_id', $warehouseId)
+            ->where('employee_purchase_accounts.status', EmployeePurchaseAccount::STATUS_OPEN)
+            ->where('employee_purchase_details.status', EmployeePurchaseDetail::STATUS_HELD)
+            ->whereNull('employee_purchase_accounts.deleted_at')
+            ->whereNull('employee_purchase_details.deleted_at')
+            ->when($productId !== null, function ($query) use ($productId) {
+                $query->where('employee_purchase_details.product_id', $productId);
+            })
+            ->get(['employee_purchase_details.product_id', 'employee_purchase_details.product_variant_id',
+                'employee_purchase_details.sale_unit_id', 'employee_purchase_details.quantity']);
+
+        $rows = $bookings->concat($employee);
+        $units = Unit::whereIn('id', $rows->pluck('sale_unit_id')->filter()->unique()->values())->get()->keyBy('id');
+        $reserved = [];
+        foreach ($rows as $row) {
+            $quantity = (float) $row->quantity;
+            $unit = $units->get($row->sale_unit_id);
+            if ($unit) {
+                $quantity = $unit->operator == '/' ? $quantity / (float) $unit->operator_value : $quantity * (float) $unit->operator_value;
+            }
+            $key = $row->product_id . ':' . ($row->product_variant_id ?: '');
+            $reserved[$key] = ($reserved[$key] ?? 0) + $quantity;
+        }
+        return $reserved;
+    }
+
     public function availableBaseQuantity($warehouseId, $productId, $variantId = null, $excludeReservationId = null, $excludeEmployeePurchaseAccountId = null, $excludeEmployeePurchaseDetailId = null)
     {
         $stock = product_warehouse::where('warehouse_id', $warehouseId)
