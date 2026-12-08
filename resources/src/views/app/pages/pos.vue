@@ -554,7 +554,7 @@
                             </b-col>
 
                             <div class="col-md-12 d-flex flex-row flex-wrap bd-highlight list-item mt-2">
-                                <div @click="Check_Product_Exist(product, product.id)" v-for="product in products"
+                                <div @click="Add_Scanned_Product(product)" v-for="product in products"
                                      class="card o-hidden bd-highlight m-1"
                                      :class="{ 'pos-product-out': availableSaleQty(product) <= 0 }">
                                     <!-- The card has a fixed height: the image shrinks so color/size lines don't push the color strip out -->
@@ -3335,6 +3335,8 @@
 
             // Each scan counts at once: increment if in the list, otherwise queue it while the product loads
             Add_Scanned_Product(product) {
+                this.unlockScanAudio();
+                if (!product || !product.code || !this.sale.warehouse_id) return;
                 const code = product.code;
                 if (this.details.some(detail => detail.code === code)) {
                     this.increment_qty_scanner(code);
