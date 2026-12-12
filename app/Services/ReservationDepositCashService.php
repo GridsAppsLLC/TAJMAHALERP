@@ -71,6 +71,8 @@ class ReservationDepositCashService
             if ($due <= 0) {
                 break;
             }
+            // Ensure a legacy receipt is posted before any consumption or split.
+            $this->sync($deposit, $actorId);
             $use = min((float) $deposit->amount, $due);
             $before = (float) $deposit->amount;
             app(ReservationDepositHistory::class)->change($deposit, 'used', $before, round($before - $use, 2), $actorId, $sale);
