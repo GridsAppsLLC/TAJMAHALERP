@@ -626,6 +626,38 @@ class ReservationDepositTest extends TestCase
         $this->assertSame(0.0, $this->cashBalance());
     }
 
+    public function test_cross_cashier_adjustment_and_read_only_audit(): void
+    {
+        $this->createDeliveryTables();
+        [$receiver, $reservation, $deposit] = $this->cashFixture();
+        $actor = $this->createUser('adjuster_b');
+        $cash = app(\App\Services\ReservationDepositCashService::class);
+        $cash->sync($deposit, $receiver->id);
+        $deposit->update(['amount' => 50]);
+        $cash->sync($deposit, $actor->id);
+        $this->assertDatabaseHas('cash_additions', [
+            'reservation_deposit_id' => $deposit->id, 'type' => 'addition',
+            'user_id' => $actor->id, 'created_by' => $actor->id, 'amount' => 29.5,
+        ]);
+        $deposit->update(['amount' => 30]);
+        $cash->sync($deposit, $actor->id);
+        $this->assertDatabaseHas('cash_additions', [
+            'reservation_deposit_id' => $deposit->id, 'type' => 'deduction',
+            'user_id' => $actor->id, 'created_by' => $actor->id, 'amount' => 20,
+        ]);
+        $this->assertSame(30.0, $this->cashBalance());
+
+        // Simulate a legacy posting and ensure the audit reports, but never repairs, it.
+        $this->controller()->refund($this->request($actor, ['refund_reason' => 'Returned']), $deposit->id);
+        $refund = \App\Models\CashAddition::where('reservation_deposit_id', $deposit->id)
+            ->orderByDesc('id')->firstOrFail();
+        $refund->update(['user_id' => $receiver->id]);
+        $this->assertSame(0, \Illuminate\Support\Facades\Artisan::call('deposits:audit-cashiers'));
+        $this->assertStringContainsString('refund_actor_mismatch', \Illuminate\Support\Facades\Artisan::output());
+        $this->assertSame($receiver->id, $refund->fresh()->user_id);
+        $this->assertSame(0.0, $this->cashBalance());
+    }
+
     public function test_scheduler_expires_booking_and_preserves_deposit_balance_idempotently(): void
     {
         $this->createDeliveryTables();
