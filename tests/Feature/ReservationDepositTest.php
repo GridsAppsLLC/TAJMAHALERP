@@ -531,6 +531,101 @@ class ReservationDepositTest extends TestCase
         $this->assertSame(100.0, (float) $this->cashierReport($user)['deposits_received_total']);
     }
 
+    public function test_deposit_cash_movements_follow_each_actor_across_partial_pos_uses(): void
+    {
+        $this->createDeliveryTables();
+        $receiver = $this->createUser('receiver_a');
+        $buyer = $this->createUser('buyer_b');
+        $next = $this->createUser('buyer_c');
+        $client = Client::create(['name' => 'Cross cashier', 'code' => 51, 'phone' => '0598555555']);
+        $this->controller()->store($this->request($receiver, [
+            'client_id' => $client->id, 'client_name' => $client->name, 'client_phone' => $client->phone,
+            'amount' => 100, 'Reglement' => 'Cash',
+        ]));
+        $cash = app(\App\Services\ReservationDepositCashService::class);
+        $sale = function ($actor, $amount) use ($client) {
+            return \App\Models\Sale::create([
+                'Ref' => 'SL_cross_' . $amount, 'client_id' => $client->id, 'warehouse_id' => 1,
+                'user_id' => $actor->id, 'is_pos' => 1, 'date' => now(),
+                'GrandTotal' => $amount, 'paid_amount' => 0,
+            ]);
+        };
+        $firstSale = $sale($buyer, 60);
+        $this->assertSame(60.0, $cash->payFromDeposits($firstSale, $buyer->id));
+        $this->assertSame(40.0, $this->cashBalance());
+        $rest = $cash->clientDeposits($client->id)->firstOrFail();
+        $this->assertSame(40.0, $rest->amount);
+        $this->assertSame($receiver->id, $rest->received_by);
+        $this->assertSame(2, \App\Models\CashAddition::count());
+        $this->assertDatabaseHas('cash_additions', [
+            'user_id' => $buyer->id, 'created_by' => $buyer->id, 'type' => 'deduction',
+            'amount' => 60, 'sale_id' => $firstSale->id,
+        ]);
+        $this->assertDatabaseHas('payment_sales', [
+            'user_id' => $buyer->id, 'sale_id' => $firstSale->id, 'montant' => 60,
+        ]);
+        $cash->sync($rest, $buyer->id);
+        $this->assertSame(2, \App\Models\CashAddition::count());
+        $secondSale = $sale($next, 50);
+        $this->assertSame(40.0, $cash->payFromDeposits($secondSale, $next->id));
+        $this->assertSame(0.0, $this->cashBalance());
+        $this->assertSame(3, \App\Models\CashAddition::count());
+        $this->assertDatabaseHas('cash_additions', [
+            'user_id' => $receiver->id, 'type' => 'addition', 'amount' => 100,
+        ]);
+        $this->assertDatabaseHas('cash_additions', [
+            'user_id' => $next->id, 'type' => 'deduction', 'amount' => 40,
+            'sale_id' => $secondSale->id,
+        ]);
+        $rows = collect(app(\App\Http\Controllers\ReportController::class)->Report_Cashiers(
+            $this->request($receiver, ['SortType' => 'asc'])
+        )->getData(true)['cashiers'])->keyBy('username');
+        $this->assertSame('100.00', $rows['receiver_a']['cash_additions_total']);
+        $this->assertSame('-60.00', $rows['buyer_b']['cash_additions_total']);
+        $this->assertSame('-40.00', $rows['buyer_c']['cash_additions_total']);
+        // Deposit tender is not new physical cash. The drawer report must not deduct it twice.
+        $this->assertSame('100.00', $rows['receiver_a']['expected_cash_total']);
+        $this->assertSame('0.00', $rows['buyer_b']['expected_cash_total']);
+    }
+
+    public function test_cross_cashier_delivery_and_refund_are_attributed_to_executor(): void
+    {
+        $this->createDeliveryTables();
+        [$receiver, $reservation, $deposit] = $this->cashFixture();
+        $actor = $this->createUser('executor_b');
+        $cash = app(\App\Services\ReservationDepositCashService::class);
+        $cash->sync($deposit, $receiver->id);
+        $rewards = \Mockery::mock(\App\Services\RewardsService::class);
+        $rewards->shouldReceive('earnFromSale')->once();
+        $result = app(\App\Http\Controllers\ReservationController::class)->deliver(
+            $this->request($actor, ['payment_amount' => 79.5, 'Reglement' => 'Cash']),
+            $reservation->id, app(\App\Services\ReservationsService::class), $rewards
+        )->getData(true);
+        $this->assertDatabaseHas('cash_additions', [
+            'user_id' => $actor->id, 'created_by' => $actor->id, 'type' => 'deduction',
+            'amount' => 20.5, 'sale_id' => $result['sale_id'],
+        ]);
+        $this->assertDatabaseHas('payment_sales', [
+            'user_id' => $actor->id, 'sale_id' => $result['sale_id'],
+            'Reglement' => 'Reservation Deposit', 'montant' => 20.5,
+        ]);
+        $this->assertSame($actor->id, $deposit->fresh()->used_by);
+        $refund = ReservationDeposit::create([
+            'Ref' => 'DEP_REFUND_CROSS', 'client_id' => $reservation->client_id,
+            'received_by' => $receiver->id, 'amount' => 50,
+            'paid_at' => now()->subDay(), 'status' => ReservationDeposit::STATUS_ACTIVE,
+            'Reglement' => 'Cash',
+        ]);
+        $cash->sync($refund, $receiver->id);
+        $this->controller()->refund($this->request($actor, ['refund_reason' => 'Returned']), $refund->id);
+        $this->assertDatabaseHas('cash_additions', [
+            'reservation_deposit_id' => $refund->id, 'user_id' => $actor->id,
+            'created_by' => $actor->id, 'type' => 'deduction', 'amount' => 50,
+        ]);
+        $this->assertSame($actor->id, $refund->fresh()->refunded_by);
+        $this->assertSame(0.0, $this->cashBalance());
+    }
+
     public function test_scheduler_expires_booking_and_preserves_deposit_balance_idempotently(): void
     {
         $this->createDeliveryTables();
