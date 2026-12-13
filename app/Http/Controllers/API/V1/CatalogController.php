@@ -11,6 +11,7 @@ use App\Models\SubSubCategory;
 use App\Services\BunnyStreamService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Read-only catalog for the online store and mobile app: categories, products, prices and reels.
@@ -78,6 +79,9 @@ class CatalogController extends Controller
             'sub_sub_category_id' => 'nullable|integer',
             'search' => 'nullable|string|max:100',
             'min_price' => 'nullable|numeric|min:0',
+            'ids' => 'nullable|string|max:1000|regex:/^[0-9]+(?:,[0-9]+)*$/',
+            'size' => 'nullable|string|max:60',
+            'color' => 'nullable|string|max:60',
             'max_price' => 'nullable|numeric|min:0',
             'in_stock' => 'nullable|boolean',
             'sort' => 'nullable|in:newest,price_asc,price_desc,name',
@@ -89,6 +93,9 @@ class CatalogController extends Controller
         $query = $this->visibleProducts()
             ->with(['category:id,name,deleted_at', 'sub_category:id,name,deleted_at', 'sub_sub_category:id,name,deleted_at', 'reels'])
             ->addSelect(['stock' => $this->stockSubquery()])
+            ->when($request->filled('ids'), function ($q) use ($request) {
+                $q->whereIn('products.id', array_map('intval', explode(',', $request->ids)));
+            })
             ->when($request->filled('category_id'), function ($q) use ($request) {
                 $q->where('category_id', $request->category_id);
             })
@@ -110,6 +117,13 @@ class CatalogController extends Controller
             ->when($request->filled('max_price'), function ($q) use ($request) {
                 $q->where('price', '<=', $request->max_price);
             })
+            ->when($request->filled('size') || $request->filled('color'), function ($q) use ($request) {
+                $q->whereExists(function ($v) use ($request) {
+                    $v->selectRaw('1')->from('product_variants')->whereColumn('product_variants.product_id', 'products.id')->whereNull('product_variants.deleted_at');
+                    if ($request->filled('size')) $v->where('product_variants.name', $request->size);
+                    if ($request->filled('color')) $v->where('product_variants.color', $request->color);
+                });
+            })
             ->when($request->boolean('in_stock'), function ($q) {
                 $q->where($this->stockSubquery(), '>', 0);
             });
@@ -125,6 +139,8 @@ class CatalogController extends Controller
                 $query->orderBy('name')->orderByDesc('id');
                 break;
             default:
+                $featured = $this->storeProductIds('featured_ids');
+                if ($featured) $query->orderByRaw('CASE WHEN products.id IN (' . implode(',', $featured) . ') THEN 0 ELSE 1 END');
                 $query->orderByDesc('id');
         }
 
@@ -175,7 +191,7 @@ class CatalogController extends Controller
 
         $query = ProductReel::active()
             ->whereHas('product', function ($q) {
-                $q->whereNull('products.deleted_at')->where(function ($q) {
+                $q->whereNotIn('products.id', $this->storeProductIds('hidden_ids'))->whereNull('products.deleted_at')->where(function ($q) {
                     $q->where('products.is_active', 1)->orWhereNull('products.is_active');
                 });
             })
@@ -252,6 +268,14 @@ class CatalogController extends Controller
     }
 
     // Products a customer may see: not deleted and not deactivated in the dashboard.
+    private function storeProductIds($key)
+    {
+        $disk = Storage::disk('local');
+        if (!$disk->exists('taj-store-settings.json')) return [];
+        $settings = json_decode($disk->get('taj-store-settings.json'), true);
+        return array_values(array_unique(array_filter(array_map('intval', explode(',', (string) ($settings[$key] ?? ''))))));
+    }
+
     private function visibleProducts()
     {
         return Product::query()
@@ -259,6 +283,7 @@ class CatalogController extends Controller
                 'products.image', 'products.is_variant', 'products.category_id', 'products.sub_category_id',
                 'products.sub_sub_category_id', 'products.brand_id', 'products.unit_sale_id', 'products.created_at')
             ->whereNull('products.deleted_at')
+            ->whereNotIn('products.id', $this->storeProductIds('hidden_ids'))
             ->where(function ($q) {
                 $q->where('products.is_active', 1)->orWhereNull('products.is_active');
             });

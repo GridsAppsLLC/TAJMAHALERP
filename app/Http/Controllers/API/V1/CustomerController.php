@@ -9,6 +9,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\Rule;
 
 class CustomerController extends Controller
@@ -30,7 +31,7 @@ class CustomerController extends Controller
             return ApiResponse::error('invalid_credentials', 'Phone or password is incorrect.', 401);
         }
 
-        return $this->success($this->presentCustomer($client));
+        return $this->success($this->presentCustomer($client) + ['store_token' => $this->issueToken($client)]);
     }
 
     public function register(Request $request)
@@ -39,7 +40,7 @@ class CustomerController extends Controller
             'name' => 'required|string|max:255',
             'phone' => 'required|string|max:64',
             'email' => 'nullable|email|max:255',
-            'password' => 'required|string|min:4|max:255',
+            'password' => 'required|string|min:8|max:72',
         ]);
 
         $existing = $this->findByPhone($request->input('phone'));
@@ -49,11 +50,10 @@ class CustomerController extends Controller
             }
 
             if (!$existing->store_password) {
-                $existing->store_password = Hash::make($request->input('password'));
-                $existing->save();
+                return ApiResponse::error('staff_verification_required', 'Please contact the store to verify ownership of your existing account.', 403);
             }
 
-            return $this->success($this->presentCustomer($existing), 200, [
+            return $this->success($this->presentCustomer($existing) + ['store_token' => $this->issueToken($existing)], 200, [
                 'matched_existing' => true,
             ]);
         }
@@ -83,43 +83,32 @@ class CustomerController extends Controller
             ]);
         });
 
-        return $this->success($this->presentCustomer($client), 201, [
+        return $this->success($this->presentCustomer($client) + ['store_token' => $this->issueToken($client)], 201, [
             'matched_existing' => false,
         ]);
     }
 
     public function resetPassword(Request $request)
     {
-        $this->validate($request, [
-            'phone' => 'required|string|max:64',
-            'password' => 'required|string|min:4|max:255|confirmed',
-        ]);
-
-        $client = $this->findByPhone($request->input('phone'));
-
-        if (!$client) {
-            return ApiResponse::error('customer_not_found', 'Customer phone was not found.', 404);
-        }
-
-        $client->store_password = Hash::make($request->input('password'));
-        $client->save();
-
-        return $this->success($this->presentCustomer($client));
+        return ApiResponse::error('staff_verification_required', 'Contact the store for verified password recovery.', 403);
     }
 
     public function profile(Request $request)
     {
-        $this->validate($request, [
-            'customer_id' => 'required|integer',
-        ]);
-
-        $client = Client::where('deleted_at', '=', null)->find($request->input('customer_id'));
-
-        if (!$client) {
-            return ApiResponse::error('customer_not_found', 'Customer was not found.', 404);
+        try {
+            $token = Crypt::decrypt($request->bearerToken() ?: '');
+            if (!is_array($token) || $token['exp'] < time()) throw new \RuntimeException();
+            $client = Client::whereNull('deleted_at')->findOrFail($token['id']);
+            if (!$client->store_password || !hash_equals(hash('sha256', $client->store_password), $token['pwd'])) throw new \RuntimeException();
+        } catch (\Throwable $e) {
+            return ApiResponse::error('invalid_credentials', 'Please sign in again.', 401);
         }
+        return $this->success($this->presentCustomer($client) + ['store_token' => $request->bearerToken()]);
+    }
 
-        return $this->success($this->presentCustomer($client));
+    private function issueToken(Client $client)
+    {
+        return Crypt::encrypt(['id' => $client->id, 'exp' => time() + 86400 * 30, 'pwd' => hash('sha256', $client->store_password)]);
     }
 
     private function findByPhone($phone)
