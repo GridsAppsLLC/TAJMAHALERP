@@ -9,6 +9,8 @@ use App\Models\ReservationDeposit;
 use App\Models\ReservationDepositLog;
 use App\Models\Sale;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 class ReservationDepositCashService
 {
@@ -69,6 +71,8 @@ class ReservationDepositCashService
             if ($due <= 0) {
                 break;
             }
+            // Ensure a legacy receipt is posted before any consumption or split.
+            $this->sync($deposit, $actorId);
             $use = min((float) $deposit->amount, $due);
             $before = (float) $deposit->amount;
             app(ReservationDepositHistory::class)->change($deposit, 'used', $before, round($before - $use, 2), $actorId, $sale);
@@ -83,7 +87,8 @@ class ReservationDepositCashService
                 $rest->notes = 'باقي العربون ' . $deposit->Ref;
                 $rest->save();
                 $deposit->update(['amount' => $use]);
-                $this->sync($rest, $actorId);
+                // Splitting is only a balance allocation, not a new cash receipt.
+                // sync() reconciles the whole deposit family in one movement below.
             }
 
             $deposit->update([
@@ -101,7 +106,7 @@ class ReservationDepositCashService
                 'montant' => $use,
                 'change' => 0,
                 'notes' => 'عربون ' . $deposit->Ref,
-                'user_id' => $deposit->received_by,
+                'user_id' => $actorId,
             ]);
             ReservationDepositLog::create([
                 'reservation_deposit_id' => $deposit->id,
@@ -124,23 +129,42 @@ class ReservationDepositCashService
             $deposit = ReservationDeposit::lockForUpdate()->findOrFail($deposit->id);
             // A MySQL transaction may already have a repeatable-read snapshot from POS.
             // Read the locked, current movement rows rather than a stale aggregate.
-            $movements = CashAddition::withTrashed()->where('reservation_deposit_id', $deposit->id)
+            // A partial use creates a remainder row. Reconcile the entire family so
+            // only the amount actually spent is deducted from the acting cashier.
+            // The original linking migration calls sync before the family column exists.
+            $rootId = $deposit->root_deposit_id ?: $deposit->id;
+            $family = ReservationDeposit::whereKey($deposit->id);
+            if (Schema::hasColumn('reservation_deposits', 'root_deposit_id')) {
+                $family = ReservationDeposit::where(function ($query) use ($rootId) {
+                    $query->where('id', $rootId)->orWhere('root_deposit_id', $rootId);
+                });
+            }
+            $family = $family->orderBy('id')->lockForUpdate()->get();
+            $movements = CashAddition::withTrashed()->whereIn('reservation_deposit_id', $family->pluck('id'))
                 ->orderBy('id')->lockForUpdate()->get();
             $balance = $movements->filter(function ($movement) {
                 return !$movement->trashed() && $movement->status === CashAddition::STATUS_ACTIVE;
             })->sum(function ($movement) {
                 return $movement->type === CashAddition::TYPE_DEDUCTION ? -$movement->amount : $movement->amount;
             });
-            $target = $deposit->status === ReservationDeposit::STATUS_ACTIVE ? $deposit->amount : 0;
+            $target = $family->where('status', ReservationDeposit::STATUS_ACTIVE)->sum('amount');
             $difference = round($target - (float) $balance, 2);
             if ($difference == 0) {
                 return;
             }
 
-            $sequence = $movements->count() + 1;
+            $sequence = $movements->where('reservation_deposit_id', $deposit->id)->count() + 1;
+            $initialReceipt = $movements->isEmpty() && $difference > 0;
+            $cashierId = $initialReceipt ? $deposit->received_by : ($actorId ?: (
+                $deposit->status === ReservationDeposit::STATUS_USED ? $deposit->used_by :
+                    ($deposit->status === ReservationDeposit::STATUS_REFUNDED ? $deposit->refunded_by : null)
+            ));
+            if (!$cashierId) {
+                throw ValidationException::withMessages(['deposit' => 'Cash movement requires a known cashier.']);
+            }
             $reason = 'تعديل عربون الحجز';
             $date = now();
-            if ($sequence === 1 && $difference > 0) {
+            if ($initialReceipt) {
                 $reason = 'استلام عربون الحجز';
                 $date = $deposit->paid_at ?: now();
             } elseif ($deposit->status === ReservationDeposit::STATUS_USED) {
@@ -156,8 +180,8 @@ class ReservationDepositCashService
                 'reservation_deposit_id' => $deposit->id,
                 'date' => $date,
                 'type' => $difference > 0 ? CashAddition::TYPE_ADDITION : CashAddition::TYPE_DEDUCTION,
-                'user_id' => $deposit->received_by,
-                'created_by' => $actorId ?: $deposit->received_by,
+                'user_id' => $cashierId,
+                'created_by' => $actorId ?: $cashierId,
                 'sale_id' => $sale ? $sale->id : null,
                 'sale_ref' => $sale ? $sale->Ref : null,
                 'order_number' => optional($deposit->reservation)->Ref ?: $deposit->Ref,

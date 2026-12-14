@@ -379,12 +379,12 @@ class ReservationController extends BaseController
                 PaymentSale::create([
                     'sale_id' => $sale->id,
                     'Ref' => app('App\Http\Controllers\PaymentSalesController')->getNumberOrder(),
-                    'date' => $reservation->date,
+                    'date' => Carbon::now(),
                     'Reglement' => 'Reservation Deposit',
                     'montant' => $reservation->deposit_amount,
                     'change' => 0,
                     'notes' => 'Reservation deposit ' . $reservation->Ref,
-                    'user_id' => $reservation->user_id,
+                    'user_id' => Auth::id(),
                 ]);
 
                 if ($reservation->deposit && $reservation->deposit->status === ReservationDeposit::STATUS_ACTIVE) {
