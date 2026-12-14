@@ -34,8 +34,23 @@ Route::get('password/find/{token}', 'PasswordResetController@find');
 
 //------------------------------------------------------------------\\
 
-Route::view('/online_store', 'store.generalhub')->name('store.generalhub');
-Route::redirect('/online-store', '/online_store', 301);
+Route::get('/onlinestore', 'StorefrontController@home')->name('store.generalhub');
+Route::get('/onlinestore/hero-image', 'StorefrontController@heroImage')->name('store.hero-image');
+Route::get('/onlinestore/products/{id}', 'StorefrontController@product')->where('id', '[0-9]+')->name('store.product');
+Route::middleware(['auth', 'Is_Active'])->group(function () {
+    Route::get('/store-management', 'StorefrontController@admin')->name('store.settings');
+    Route::post('/store-management', 'StorefrontController@update')->name('store.settings.update');
+    Route::post('/store-management/recover-customer', 'StorefrontController@recoverCustomer')->name('store.settings.recover');
+});
+Route::redirect('/online-store', '/onlinestore', 301);
+Route::get('/online_store', function (\Illuminate\Http\Request $request) {
+    return redirect('/onlinestore' . ($request->getQueryString() ? '?' . $request->getQueryString() : ''), 301);
+});
+Route::get('/online_store/products/{id}', function ($id) {
+    return redirect()->route('store.product', ['id' => $id], 301);
+})->where('id', '[0-9]+');
+Route::redirect('/online_store/hero-image', '/onlinestore/hero-image', 301);
+
 
 $installed = Storage::disk('public')->exists('installed');
 

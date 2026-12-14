@@ -34,7 +34,10 @@ Route::middleware('throttle:api_v1_auth')->group(function () {
     Route::post('customers/password/reset', 'CustomerController@resetPassword');
 });
 
-Route::post('checkout', 'CheckoutController@store');
+// Store orders are WhatsApp requests only. Staff POS records actual sales.
+Route::post('checkout', function () {
+    return \App\Http\Responses\ApiResponse::error('checkout_disabled', 'Please order through WhatsApp. Sales and rewards are processed by staff.', 410);
+});
 
 // Keep this last: unknown /api/v1 paths get a JSON 404 instead of
 // falling through to the dashboard's SPA catch-all in routes/web.php.

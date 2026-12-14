@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Taj Mahal Fashion Store</title>
+    <title>{{ isset($storeProduct) ? $storeProduct->name . ' | Taj Mahal' : 'Taj Mahal Fashion Store' }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700;800&family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1856,24 +1856,33 @@
             .footer-base { flex-direction: column; align-items: center; }
         }
     </style>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/taj-store-editorial.css') }}?v=7">
+    <meta name="description" content="Taj Mahal Fashion Store — fashion catalog, prices and WhatsApp orders.">
+    <meta name="theme-color" content="#131210">
+    <meta property="og:type" content="{{ isset($storeProduct) ? 'product' : 'website' }}">
+    <meta property="og:description" content="Browse Taj Mahal fashion, current prices and order through WhatsApp.">
+    <meta property="og:title" content="{{ $storeProduct->name ?? 'Taj Mahal Fashion Store' }}">
+    <meta property="og:image" content="{{ isset($storeProduct) && $storeProduct->image && trim(explode(',', $storeProduct->image)[0]) !== 'no-image.png' ? asset('images/products/' . rawurlencode(trim(explode(',', $storeProduct->image)[0]))) : (!empty($storeSettings['hero_image_path']) ? route('store.hero-image') : asset('images/store/taj-reference-bg-hq.webp')) }}">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <link rel="canonical" href="{{ url()->current() }}">
+    <link rel="manifest" href="{{ asset('store.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/store/icon-192.png') }}">
+    <link rel="stylesheet" href="{{ asset('css/taj-store-features.css') }}?v=2">
 </head>
 <body>
     <div class="notice">
         <div class="wrap notice-inner">
-            <span data-i18n="notice_left">New season fashion connected to Taj Mahal catalog</span>
+            <span data-i18n="notice_left">Discover the new season at Taj Mahal</span>
             <span class="dot" aria-hidden="true"></span>
-            <span data-i18n="notice_right">Live products, prices, categories, and stock</span>
+            <span data-i18n="notice_right">Shop and earn rewards</span>
         </div>
     </div>
 
     <header class="header">
         <div class="wrap header-inner">
-            <a class="brand" href="{{ route('store.generalhub') }}" aria-label="Taj Mahal Fashion Store">
-                <span class="brand-mark"><img src="{{ asset('images/logo.png') }}" alt=""></span>
-                <span>
-                    <strong>Taj Mahal</strong>
-                    <small data-i18n="brand_subtitle">Fashion Store</small>
-                </span>
+            <a class="brand brand-logo-only" href="{{ route('store.generalhub') }}" aria-label="Taj Mahal Fashion Store">
+                <span class="brand-mark"><img src="{{ asset('images/logo.png') }}" alt="Taj Mahal" width="700" height="482"></span>
             </a>
 
             <form class="search" id="searchForm">
@@ -1887,6 +1896,7 @@
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
                     <span class="btn-text" id="accountButtonLabel" data-i18n="account">Account</span>
                 </button>
+                <button class="icon-btn" type="button" id="favoritesButton" aria-label="Saved products"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.8 8.6c0 4.4-8.8 9.4-8.8 9.4s-8.8-5-8.8-9.4C3.2 3.3 9.2 3.1 12 7c2.8-3.9 8.8-3.7 8.8 1.6Z"/></svg><span id="favoriteCount">0</span></button>
                 <button class="icon-btn" type="button" id="cartButton" aria-label="Open cart">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
                     <span data-i18n="bag">Bag</span>
@@ -1907,40 +1917,36 @@
     <main>
         <section class="hero">
             <div class="wrap hero-grid">
-                <aside class="side-cats">
-                    <h3 data-i18n="top_categories">Top Categories</h3>
-                    <div class="side-list" id="sideCategoryList">
-                        <button type="button" data-category="" data-name="" data-all-category><span>All Fashion</span><span>></span></button>
-                    </div>
-                </aside>
-
-                <div class="hero-panel">
-                    <span class="hero-corner tl" aria-hidden="true"></span>
-                    <span class="hero-corner tr" aria-hidden="true"></span>
-                    <span class="hero-corner bl" aria-hidden="true"></span>
-                    <span class="hero-corner br" aria-hidden="true"></span>
+                <div class="hero-panel" @if(!empty($storeSettings['hero_image_path'])) style="background-image:url('{{ route('store.hero-image') }}')" @endif>
                     <div class="hero-content">
-                        <span class="label" data-i18n="hero_label">New Season Collection</span>
-                        <div class="hero-logo">
-                            <img src="{{ asset('images/logo.png') }}" alt="Taj Mahal">
-                        </div>
-                        <h1 data-i18n-html="hero_title">Elegance, crafted for <span>every day</span></h1>
-                        <p data-i18n="hero_text">Discover curated pieces from Taj Mahal, with live prices, real stock, and a refined way to shop.</p>
+                        <img class="hero-brand-logo" src="{{ asset('images/logo.png') }}" alt="Taj Mahal" fetchpriority="high" decoding="async" width="700" height="482">
+                        <span class="hero-brand-subtitle" data-i18n="brand_subtitle">Fashion Store</span>
+                        <h1 data-i18n-html="hero_title">Elegance, crafted for <span>every day.</span></h1>
+                        <p data-i18n="hero_text">Discover curated fashion, timeless details and a refined shopping experience.</p>
                         <div class="hero-actions">
                             <button class="btn btn-dark" type="button" data-category="" data-name=""><span data-i18n="shop_now">Shop Now</span><svg class="btn-arrow" width="18" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M0 5h16M12 1l4 4-4 4"/></svg></button>
-                            <button class="btn btn-ghost" type="button" data-open-account><span data-i18n="hero_secondary">Join &amp; earn points</span></button>
                         </div>
                     </div>
                 </div>
             </div>
-
-            <div class="wrap benefits">
+        <div class="hero-benefits-band">
+            <div class="wrap benefits hero-benefits">
                 <div class="benefit"><span class="benefit-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></span><strong data-i18n="promise1_title">Authentic Pieces</strong><span data-i18n="promise1_text">Original Taj Mahal collections</span></div>
                 <div class="benefit"><span class="benefit-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg></span><strong data-i18n="promise2_title">Live Stock</strong><span data-i18n="promise2_text">Real-time availability</span></div>
                 <div class="benefit"><span class="benefit-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v10H4z"/><path d="M2 6h20v4H2zM12 6v14"/><path d="M12 6c-1.5-3-5-3-5 0M12 6c1.5-3 5-3 5 0"/></svg></span><strong data-i18n="promise3_title">Reward Points</strong><span data-i18n="promise3_text">Earn points on every order</span></div>
                 <div class="benefit"><span class="benefit-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9.5 14.5l2 2 3.5-4"/></svg></span><strong data-i18n="promise4_title">Easy Ordering</strong><span data-i18n="promise4_text">Order in a few simple steps</span></div>
             </div>
+
+        </div>
         </section>
+
+                <section class="wrap store-categories">
+                    <h2 data-i18n="top_categories">Shop by category</h2>
+                    <div class="side-list" id="sideCategoryList">
+                        <button type="button" data-category="" data-name="" data-all-category><span>All Fashion</span><span>></span></button>
+                    </div>
+                </section>
+
 
         <section class="section" id="productsSection">
             <div class="wrap">
@@ -1951,6 +1957,12 @@
                 </div>
 
                 <div class="toolbar">
+                    <select class="select" id="subCategoryFilter" aria-label="Subcategory"><option value="">—</option></select>
+                    <input class="select store-filter" id="minPrice" type="number" min="0" placeholder="Min price" aria-label="Minimum price">
+                    <input class="select store-filter" id="maxPrice" type="number" min="0" placeholder="Max price" aria-label="Maximum price">
+                    <input class="select store-filter" id="sizeFilter" maxlength="60" placeholder="Size" aria-label="Size">
+                    <input class="select store-filter" id="colorFilter" maxlength="60" placeholder="Color" aria-label="Color">
+                    <button class="btn btn-light filter-reset" id="resetFilters" type="button" data-i18n="filter_reset">Reset filters</button>
                     <select class="select" id="sortSelect" aria-label="Sort products">
                         <option value="newest" data-i18n="sort_newest">Newest</option>
                         <option value="name" data-i18n="sort_name">Name</option>
@@ -1976,9 +1988,9 @@
             <div class="wrap">
                 <div class="style-band">
                     <div class="style-band-copy">
-                        <span class="label" data-i18n="band_label">Taj Mahal Catalog</span>
-                        <h2 data-i18n="band_title">Your store, connected to live products.</h2>
-                        <p data-i18n="band_text">Browse the same Taj Mahal categories, images, prices, and stock in a clean storefront made for fast shopping.</p>
+                        <span class="label" data-i18n="band_label">Taj Mahal Privilege</span>
+                        <h2 data-i18n="band_title">Style that rewards you.</h2>
+                        <p data-i18n="band_text">Discover the collection and enjoy rewards with your Taj Mahal account.</p>
                         <a class="btn btn-gold" href="#productsSection"><span data-i18n="explore_collection">Explore the collection</span><svg class="btn-arrow" width="18" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M0 5h16M12 1l4 4-4 4"/></svg></a>
                     </div>
                     <img src="{{ asset('images/logo.png') }}" alt="Taj Mahal">
@@ -1995,11 +2007,13 @@
         </div>
         <div class="drawer-body" id="cartItems"></div>
         <div class="drawer-foot">
+            <label class="store-note"><span data-i18n="order_note">Order notes</span><textarea id="orderNote" maxlength="500" rows="2"></textarea></label>
+            <p class="order-disclaimer" data-i18n="order_disclaimer">Stock, price and rewards are confirmed by staff. Sending this request does not create a sale.</p>
             <div class="total-row">
                 <strong data-i18n="total">Total</strong>
                 <strong id="cartTotal">ILS 0.00</strong>
             </div>
-            <button class="btn btn-dark" type="button" style="width:100%;" id="checkoutButton" data-i18n="continue_checkout">Continue Checkout</button>
+            <button class="btn btn-dark" type="button" style="width:100%;" id="checkoutButton" data-i18n="continue_checkout">Order via WhatsApp</button>
         </div>
     </aside>
 
@@ -2018,6 +2032,7 @@
                 <span class="qv-stock" id="qvStock"></span>
                 <div class="qv-options" id="qvOptions"></div>
                 <dl class="qv-details" id="qvDetails"></dl>
+                <div class="product-links"><a id="fullProductLink" class="btn btn-light" data-i18n="full_details">Full details</a><button id="shareProduct" type="button" class="btn btn-light" data-i18n="share_product">Share</button></div>
                 <div class="qv-buy">
                     <div class="qty">
                         <button type="button" id="qvMinus" aria-label="Decrease">-</button>
@@ -2073,6 +2088,7 @@
                     </form>
                 </div>
                 <div id="accountSignedIn" hidden>
+                    <div class="membership-pass"><div class="membership-label">TAJ MAHAL PRIVILEGE</div><svg id="memberBarcode" role="img" aria-label="Membership barcode"></svg><strong id="memberBarcodeCode"></strong><small data-i18n="scan_member">Show your membership code to staff when paying.</small></div>
                     <div class="customer-card">
                         <h3 id="customerName"></h3>
                         <div class="customer-meta">
@@ -2113,12 +2129,22 @@
                 <strong>Taj Mahal</strong>
                 <p data-i18n="footer_text">Curated fashion, timeless details, and a shopping experience made with care.</p>
             </div>
+            @if(auth()->check() && auth()->user()->hasAdminFeatureAccess())
+                <p style="text-align:center;margin:0 0 15px"><a href="{{ route('store.settings') }}" style="color:#d5b674;text-decoration:underline">Store management / إدارة المتجر</a></p>
+            @endif
             <div class="footer-base">
                 <span>&copy; {{ date('Y') }} Taj Mahal Fashion Store</span>
                 <span data-i18n="footer_rights">All rights reserved</span>
             </div>
         </div>
     </footer>
+
+    <nav class="mobile-store-nav" aria-label="Store navigation">
+        <button type="button" id="mobileHome"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/></svg><span data-i18n="mobile_home">Home</span></button>
+        <button type="button" data-category="" data-name=""><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span data-i18n="mobile_shop">Shop</span></button>
+        <button type="button" id="mobileBag"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M5 8h14l-1 13H6L5 8zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span data-i18n="bag">Bag</span></button>
+        <button type="button" data-open-account><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span data-i18n="account">Account</span></button>
+    </nav>
 
     <script>
         const api = {
@@ -2128,15 +2154,16 @@
             customerRegister: "{{ url('/api/v1/customers/register') }}",
             customerProfile: "{{ url('/api/v1/customers/profile') }}",
             customerPasswordReset: "{{ url('/api/v1/customers/password/reset') }}",
-            checkout: "{{ url('/api/v1/checkout') }}"
+            prices: "{{ url('/api/v1/prices') }}"
         };
 
         const defaultProductImage = "{{ asset('images/product-default.png') }}";
         const logoImage = "{{ asset('images/logo.png') }}";
         const translations = {
             en: {
-                notice_left: "New season fashion connected to Taj Mahal catalog",
-                notice_right: "Live products, prices, categories, and stock",
+                mobile_home: "Home", mobile_shop: "Shop", hero_brand_note: "THE SIGNATURE OF ELEGANCE",
+                notice_left: "Discover the new season at Taj Mahal",
+                notice_right: "Shop and earn rewards",
                 brand_subtitle: "Fashion Store",
                 search_placeholder: "Search shirts, jeans, dresses, shoes...",
                 search_button: "Go",
@@ -2173,10 +2200,10 @@
                 signed_in_as: "Hi",
                 bag: "Bag",
                 all_fashion: "All Fashion",
-                top_categories: "Top Categories",
+                top_categories: "Shop by category",
                 hero_label: "New Season Collection",
-                hero_title: "Elegance, crafted for <span>every day</span>",
-                hero_text: "Discover curated pieces from Taj Mahal, with live prices, real stock, and a refined way to shop.",
+                hero_title: "Elegance, crafted for <span>every day.</span>",
+                hero_text: "Discover curated fashion, timeless details and a refined shopping experience.",
                 shop_now: "Shop Now",
                 step1_title: "Choose Category",
                 step1_text: "Pick your section",
@@ -2231,7 +2258,7 @@
                 footer_rights: "All rights reserved",
                 your_bag: "Your Bag",
                 total: "Total",
-                continue_checkout: "Continue Checkout",
+                continue_checkout: "Order via WhatsApp",
                 in_stock: "In stock",
                 out_of_stock: "Out of stock",
                 no_results: "No products found for",
@@ -2244,6 +2271,7 @@
                 lang_button: "AR"
             },
             ar: {
+                mobile_home: "الرئيسية", mobile_shop: "تسوق", hero_brand_note: "توقيع الأناقة",
                 notice_left: "موسم جديد متصل بكتالوج تاج محل",
                 notice_right: "منتجات وأسعار وأقسام ومخزون مباشر",
                 brand_subtitle: "متجر الأزياء",
@@ -2278,8 +2306,8 @@
                 all_fashion: "كل المنتجات",
                 top_categories: "الأقسام",
                 hero_label: "تشكيلة الموسم الجديد",
-                hero_title: "أناقة تليق <span>بكل يوم</span>",
-                hero_text: "اكتشف قطعًا مختارة بعناية من تاج محل، بأسعار مباشرة ومخزون حقيقي وتجربة تسوق راقية.",
+                hero_title: "أناقة صُنعت <span>لكل يوم.</span>",
+                hero_text: "اكتشف أزياء مختارة بعناية وتفاصيل خالدة وتجربة تسوق راقية.",
                 shop_now: "تسوق الآن",
                 step1_title: "اختر القسم",
                 step1_text: "حدد القسم المناسب",
@@ -2335,7 +2363,7 @@
                 footer_rights: "جميع الحقوق محفوظة",
                 your_bag: "سلتك",
                 total: "المجموع",
-                continue_checkout: "متابعة الدفع",
+                continue_checkout: "إتمام الطلب عبر واتساب",
                 in_stock: "متوفر",
                 out_of_stock: "غير متوفر",
                 no_results: "لا توجد منتجات لـ",
@@ -2357,12 +2385,22 @@
             sort: "newest",
             inStock: "",
             products: [],
-            cart: JSON.parse(localStorage.getItem("tajmahal_cart") || "[]"),
+            cart: readStoredCart(),
             customer: JSON.parse(localStorage.getItem("tajmahal_customer") || "null"),
+            favorites: JSON.parse(localStorage.getItem("tajmahal_favorites") || "[]"), savedOnly: false,
             authMode: "login",
             locale: localStorage.getItem("tajmahal_locale") || "en"
         };
 
+        if(state.customer && !state.customer.store_token){state.customer=null;localStorage.removeItem("tajmahal_customer");}
+        const storeProductUrl = id => "{{ url('/onlinestore/products') }}/" + encodeURIComponent(id);
+        Object.assign(translations.en,{favorites:"Saved products",image_unavailable:"Photo coming soon",filter_reset:"Reset",order_note:"Order notes",order_disclaimer:"Staff confirm availability, price and rewards. This is a request, not a completed sale.",full_details:"Full details",share_product:"Share",scan_member:"Show this member code to staff when paying.",all_subcategories:"All subcategories",min_price:"Min price",max_price:"Max price",filter_size:"Size",filter_color:"Color"});
+        Object.assign(translations.ar,{favorites:"المفضلة",image_unavailable:"الصورة قريباً",filter_reset:"مسح الفلاتر",order_note:"ملاحظات الطلب",order_disclaimer:"تؤكد الموظفة التوفر والسعر والنقاط. إرسال الطلب ليس عملية بيع.",full_details:"التفاصيل كاملة",share_product:"مشاركة",scan_member:"أبرز رقم العضوية للموظفة عند الشراء.",all_subcategories:"كل الأقسام الفرعية",min_price:"أقل سعر",max_price:"أعلى سعر",filter_size:"المقاس",filter_color:"اللون"});
+        const settings = @json($storeSettings ?? []);
+        for(const lang of ["en","ar"]){
+            if(settings["hero_title_"+lang]) translations[lang].hero_title=String(settings["hero_title_"+lang]).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+            if(settings["hero_text_"+lang]) translations[lang].hero_text=settings["hero_text_"+lang];
+        }
         const t = (key) => (translations[state.locale] && translations[state.locale][key]) || translations.en[key] || key;
 
         function applyLanguage() {
@@ -2383,6 +2421,8 @@
             setAuthMode(state.authMode);
             renderCustomer();
             updateTitles();
+            updateSubcategories();
+            for (const [id,key] of [["minPrice","min_price"],["maxPrice","max_price"],["sizeFilter","filter_size"],["colorFilter","filter_color"]]) document.getElementById(id).placeholder=t(key);
         }
 
         const money = (value, currency = "ILS") => `${currency} ${Number(value || 0).toFixed(2)}`;
@@ -2407,7 +2447,7 @@
                 method: "POST",
                 headers: {
                     "Accept": "application/json",
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/json", ...(state.customer && state.customer.store_token ? {"Authorization": "Bearer " + state.customer.store_token} : {})
                 },
                 body: JSON.stringify(body)
             });
@@ -2426,6 +2466,10 @@
             if (state.categoryId) params.set("category_id", state.categoryId);
             if (state.search) params.set("search", state.search);
             if (state.inStock) params.set("in_stock", state.inStock);
+            for (const [id,key] of [["minPrice","min_price"],["maxPrice","max_price"],["sizeFilter","size"],["colorFilter","color"],["subCategoryFilter","sub_category_id"]]) {
+                const value = document.getElementById(id).value.trim();
+                if (value) params.set(key,value);
+            }
             return `${api.products}?${params.toString()}`;
         }
 
@@ -2450,6 +2494,7 @@
         }
 
         async function loadProducts({ append = false } = {}) {
+            if (state.savedOnly) { await renderSavedProducts(); return; }
             if (state.loading) {
                 state.reloadAfterLoading = true;
                 return;
@@ -2463,6 +2508,7 @@
 
             try {
                 const payload = await fetchJson(buildProductUrl(state.page));
+                if (state.savedOnly) return;
                 const products = Array.isArray(payload.data) ? payload.data : [];
                 state.products = append ? state.products.concat(products) : products;
                 state.hasMore = Boolean(payload.meta && payload.meta.has_more);
@@ -2485,6 +2531,8 @@
         }
 
         function renderCategories(categories) {
+            state.categories = categories;
+            updateSubcategories();
             const nav = document.getElementById("categoryNav");
             const buttons = categories.map((category) =>
                 `<button class="cat-pill" data-category="${category.id}" data-name="${escapeText(category.name)}">${escapeText(category.name)}</button>`
@@ -2513,7 +2561,7 @@
 
         function mediaMarkup(image, alt) {
             if (!image) {
-                return `<div class="media-placeholder"><img src="${logoImage}" alt=""></div>`;
+                return `<div class="media-placeholder"><img src="${logoImage}" alt=""><small>${t("image_unavailable")}</small></div>`;
             }
             return `<img src="${escapeText(image)}" alt="${escapeText(alt)}" loading="lazy" onerror="this.onerror=null;this.src='${defaultProductImage}'">`;
         }
@@ -2537,13 +2585,14 @@
                 return `
                     <article class="product-card">
                         <div class="product-media" data-view="${product.id}">
+                            <button class="favorite-toggle ${state.favorites.includes(String(product.id)) ? "saved" : ""}" data-favorite="${product.id}" aria-label="${t("favorites")}" aria-pressed="${state.favorites.includes(String(product.id))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.8 8.6c0 4.4-8.8 9.4-8.8 9.4s-8.8-5-8.8-9.4C3.2 3.3 9.2 3.1 12 7c2.8-3.9 8.8-3.7 8.8 1.6Z"/></svg></button>
                             <span class="stock ${inStock ? "" : "out"}">${stockLabel}</span>
                             ${mediaMarkup(product.image, product.name)}
                             <button class="quick-add" type="button" ${hasVariants ? `data-view="${product.id}"` : `data-add="${product.id}"`} ${inStock ? "" : "disabled"} tabindex="-1" aria-hidden="true">${!inStock ? stockLabel : (hasVariants ? t("select_options") : t("add_to_bag"))}</button>
                         </div>
                         <div class="product-body">
                             <div class="product-meta">${escapeText(category || product.code || "Fashion")}</div>
-                            <h3 class="product-name" data-view="${product.id}">${escapeText(product.name)}</h3>
+                            <h3 class="product-name"><a href="${storeProductUrl(product.id)}">${escapeText(product.name)}</a></h3>
                             <div class="price-row">
                                 <span class="price">${money(product.final_price, product.currency)}</span>
                                 <button class="add-btn" type="button" ${hasVariants ? `data-view="${product.id}"` : `data-add="${product.id}"`} ${inStock ? "" : "disabled"} aria-label="Add ${escapeText(product.name)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
@@ -2613,13 +2662,17 @@
         function updateTitles() {
             const title = document.getElementById("productsTitle");
             const subtitle = document.getElementById("productsSubtitle");
+            if (state.savedOnly) { title.textContent = t("favorites"); subtitle.textContent = String(state.products.length); return; }
             title.textContent = state.categoryName || (state.search ? t("style_search") : t("fresh_arrivals"));
             const productLabel = state.locale === "ar" ? "منتج" : `product${state.products.length === 1 ? "" : "s"}`;
             subtitle.textContent = `${state.products.length} ${productLabel} ${t("products_available")}`;
         }
 
         function setCategory(id, name) {
+            if(productPageId){window.location.assign("{{ route('store.generalhub') }}?category="+encodeURIComponent(id||""));return;}
+            state.savedOnly = false;
             state.categoryId = id || "";
+            updateSubcategories();
             state.categoryName = name || "";
             state.search = "";
             state.page = 1;
@@ -2632,6 +2685,8 @@
         }
 
         function searchTerm(term, { scroll = true, syncInput = true } = {}) {
+            if(productPageId){if(scroll) window.location.assign("{{ route('store.generalhub') }}?search="+encodeURIComponent(term||""));return;}
+            state.savedOnly = false;
             const query = (term || "").trim();
             state.categoryId = "";
             state.categoryName = "";
@@ -2650,6 +2705,7 @@
         const cartKey = (item) => item.key || `${item.id}:${item.variant_id || ""}`;
 
         function addToCart(productId, qty = 1, variant = null) {
+            state.cart = readStoredCart();
             const product = state.products.find((item) => String(item.id) === String(productId))
                 || (quickView.product && String(quickView.product.id) === String(productId) ? quickView.product : null);
             if (!product) return;
@@ -2669,8 +2725,9 @@
                     variant_name: variant ? variant.name : "",
                     variant_color: variant ? variant.color : "",
                     name: product.name,
+                    code: product.code || "",
                     image: product.image || defaultProductImage,
-                    price: Number(product.final_price || product.price || 0),
+                    price: Number(product.final_price ?? product.price ?? 0),
                     currency: product.currency || "ILS",
                     qty
                 });
@@ -2781,6 +2838,7 @@
             ).join("") : "";
             document.getElementById("qvCategory").textContent = category || "Taj Mahal";
             document.getElementById("qvName").textContent = product.name;
+            document.getElementById("fullProductLink").href = storeProductUrl(product.id);
             document.getElementById("qvCode").textContent = product.code ? `${t("product_code")} ${product.code}` : "";
             document.getElementById("qvPrice").textContent = money(product.final_price, product.currency);
             const stock = document.getElementById("qvStock");
@@ -2835,7 +2893,21 @@
         }
 
         function closeQuickView() {
+            if(document.body.classList.contains("standalone-product")) return;
             document.body.classList.remove("qv-open");
+        }
+
+        function readStoredCart() {
+            try {
+                const items = JSON.parse(localStorage.getItem("tajmahal_cart") || "[]");
+                return Array.isArray(items) ? items : [];
+            } catch (_) { return []; }
+        }
+
+        function syncCart() {
+            state.cart = readStoredCart();
+            renderCart();
+            if (!state.cart.length) document.getElementById("orderNote").value = "";
         }
 
         function saveCart() {
@@ -2891,6 +2963,7 @@
 
             document.getElementById("customerName").textContent = customer.name || t("account");
             document.getElementById("customerCode").textContent = customer.code || "";
+            renderMemberBarcode(String(customer.code || ""));
             document.getElementById("customerPhone").textContent = customer.phone || "";
             document.getElementById("customerEmail").textContent = customer.email || "-";
             document.getElementById("customerStatus").textContent = customer.reward_status || "active";
@@ -2902,6 +2975,7 @@
 
         async function refreshCustomerProfile() {
             if (!state.customer || !state.customer.id) return;
+            if (!state.customer.store_token) { saveCustomer(null); return; }
 
             try {
                 const payload = await postJson(api.customerProfile, { customer_id: state.customer.id });
@@ -2951,6 +3025,7 @@
                 setAccountMessage(t(state.authMode === "signup" ? "account_created" : (state.authMode === "reset" ? "password_reset" : "account_saved")));
             } catch (error) {
                 const code = error.payload && error.payload.error ? error.payload.error.code : "";
+                if (code === "staff_verification_required") { setAccountMessage(state.locale === "ar" ? "تواصل مع المتجر للتحقق من الحساب أو استعادة كلمة السر." : "Contact the store to verify your account or recover your password.", true); return; }
                 const message = code === "phone_already_registered"
                     ? t("phone_registered")
                     : (error.status === 404
@@ -2962,56 +3037,43 @@
             }
         }
 
-        async function checkoutCart() {
-            if (!state.customer) {
-                document.body.classList.remove("cart-open");
-                document.body.classList.add("account-open");
-                setAccountMessage(t("checkout_login_required"), true);
-                return;
-            }
-
+        function checkoutCart() {
+            syncCart();
             if (!state.cart.length) {
                 alert(t("checkout_empty"));
                 return;
             }
-
-            const button = document.getElementById("checkoutButton");
-            button.disabled = true;
-
-            try {
-                const payload = await postJson(api.checkout, {
-                    customer_id: state.customer.id,
-                    items: state.cart.map((item) => ({
-                        product_id: item.id,
-                        variant_id: item.variant_id || null,
-                        quantity: item.qty
-                    }))
-                });
-
-                if (payload.data && payload.data.customer) {
-                    saveCustomer(payload.data.customer);
-                }
-
-                state.cart = [];
-                saveCart();
-                document.body.classList.remove("cart-open");
-                document.body.classList.add("account-open");
-                setAccountMessage(t("checkout_success"));
-                loadProducts();
-            } catch (error) {
-                const message = error.payload && error.payload.error && error.payload.error.message
-                    ? error.payload.error.message
-                    : t("checkout_error");
-                alert(message);
-            } finally {
-                button.disabled = false;
-            }
+            const ar = state.locale === "ar";
+            const lines = [ar ? "مرحباً تاج محل، أرغب بطلب المنتجات التالية:" : "Hello Taj Mahal, I would like to order the following products:", ""];
+            const totals = new Map();
+            state.cart.forEach((item, index) => {
+                const qty = Number(item.qty);
+                const price = Number(item.price);
+                const currency = item.currency || "ILS";
+                const options = [item.variant_name, item.variant_color].filter(Boolean).join(" / ");
+                const subtotal = qty * price;
+                lines.push((index + 1) + ". " + item.name + (options ? " (" + options + ")" : "") + (item.code ? " [" + item.code + "]" : ""));
+                lines.push((ar ? "الكمية: " : "Quantity: ") + qty + " | " + (ar ? "السعر: " : "Price: ") + money(price, currency) + " | " + (ar ? "المجموع: " : "Subtotal: ") + money(subtotal, currency));
+                totals.set(currency, (totals.get(currency) || 0) + subtotal);
+            });
+            lines.push("", (ar ? "إجمالي الطلب: " : "Order total: ") + Array.from(totals, ([currency, total]) => money(total, currency)).join(" + "));
+            const note = document.getElementById("orderNote").value.trim();
+            if (note) lines.push("", (ar ? "ملاحظات: " : "Notes: ") + note);
+            if (state.customer && state.customer.code) lines.push((ar ? "رقم العضوية: " : "Member code: ") + state.customer.code);
+            lines.push("", ar ? "يرجى تأكيد توفر المنتجات وإتمام الطلب. شكراً." : "Please confirm availability and help me complete the order. Thank you.");
+            const url = "https://wa.me/" + @json($storeSettings['whatsapp'] ?? '970598579108') + "?text=" + encodeURIComponent(lines.join("\n"));
+            state.cart = [];
+            saveCart();
+            document.getElementById("orderNote").value = "";
+            document.body.classList.remove("cart-open");
+            window.location.assign(url);
         }
 
         function renderCart() {
             const count = state.cart.reduce((sum, item) => sum + item.qty, 0);
             const total = state.cart.reduce((sum, item) => sum + item.qty * item.price, 0);
             const currency = state.cart[0] ? state.cart[0].currency : "ILS";
+            document.getElementById("checkoutButton").disabled = !state.cart.length;
             document.getElementById("cartCount").textContent = count;
             document.getElementById("cartTotal").textContent = money(total, currency);
             document.getElementById("cartItems").innerHTML = state.cart.length ? state.cart.map((item) => `
@@ -3049,6 +3111,8 @@
             const termButton = event.target.closest("[data-search-term]");
             if (termButton) searchTerm(termButton.dataset.searchTerm);
 
+            const favorite = event.target.closest("[data-favorite]");
+            if (favorite) { toggleFavorite(favorite.dataset.favorite); return; }
             const addButton = event.target.closest("[data-add]");
             if (addButton) addToCart(addButton.dataset.add);
 
@@ -3073,6 +3137,7 @@
 
             const qtyButton = event.target.closest("[data-qty]");
             if (qtyButton) {
+                state.cart = readStoredCart();
                 const item = state.cart.find((cartItem) => cartKey(cartItem) === qtyButton.dataset.qty);
                 if (item) {
                     item.qty += Number(qtyButton.dataset.delta);
@@ -3083,6 +3148,7 @@
 
             const removeButton = event.target.closest("[data-remove]");
             if (removeButton) {
+                state.cart = readStoredCart();
                 state.cart = state.cart.filter((item) => cartKey(item) !== removeButton.dataset.remove);
                 saveCart();
             }
@@ -3150,14 +3216,14 @@
             if (event.target.id === "accountModal") document.body.classList.remove("account-open");
         });
         document.getElementById("accountForm").addEventListener("submit", submitAccount);
-        document.getElementById("forgotPasswordButton").addEventListener("click", () => setAuthMode("reset"));
+        document.getElementById("forgotPasswordButton").addEventListener("click", () => setAccountMessage(state.locale==="ar"?"تواصل مع المتجر لاستعادة كلمة السر بعد التحقق من ملكية الحساب.":"Contact the store for verified password recovery.",true));
         document.getElementById("backToLoginButton").addEventListener("click", () => setAuthMode("login"));
         document.getElementById("logoutButton").addEventListener("click", () => {
             saveCustomer(null);
             setAuthMode("login");
         });
         document.getElementById("closeCartButton").addEventListener("click", () => document.body.classList.remove("cart-open"));
-        document.getElementById("closeQuickView").addEventListener("click", closeQuickView);
+        document.getElementById("closeQuickView").addEventListener("click", () => {if(productPageId) window.location.assign("{{ route('store.generalhub') }}"); else closeQuickView();});
         document.getElementById("quickView").addEventListener("click", (event) => {
             if (event.target.id === "quickView") closeQuickView();
         });
@@ -3196,10 +3262,110 @@
             renderQuickView();
         });
 
+        document.getElementById("mobileHome").addEventListener("click", () => {if(productPageId) window.location.assign("{{ route('store.generalhub') }}"); else window.scrollTo({top:0,behavior:"smooth"});});
+        document.getElementById("mobileBag").addEventListener("click", () => document.getElementById("cartButton").click());
+        function updateSubcategories() {
+            const el=document.getElementById("subCategoryFilter"), selected=el.value;
+            const subs=(state.categories || []).filter(c=>!state.categoryId || String(c.id)===String(state.categoryId)).flatMap(c=>c.sub_categories || []);
+            el.replaceChildren(new Option(t("all_subcategories"),""));
+            subs.forEach(c=>el.add(new Option(c.name,c.id)));
+            if (Array.from(el.options).some(o=>o.value===selected)) el.value=selected;
+        }
+        function toggleFavorite(id) {
+            id=String(id);
+            state.favorites=state.favorites.includes(id)?state.favorites.filter(x=>x!==id):[...state.favorites,id];
+            localStorage.setItem("tajmahal_favorites",JSON.stringify(state.favorites));
+            document.getElementById("favoriteCount").textContent=state.favorites.length;
+            if(state.savedOnly) renderSavedProducts(); else renderProducts();
+        }
+        let savedRequest=0;
+        async function renderSavedProducts() {
+            const n=++savedRequest;
+            document.getElementById("loadMoreButton").hidden=true;
+            renderSkeletons();
+            const products=[];
+            const ids=state.favorites.filter(id=>/^\d+$/.test(id));
+            try {
+                for(let i=0;i<ids.length;i+=50){
+                    const params=new URLSearchParams({ids:ids.slice(i,i+50).join(","),per_page:50});
+                    const payload=await fetchJson(api.products+"?"+params);
+                    if(n!==savedRequest || !state.savedOnly) return;
+                    if(Array.isArray(payload.data)) products.push(...payload.data);
+                }
+            }catch(e){if(n!==savedRequest || !state.savedOnly) return;}
+            if(n!==savedRequest || !state.savedOnly) return;
+            state.products=products; state.hasMore=false;renderProducts();updateTitles();
+        }
+        document.getElementById("favoritesButton").addEventListener("click",()=>{
+            if(productPageId){window.location.assign("{{ route('store.generalhub') }}?saved=1");return;}
+            state.savedOnly=!state.savedOnly;
+            state.page=1;loadProducts();document.getElementById("productsSection").scrollIntoView({behavior:"smooth"});
+        });
+        document.getElementById("favoriteCount").textContent=state.favorites.length;
+        for(const id of ["minPrice","maxPrice","sizeFilter","colorFilter","subCategoryFilter"]) document.getElementById(id).addEventListener("change",()=>{state.savedOnly=false;state.page=1;loadProducts()});
+        document.getElementById("resetFilters").addEventListener("click",()=>{
+            for(const id of ["minPrice","maxPrice","sizeFilter","colorFilter","subCategoryFilter","stockSelect"]) document.getElementById(id).value="";
+            state.inStock="";state.savedOnly=false;state.page=1;loadProducts();
+        });
+        document.getElementById("shareProduct").addEventListener("click",()=>{
+            if(!quickView.product)return;
+            const url=storeProductUrl(quickView.product.id);
+            window.open("https://wa.me/?text="+encodeURIComponent(quickView.product.name+" "+url),"_blank","noopener,noreferrer");
+        });
+        function renderMemberBarcode(code) {
+            const svg=document.getElementById("memberBarcode");
+            svg.replaceChildren();document.getElementById("memberBarcodeCode").textContent=code;
+            const patterns={"0":"nnnwwnwnn","1":"wnnwnnnnw","2":"nnwwnnnnw","3":"wnwwnnnnn","4":"nnnwwnnnw","5":"wnnwwnnnn","6":"nnwwwnnnn","7":"nnnwnnwnw","8":"wnnwnnwnn","9":"nnwwnnwnn","*":"nwnnwnwnn"};
+            if(!/^\d+$/.test(code)){svg.hidden=true;return} svg.hidden=false;
+            let x=12;
+            for(const ch of "*"+code+"*"){
+                Array.from(patterns[ch]).forEach((v,i)=>{const w=v==="w"?3:1;if(i%2===0){const rect=document.createElementNS("http://www.w3.org/2000/svg","rect");rect.setAttribute("x",x);rect.setAttribute("y",5);rect.setAttribute("width",w);rect.setAttribute("height",42);rect.setAttribute("fill","#17130d");svg.append(rect)}x+=w});x+=1;
+            }
+            svg.setAttribute("viewBox","0 0 "+(x+12)+" 52");
+        }
+        const productPageId = @json(isset($storeProduct) ? $storeProduct->id : null);
+        async function initializeProductPage(){
+            try{
+                const payload=await fetchJson(api.products+"/"+productPageId);
+                state.products=[payload.data];await openQuickView(productPageId);
+                document.body.classList.add("standalone-product");
+                document.getElementById("fullProductLink").hidden=true;
+            }catch(e){document.getElementById("productsSection").scrollIntoView()}
+        }
+        if("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("{{ asset('store-sw.js') }}",{scope:"/onlinestore"}).catch(()=>{});
+        // Fit the campaign and its benefit strip into the initial desktop viewport.
+        function fitStoreHero() {
+            const hero = document.querySelector(".hero");
+            const benefits = hero.querySelector(".hero-benefits-band");
+            if (window.innerWidth <= 900) {
+                hero.style.removeProperty("--tm-hero-height");
+                return;
+            }
+            const top = hero.getBoundingClientRect().top + window.scrollY;
+            const available = window.innerHeight - top - benefits.getBoundingClientRect().height - 1;
+            hero.style.setProperty("--tm-hero-height", Math.max(365, Math.floor(available)) + "px");
+        }
+        fitStoreHero();
+        window.addEventListener("resize", fitStoreHero, {passive:true});
+        if (document.fonts) document.fonts.ready.then(fitStoreHero);
+        if (window.ResizeObserver) {
+            const heroFitObserver = new ResizeObserver(fitStoreHero);
+            document.querySelectorAll(".notice,.header,.nav,.hero-benefits-band").forEach(el => heroFitObserver.observe(el));
+        }
+        // Restored pages and other tabs must use the persisted cart, never stale memory.
+        window.addEventListener("pageshow", syncCart);
+        window.addEventListener("focus", syncCart);
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") syncCart();
+        });
+        window.addEventListener("storage", event => {
+            if (event.key === "tajmahal_cart" || event.key === null) syncCart();
+        });
         applyLanguage();
-        renderCart();
+        syncCart();
         loadCategories();
-        loadProducts();
+        if (productPageId) initializeProductPage(); else {const params=new URLSearchParams(location.search);state.savedOnly=params.has("saved");state.categoryId=params.get("category")||"";state.search=params.get("search")||"";document.getElementById("searchInput").value=state.search;loadProducts();}
+        if(state.customer) refreshCustomerProfile();
     </script>
 </body>
 </html>
