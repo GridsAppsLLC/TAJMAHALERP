@@ -137,4 +137,28 @@ class VerifiedBackupRetentionTest extends TestCase
         Storage::disk('local-backup')->assertExists($new);
         Storage::disk('local-backup')->assertMissing($good);
     }
+
+    public function test_direct_package_cleanup_is_blocked_in_multi_cloud_mode()
+    {
+        config(['backup.multi_cloud_enabled' => true]);
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Direct backup:clean is disabled');
+        event(new \Illuminate\Console\Events\CommandStarting(
+            'backup:clean',
+            new \Symfony\Component\Console\Input\ArrayInput([]),
+            new \Symfony\Component\Console\Output\NullOutput()
+        ));
+    }
+
+    public function test_legacy_cleanup_is_not_blocked_when_multi_cloud_is_disabled()
+    {
+        config(['backup.multi_cloud_enabled' => false]);
+        event(new \Illuminate\Console\Events\CommandStarting(
+            'backup:clean',
+            new \Symfony\Component\Console\Input\ArrayInput([]),
+            new \Symfony\Component\Console\Output\NullOutput()
+        ));
+        $this->assertFalse(config('backup.multi_cloud_enabled'));
+    }
+
 }
