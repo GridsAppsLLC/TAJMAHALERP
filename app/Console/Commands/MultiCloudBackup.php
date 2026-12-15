@@ -137,28 +137,33 @@ class MultiCloudBackup extends Command
                 }
             }
 
-            // Keep local copies whenever either cloud cannot prove byte-for-byte
-            // equality. The same process lock also covers pruning.
-            if (! $failed) {
-                $remotes = [
-                    'aws-backup' => Storage::disk('aws-backup'),
-                    'do-backup' => Storage::disk('do-backup'),
-                ];
-                $failed = ! $retention->prune(
-                    $local, $remotes, $name, $password,
-                    max(1, (int) config('backup.local_retention.db', 24)),
-                    max(1, (int) config('backup.local_retention.full', 3)),
-                    function ($deleted, $path) {
-                        if ($deleted) {
-                            $this->info('Retention: deleted verified local archive ' . $path);
-                        } else {
-                            $this->warn('Retention: preserved unverified archive ' . $path);
-                        }
+            // Verify each candidate independently: a damaged archive must not
+            // prevent cleanup of other archives whose two cloud copies are intact.
+            $remotes = [];
+            foreach (['aws-backup', 'do-backup'] as $diskName) {
+                foreach (['key', 'secret', 'bucket', 'region'] as $setting) {
+                    if (! config('filesystems.disks.' . $diskName . '.' . $setting)) {
+                        throw new RuntimeException('Missing backup disk configuration; retention disabled.');
                     }
-                );
-            } else {
-                $this->warn('Retention skipped because replication did not complete.');
+                }
+                $remotes[$diskName] = Storage::disk($diskName);
             }
+
+            $keepDb = (int) config('backup.local_retention.db', 24);
+            $keepFull = (int) config('backup.local_retention.full', 3);
+            $pruned = $retention->prune(
+                $local, $remotes, $name, $password,
+                $keepDb > 0 ? $keepDb : 24,
+                $keepFull > 0 ? $keepFull : 3,
+                function ($deleted, $path) {
+                    if ($deleted) {
+                        $this->info('Retention: deleted verified local archive ' . $path);
+                    } else {
+                        $this->warn('Retention: preserved unverified archive ' . $path);
+                    }
+                }
+            );
+            $failed = $failed || ! $pruned;
 
             return $failed ? 1 : 0;
         } catch (Throwable $error) {
