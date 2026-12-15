@@ -6,6 +6,13 @@ $backupName = $multiCloud ? env('BACKUP_NAME', 'tajmahal-production') : env('ERP
 return [
     'multi_cloud_enabled' => $multiCloud,
 
+    // Only prune local archives after complete verification against both clouds.
+    // The newest copies of each type are always retained.
+    'local_retention' => [
+        'db' => (int) env('BACKUP_LOCAL_KEEP_DB', 24),
+        'full' => (int) env('BACKUP_LOCAL_KEEP_FULL', 3),
+    ],
+
     'backup' => [
 
         /*
