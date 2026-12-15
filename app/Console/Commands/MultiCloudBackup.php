@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\VerifiedBackupRetention;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -58,6 +59,8 @@ class MultiCloudBackup extends Command
         try {
             $failed = false;
             $local = Storage::disk('local-backup');
+            $retention = new VerifiedBackupRetention();
+            $password = (string) config('backup.backup.password');
 
             if (! $this->option('sync-only')) {
                 $password = config('backup.backup.password');
@@ -80,68 +83,33 @@ class MultiCloudBackup extends Command
                 // Do not use --disable-notifications; that also suppresses encryption.
                 $destinations = config('backup.backup.destination.disks');
                 config(['backup.backup.destination.disks' => ['local-backup']]);
+                $path = $name . '/' . $filename;
                 try {
                     $result = $this->call('backup:run', $arguments);
+                } catch (Throwable $error) {
+                    if ($local->exists($path)) {
+                        $local->move($path, $path . '.unverified');
+                    }
+                    throw $error;
                 } finally {
                     config(['backup.backup.destination.disks' => $destinations]);
                 }
-                $path = $name . '/' . $filename;
                 if ($result !== 0 || ! $local->exists($path) || $local->size($path) <= 0) {
+                    if ($local->exists($path)) {
+                        $local->move($path, $path . '.unverified');
+                    }
                     throw new RuntimeException('Local backup failed or archive is missing.');
                 }
                 if (! chmod($local->path($path), 0600)) {
                     $local->move($path, $path . '.unverified');
                     throw new RuntimeException('Cannot protect archive.');
                 }
-                $zip = new ZipArchive();
-                if ($zip->open($local->path($path), ZipArchive::CHECKCONS) !== true) {
-                    $local->move($path, $path . '.unverified');
-                    throw new RuntimeException('Local backup archive could not be opened.');
-                }
                 try {
-                    if ($zip->numFiles < 1) {
-                        throw new RuntimeException('Local backup archive is empty.');
-                    }
-                    $zip->setPassword($password);
-                    $hasDatabase = false;
-                    $hasApplication = false;
-                    for ($i = 0; $i < $zip->numFiles; $i++) {
-                        $entry = $zip->statIndex($i);
-                        if ($entry === false) {
-                            throw new RuntimeException('Cannot inspect backup archive entry.');
-                        }
-                        if (substr($entry['name'], -1) !== '/' &&
-                            ($entry['encryption_method'] ?? null) !== ZipArchive::EM_AES_256) {
-                            throw new RuntimeException('Backup archive contains an entry without AES-256 encryption.');
-                        }
-                        if (strpos($entry['name'], 'db-dumps/') === 0 && preg_match('/\.sql(?:\.gz)?$/', $entry['name']) && $entry['size'] > 0) {
-                            $stream = $zip->getStream($entry['name']);
-                            if (! $stream) {
-                                throw new RuntimeException('Cannot decrypt database dump.');
-                            }
-                            try {
-                                if (fread($stream, 2) === false || feof($stream)) {
-                                    throw new RuntimeException('Cannot read database dump.');
-                                }
-                            } finally {
-                                fclose($stream);
-                            }
-                            $hasDatabase = true;
-                        }
-                        if ($entry['name'] === 'artisan') {
-                            $hasApplication = true;
-                        }
-                    }
-                    if (! $hasDatabase || (! $this->option('only-db') && ! $hasApplication)) {
-                        throw new RuntimeException('Expected database or application files missing.');
-                    }
+                    $retention->verifyArchive($local, $path, $password);
                 } catch (Throwable $error) {
-                    $zip->close();
-                    // Invalid/unverified archives must not be picked up by retry.
                     $local->move($path, $path . '.unverified');
                     throw $error;
                 }
-                $zip->close();
                 $this->info('Verified encrypted local archive: ' . $path);
             }
 
@@ -156,7 +124,7 @@ class MultiCloudBackup extends Command
 
             foreach (['aws-backup', 'do-backup'] as $diskName) {
                 try {
-                    $this->replicate($local, $diskName, $name, $paths);
+                    $this->replicate($local, $diskName, $name, $paths, $retention, $password);
                 } catch (Throwable $error) {
                     $failed = true;
                     // Do not log configuration, credentials or signed request URLs.
@@ -167,6 +135,29 @@ class MultiCloudBackup extends Command
                         'code' => $error->getCode(),
                     ]);
                 }
+            }
+
+            // Keep local copies whenever either cloud cannot prove byte-for-byte
+            // equality. The same process lock also covers pruning.
+            if (! $failed) {
+                $remotes = [
+                    'aws-backup' => Storage::disk('aws-backup'),
+                    'do-backup' => Storage::disk('do-backup'),
+                ];
+                $failed = ! $retention->prune(
+                    $local, $remotes, $name, $password,
+                    max(1, (int) config('backup.local_retention.db', 24)),
+                    max(1, (int) config('backup.local_retention.full', 3)),
+                    function ($deleted, $path) {
+                        if ($deleted) {
+                            $this->info('Retention: deleted verified local archive ' . $path);
+                        } else {
+                            $this->warn('Retention: preserved unverified archive ' . $path);
+                        }
+                    }
+                );
+            } else {
+                $this->warn('Retention skipped because replication did not complete.');
             }
 
             return $failed ? 1 : 0;
@@ -181,7 +172,7 @@ class MultiCloudBackup extends Command
         }
     }
 
-    private function replicate($local, $diskName, $name, array $paths)
+    private function replicate($local, $diskName, $name, array $paths, VerifiedBackupRetention $retention, string $password)
     {
         foreach (['key', 'secret', 'bucket', 'region'] as $setting) {
             if (! config('filesystems.disks.' . $diskName . '.' . $setting)) {
@@ -208,25 +199,8 @@ class MultiCloudBackup extends Command
                     continue;
                 }
 
-                // Recheck the archive on retries as well. Never upload an unencrypted ZIP.
-                $zip = new ZipArchive();
-                if ($zip->open($local->path($path), ZipArchive::CHECKCONS) !== true) {
-                    throw new RuntimeException('Invalid local archive.');
-                }
-                try {
-                    if ($zip->numFiles < 1) {
-                        throw new RuntimeException('Empty local archive.');
-                    }
-                    for ($i = 0; $i < $zip->numFiles; $i++) {
-                        $entry = $zip->statIndex($i);
-                        if ($entry === false || (substr($entry['name'], -1) !== '/' &&
-                            ($entry['encryption_method'] ?? null) !== ZipArchive::EM_AES_256)) {
-                            throw new RuntimeException('Unencrypted or unreadable backup entry.');
-                        }
-                    }
-                } finally {
-                    $zip->close();
-                }
+                // Validate all encrypted entries and expected payload before retrying.
+                $retention->verifyArchive($local, $path, $password);
 
                 $stream = $local->readStream($path);
                 if (! is_resource($stream)) {
