@@ -60,6 +60,10 @@ jobs:
         run: |
           test ! -f bootstrap/cache/config.php
           vendor/bin/phpunit --filter 'EmployeePurchaseClientMappingTest|PurchaseEmployeeTest|ClientPhoneRulesTest|SaleRefTest|QuotationSaleLinkTest|RewardPointsTest|ReservationDepositTest|BusinessDayServiceTest|OnlineSaleEditGuardTest|ReservationExpiryTest|RolePagePermissionsTest|CashAdditionTest|PosBarcodeStatusTest'
+      - name: Run verified backup retention tests
+        run: |
+          php -r 'if (!class_exists("ZipArchive") || !ZipArchive::isEncryptionMethodSupported(ZipArchive::EM_AES_256, true)) exit(1);'
+          vendor/bin/phpunit --filter 'VerifiedBackupRetentionTest|MultiCloudBackupTest'
       - name: Run MySQL migration and mapping smoke checks
         env:
           DB_CONNECTION: mysql

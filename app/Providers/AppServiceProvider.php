@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Support\Facades\Event;
 use Laravel\Passport\Console\ClientCommand;
 use Laravel\Passport\Console\InstallCommand;
 use Laravel\Passport\Console\KeysCommand;
@@ -34,6 +36,15 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         Schema::defaultStringLength(191);
+
+        // The package cleanup strategy has no knowledge of cloud verification.
+        // Block direct cleanup in multi-cloud mode; the shared-lock command is
+        // the only supported local retention path.
+        Event::listen(CommandStarting::class, function (CommandStarting $event) {
+            if ($event->command === 'backup:clean' && config('backup.multi_cloud_enabled')) {
+                throw new \RuntimeException('Direct backup:clean is disabled in multi-cloud mode; use backup:multi-cloud --sync-only.');
+            }
+        });
          /*ADD THIS LINES*/
         $this->commands([
             InstallCommand::class,
