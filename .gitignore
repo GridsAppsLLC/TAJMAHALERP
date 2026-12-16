@@ -31,3 +31,10 @@ Homestead.yaml
 npm-debug.log
 yarn-error.log
 stock.sql
+
+# Laravel generated runtime files; retain directory placeholders.
+/bootstrap/cache/*.php
+/storage/framework/cache/data/*
+!/storage/framework/cache/data/.gitignore
+/storage/framework/views/*
+!/storage/framework/views/.gitignore
