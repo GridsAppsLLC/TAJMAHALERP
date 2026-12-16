@@ -4,6 +4,8 @@ namespace App\Http\Middleware;
 
 use App\Support\HaRoleGuard;
 use Closure;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 
 class RequireHaPrimary
 {
@@ -20,10 +22,10 @@ class RequireHaPrimary
             $headers = ['Retry-After' => '30', 'Cache-Control' => 'no-store, private'];
 
             if ($request->expectsJson() || $request->is('api/*')) {
-                return response()->json(['message' => 'Service temporarily unavailable.'], 503, $headers);
+                return new JsonResponse(['message' => 'Service temporarily unavailable.'], 503, $headers);
             }
 
-            return response('Service temporarily unavailable.', 503, $headers);
+            return new Response('Service temporarily unavailable.', 503, $headers);
         }
 
         return $next($request);
