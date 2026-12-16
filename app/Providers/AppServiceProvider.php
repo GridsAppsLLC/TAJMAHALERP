@@ -48,7 +48,8 @@ class AppServiceProvider extends ServiceProvider
                 'backup:monitor', 'backup:run', 'backup:clean',
                 'passport:install', 'passport:keys', 'passport:client',
                 'db:seed', 'db:wipe',
-            ], true) || $command === 'migrate' || strpos($command, 'migrate:') === 0 && $command !== 'migrate:status';
+            ], true) || $command === 'migrate'
+                || (strpos($command, 'migrate:') === 0 && $command !== 'migrate:status');
 
             if ($protected && !$this->app->make(\App\Support\HaRoleGuard::class)->allowsPrimaryWork()) {
                 throw new \RuntimeException('Taj Mahal HA: command blocked on inactive or unsafe node.');
