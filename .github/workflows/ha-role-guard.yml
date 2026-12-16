@@ -1,0 +1,53 @@
+name: HA application role guard
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feature/ha-application-role-guard]
+
+permissions:
+  contents: read
+
+jobs:
+  ha-role-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3']
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      CACHE_DRIVER: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      TAJMAHAL_HA_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_mysql, pdo_sqlite, sqlite3, mbstring, xml, dom, curl, zip, gd, intl, bcmath
+          coverage: none
+      - name: Verify isolated configuration
+        run: |
+          test "$DB_CONNECTION" = sqlite
+          test "$DB_DATABASE" = ':memory:'
+          test ! -f .env
+          test ! -f bootstrap/cache/config.php
+      - name: Install legacy test dependencies (isolated runner only)
+        run: |
+          composer config policy.advisories.block false
+          composer install --ignore-platform-req=php+ --no-interaction --prefer-dist --no-progress
+      - name: Report known legacy dependency advisories
+        run: composer audit --format=summary
+        continue-on-error: true
+      - name: Execute HA unit tests explicitly
+        run: |
+          vendor/bin/phpunit --filter 'HaRoleGuardTest|RequireHaPrimaryTest'
