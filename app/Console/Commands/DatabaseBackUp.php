@@ -6,6 +6,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Spatie\Backup\Tasks\Backup\DbDumperFactory;
+use Spatie\DbDumper\Compressors\GzipCompressor;
 use Throwable;
 
 class DatabaseBackUp extends Command
@@ -24,7 +25,7 @@ class DatabaseBackUp extends Command
             if (is_link($directory) || !chmod($directory, 0700)) {
                 throw new \RuntimeException('Manual backup directory is not private.');
             }
-            $filename = 'backup-' . now()->format('Y-m-d-His') . '-' . bin2hex(random_bytes(4)) . '.sql';
+            $filename = 'backup-' . now()->format('Y-m-d-His') . '-' . bin2hex(random_bytes(4)) . '.sql.gz';
             // The temporary dump is outside the list/download directory.
             $staging = storage_path('app/private/database-backup-tmp');
             File::ensureDirectoryExists($staging, 0700);
@@ -32,7 +33,9 @@ class DatabaseBackUp extends Command
                 throw new \RuntimeException('Manual backup staging is not private.');
             }
             $temporary = $staging . DIRECTORY_SEPARATOR . $filename;
-            DbDumperFactory::createFromConnection('mysql')->dumpToFile($temporary);
+            DbDumperFactory::createFromConnection('mysql')
+                ->useCompressor(new GzipCompressor())
+                ->dumpToFile($temporary);
             if (!is_file($temporary) || filesize($temporary) <= 0) {
                 throw new \RuntimeException('Empty database export.');
             }
