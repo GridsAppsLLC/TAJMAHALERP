@@ -42,6 +42,45 @@ class StorefrontController extends Controller
         return view('store.settings', ['settings' => $this->settings()]);
     }
 
+    public function addCatalogOption(Request $request)
+    {
+        abort_unless($request->user() && $request->user()->statut && $request->user()->hasAdminFeatureAccess(), 403);
+        abort_unless(\App\Services\TajCatalog::ready() && \Illuminate\Support\Facades\Schema::hasTable('taj_catalog_fields'), 404);
+        \App\Services\TajCatalog::managerLocale($request);
+        $fields = \App\Services\TajCatalog::fields();
+        $data = $request->validate([
+            'field' => ['required', 'string', \Illuminate\Validation\Rule::in(array_merge(['new'], array_keys($fields)))],
+            'field_ar' => 'required_if:field,new|nullable|string|max:80',
+            'field_en' => 'required_if:field,new|nullable|string|max:80',
+            'option_ar' => 'required|string|max:100',
+            'option_en' => 'required|string|max:100',
+            'lang' => 'nullable|in:ar,en',
+        ], \App\Services\TajCatalog::validationMessages());
+        \Illuminate\Support\Facades\DB::transaction(function () use ($data, $fields) {
+            $key = $data['field'];
+            if ($key === 'new') {
+                foreach ($fields as $labels) {
+                    if ($labels[0] === $data['field_ar'] || strcasecmp($labels[1], $data['field_en']) === 0) {
+                        throw \Illuminate\Validation\ValidationException::withMessages(['field' => __('taj_catalog.field_duplicate')]);
+                    }
+                }
+                $key = 'attr_'.bin2hex(random_bytes(10));
+                \Illuminate\Support\Facades\DB::table('taj_catalog_fields')->insert([
+                    'field' => $key, 'ar' => $data['field_ar'], 'en' => $data['field_en'],
+                ]);
+            }
+            $options = \Illuminate\Support\Facades\DB::table('taj_catalog_options');
+            if ((clone $options)->where('field', $key)->where(function ($q) use ($data) {
+                $q->where('ar', $data['option_ar'])->orWhere('en', $data['option_en']);
+            })->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['option_ar' => __('taj_catalog.option_duplicate')]);
+            }
+            $options->insert(['field' => $key, 'ar' => $data['option_ar'], 'en' => $data['option_en']]);
+        });
+        return back()->with('catalog_saved', $request->has('lang')
+            ? __('taj_catalog.option_created',['name'=>$data['option_'.app()->getLocale()]]) : $data['option_ar']);
+    }
+
     public function update(Request $request)
     {
         abort_unless($request->user() && $request->user()->hasAdminFeatureAccess(), 403);

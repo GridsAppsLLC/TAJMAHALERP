@@ -17,6 +17,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 Route::get('ping', 'StatusController@ping');
 
 // Catalog (public, read-only)
+Route::get('discovery', 'CatalogController@discovery');
 Route::get('categories', 'CatalogController@categories');
 Route::get('products', 'CatalogController@products');
 Route::get('products/reels', 'CatalogController@reels');

@@ -1,4 +1,15 @@
 export default {
+  "TajCatalogFieldsSummary": "خصائص المتجر والمجموعات · اختياري ({count})",
+  "TajCatalogCategoryMismatch": "هذه الاختيارات تخصّ تصنيفاً آخر. أزلها أو غيّر التصنيف قبل الحفظ.",
+  "TajCatalogClearSelections": "مسح الاختيارات",
+
+  "TajCatalogMenu": "إدارة المتجر",
+  "TajCatalogTitle": "خصائص المنتجات والمجموعات",
+  "TajCatalogLoading": "جاري فتح إدارة المتجر...",
+  "TajCatalogDenied": "لا تتوفر لديك صلاحية إدارة المتجر أو الميزة غير مفعّلة.",
+  "TajCatalogUnavailable": "تعذر فتح إدارة المتجر. تحقق من تسجيل الدخول والصلاحيات.",
+  "TajCatalogRetry": "إعادة المحاولة",
+
   "Actif": "فعال",
   "Action": "الإجراءات",
   "ActivateUser": "تم تنشيط هذا المستخدم",

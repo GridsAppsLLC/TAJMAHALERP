@@ -93,10 +93,13 @@ class UserController extends BaseController
         $user['developed_by'] = Setting::first()->developed_by;
         // This is a derived capability, not a configurable cashier permission.
         $permissions = Auth::user()->roles()->first()->permissions->pluck('name')
-            ->reject(function ($permission) { return $permission === 'financial_categories_admin'; })
+            ->reject(function ($permission) { return in_array($permission, ['financial_categories_admin', 'taj_catalog_manage'], true); })
             ->values();
         if (Auth::user()->hasAdminFeatureAccess()) {
             $permissions->push('financial_categories_admin');
+            if (Auth::user()->statut && \App\Services\TajCatalog::manageable()) {
+                $permissions->push('taj_catalog_manage');
+            }
         }
         if (Auth::user()->hasEmployeePurchaseAccess()) {
             $permissions = $permissions->merge([

@@ -190,6 +190,7 @@ class ProductsController extends BaseController
                 $Product->stock_alert = $request['stock_alert'] ? $request['stock_alert'] : 0;
                 $Product->is_variant = $request['is_variant'] == 'true' ? 1 : 0;
                 $Product->reward_points_enabled = filter_var($request->input('reward_points_enabled', true), FILTER_VALIDATE_BOOLEAN);
+                $catalogSelection = \App\Services\TajCatalog::selectionFor($request, null, $Product->category_id);
 
                 if ($request['images']) {
                     $files = $request['images'];
@@ -209,6 +210,7 @@ class ProductsController extends BaseController
                 $Product->image = $filename;
 
                 $Product->save();
+                \App\Services\TajCatalog::applySelection($Product->id, $catalogSelection);
 
                 //for up sale
                 if ($request->product_upsales) {
@@ -366,6 +368,7 @@ class ProductsController extends BaseController
                 $Product->stock_alert = $request['stock_alert'];
                 $Product->is_variant = $request['is_variant'] == 'true' ? 1 : 0;
                 $Product->reward_points_enabled = filter_var($request->input('reward_points_enabled', true), FILTER_VALIDATE_BOOLEAN);
+                \App\Services\TajCatalog::save($request, $Product->id, $Product->category_id);
 
                 // Store Variants Product
                 $oldVariants = ProductVariant::where('product_id', $id)
@@ -623,6 +626,7 @@ class ProductsController extends BaseController
 
                 $Product->image = $filename;
                 $Product->save();
+
 
             }, 10);
 
@@ -1050,6 +1054,7 @@ class ProductsController extends BaseController
         $colors = getAllColors();
 
         return response()->json([
+            'taj_catalog' => \App\Services\TajCatalog::form(),
             'categories' => $categories,
             'brands' => $brands,
             'colors' => $colors,
@@ -1309,6 +1314,7 @@ class ProductsController extends BaseController
 
         return response()->json([
             'product' => $data,
+            'taj_catalog' => \App\Services\TajCatalog::form($id),
             'categories' => $categories,
             'brands' => $brands,
             'units' => $units,

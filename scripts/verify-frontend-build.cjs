@@ -31,6 +31,8 @@ for (const file of [...required.filter(file => file.endsWith('.js')), ...chunks.
     execFileSync(process.execPath, ['--check', file], {stdio: 'inherit'});
 }
 const checks = {
+    'taj_catalog_management.js': ['taj_catalog_manage', '/store-management/catalog?embed=pos', 'data-taj-catalog'],
+    'largeSidebar.js': ['/app/store-catalog', 'taj_catalog_manage'],
     'cash_additions.js': ['signed_amount', 'scrollTableBy'],
     'item_report.js': ['Sort_Out_Qty_Desc'],
     'pos.js': ['Scan_Barcode', 'Submit_SearchProduct', 'loyalty_discount'],

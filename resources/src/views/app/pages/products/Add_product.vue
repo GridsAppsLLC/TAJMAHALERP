@@ -11,7 +11,8 @@
                         <b-card>
                             <b-row>
                                 <!-- Name -->
-                                <b-col md="6" class="mb-2">
+                                    <TajProductFields v-if="tajCatalog" :catalog="tajCatalog" :category="product.category_id" @change="tajCatalog.selected = $event" />
+                                    <b-col md="6" class="mb-2">
                                     <validation-provider name="Name" :rules="{ required: true, min: 3, max: 55 }"
                                                          v-slot="validationContext">
                                         <b-form-group :label="$t('Name_product')">
@@ -485,6 +486,7 @@
 
 
 <script>
+import TajProductFields from './TajProductFields.vue';
     import VueUploadMultipleImage from "vue-upload-multiple-image";
     import VueTagsInput from "@johmun/vue-tags-input";
     import NProgress from "nprogress";
@@ -496,6 +498,7 @@
         },
         data() {
             return {
+                tajCatalog: null,
                 tag: "",
                 len: 8,
                 images: [],
@@ -542,6 +545,7 @@
         },
 
         components: {
+            TajProductFields,
             VueUploadMultipleImage,
             VueTagsInput
         },
@@ -638,6 +642,8 @@
                     .get("Products/create")
                     .then(response => {
                         this.categories = response.data.categories;
+                    this.tajCatalog = response.data.taj_catalog || null;
+                    if (this.tajCatalog) this.tajCatalog.original = JSON.stringify(this.tajCatalog.selected);
                         this.brands = response.data.brands;
                         this.colors = response.data.colors;
                         this.units = response.data.units;
@@ -708,6 +714,16 @@
                 if (self.product.is_variant && self.variants.length <= 0 && !self.select_color.length) {
                     self.product.is_variant = false;
                 }
+                if (self.tajCatalog) {
+                    self.data.set("catalog_locale", self.$i18n.locale === "ar" ? "ar" : "en");
+                } else {
+                    self.data.delete("catalog_locale");
+                }
+                if (self.tajCatalog && JSON.stringify(self.tajCatalog.selected) !== self.tajCatalog.original) {
+                    self.data.set("catalog_options", JSON.stringify(self.tajCatalog.selected));
+                } else {
+                    self.data.delete("catalog_options");
+                }
                 // append objet product
                 Object.entries(self.product).forEach(([key, value]) => {
                     self.data.append(key, value);
@@ -769,7 +785,8 @@
                         if (errors.code && errors.code.length > 0) {
                             self.code_exist = errors.code[0];
                         }
-                        const message = errors.name ? errors.name[0] : this.$t("InvalidData");
+                        const fieldError = errors.catalog_options || errors.name || errors.code;
+                        const message = fieldError ? fieldError[0] : this.$t("InvalidData");
                         this.makeToast("danger", message, this.$t("Failed"));
                         self.SubmitProcessing = false;
                     });

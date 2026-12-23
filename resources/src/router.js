@@ -64,6 +64,13 @@ const routes = [
                 ]
             },
 
+            {
+                name: "taj_catalog_management",
+                path: "/app/store-catalog",
+                component: () =>
+                    import(/* webpackChunkName: "taj_catalog_management" */ "./views/app/pages/store_catalog/index")
+            },
+
             //Adjustement
             {
                 path: "/app/adjustments",

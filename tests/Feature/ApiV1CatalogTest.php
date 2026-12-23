@@ -12,6 +12,10 @@ class ApiV1CatalogTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        if (config('database.default') !== 'sqlite' || config('database.connections.sqlite.database') !== ':memory:') {
+            throw new \RuntimeException('Catalog tests require isolated in-memory SQLite.');
+        }
+        config(['taj_catalog.enabled' => false]);
 
         config(['api_v1.rate_limits.public' => 1000]);
         config(['services.bunny.pull_zone_host' => 'vz-test.b-cdn.net']);
@@ -292,6 +296,424 @@ class ApiV1CatalogTest extends TestCase
     {
         $this->getJson('/api/v1/products/categories')->assertStatus(200)->assertJsonCount(2, 'data');
         $this->getJson('/api/v1/products/search?search=' . urlencode('ورد'))->assertJsonPath('data.0.id', 2);
+    }
+
+    private function enableTajCatalog()
+    {
+        config(['taj_catalog.enabled' => true]);
+        foreach (glob(database_path('migrations/taj_catalog/*.php')) as $file) {
+            require_once $file;
+        }
+        foreach ([new \CreateTajCatalogTables, new \CreateTajCatalogFields, new \AddTajCatalogManagement] as $migration) {
+            $migration->up();
+        }
+    }
+
+    private function optionId($en)
+    {
+        return (int) DB::table('taj_catalog_options')->where('en', $en)->value('id');
+    }
+
+
+    public function test_taj_catalog_audit_is_read_only_and_reports_real_media_and_unverified_name_hints()
+    {
+        $this->enableTajCatalog();
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::disk('local')->put('taj-store-settings.json', json_encode(['hidden_ids'=>'5']));
+        $prefix = 'taj-audit-test-'.bin2hex(random_bytes(8));
+        $good = $prefix.'.png';
+        $bad = $prefix.'.jpg';
+        $missing = $prefix.'-missing.jpg';
+        $imageRoot = public_path('images/products');
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY1sAAAAASUVORK5CYII=');
+        file_put_contents($imageRoot.DIRECTORY_SEPARATOR.$good,$png);
+        file_put_contents($imageRoot.DIRECTORY_SEPARATOR.$bad,'not an image');
+        try {
+            DB::table('products')->where('id',1)->update(['name'=>'شال مودال قطن','image'=>"$good,$missing,$bad,../other.jpg"]);
+            DB::table('products')->where('id',2)->update(['image'=>'no-image.png']);
+            DB::table('products')->insert(['id'=>5,'code'=>'P5','name'=>'hidden by configuration','price'=>1,'category_id'=>1,'is_active'=>1]);
+            $collection = $this->optionId('Sale');
+            DB::table('taj_product_options')->insert(['product_id'=>1,'option_id'=>$collection]);
+            $beforeProducts = DB::table('products')->orderBy('id')->get()->toArray();
+            $beforeLinks = DB::table('taj_product_options')->get()->toArray();
+            $exit = \Illuminate\Support\Facades\Artisan::call('taj:catalog-audit',['--details'=>true]);
+            $this->assertSame(0,$exit);
+            $rows = array_map(function ($line) { return json_decode($line,true,512,JSON_THROW_ON_ERROR); },
+                preg_split('/\r?\n/',trim(\Illuminate\Support\Facades\Artisan::output())));
+            $summary = collect($rows)->firstWhere('type','summary');
+            $this->assertTrue($summary['read_only']);
+            $this->assertSame(2,$summary['visible_products']);
+            $this->assertSame(2,$summary['without_attributes']);
+            $this->assertSame(1,$summary['without_attributes_with_name_hints']);
+            $this->assertSame(1,$summary['without_attributes_without_name_hints']);
+            $this->assertSame(1,$summary['partially_usable_images']);
+            $this->assertSame(1,$summary['without_registered_image']);
+            $this->assertSame(1,$summary['missing_file_references']);
+            $this->assertSame(2,$summary['unusable_file_references']);
+            $product = collect($rows)->firstWhere('id',1);
+            $hints = collect($product['name_hints_not_verified'])->keyBy('label');
+            $this->assertSame($this->optionId('Cotton'),$hints['Cotton']['existing_option_id']);
+            $this->assertNull($hints['Modal']['existing_option_id']);
+            $this->assertSame(['usable_header','missing','unusable','unusable'],array_column($product['files'],'state'));
+            $this->assertEquals($beforeProducts,DB::table('products')->orderBy('id')->get()->toArray());
+            $this->assertEquals($beforeLinks,DB::table('taj_product_options')->get()->toArray());
+            $this->assertSame($png,file_get_contents($imageRoot.DIRECTORY_SEPARATOR.$good));
+            DB::table('taj_product_options')->insert(['product_id'=>1,'option_id'=>$this->optionId('Cotton')]);
+            $this->assertSame(0,\Illuminate\Support\Facades\Artisan::call('taj:catalog-audit'));
+            $updated = json_decode(trim(\Illuminate\Support\Facades\Artisan::output()),true,512,JSON_THROW_ON_ERROR);
+            $this->assertSame(1,$updated['with_attributes']);
+            $this->assertSame(1,$updated['without_attributes']);
+        } finally {
+            @unlink($imageRoot.DIRECTORY_SEPARATOR.$good);
+            @unlink($imageRoot.DIRECTORY_SEPARATOR.$bad);
+        }
+    }
+
+    public function test_taj_catalog_audit_distinguishes_uninstalled_metadata_tables_from_missing_attributes()
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $this->assertSame(0,\Illuminate\Support\Facades\Artisan::call('taj:catalog-audit'));
+        $summary = json_decode(trim(\Illuminate\Support\Facades\Artisan::output()),true,512,JSON_THROW_ON_ERROR);
+        $this->assertFalse($summary['metadata_tables_available']);
+        $this->assertNull($summary['without_attributes']);
+        $this->assertSame(2,$summary['visible_products']);
+    }
+
+    public function test_taj_catalog_combines_same_field_with_or_and_different_fields_with_and()
+    {
+        $this->enableTajCatalog();
+        $cotton = $this->optionId('Cotton');
+        $linen = $this->optionId('Linen');
+        $summer = $this->optionId('Summer');
+
+        DB::table('taj_product_options')->insert([
+            ['product_id'=>1,'option_id'=>$cotton],
+            ['product_id'=>1,'option_id'=>$summer],
+            ['product_id'=>2,'option_id'=>$linen],
+        ]);
+        $this->getJson("/api/v1/products?catalog_options=$cotton,$linen")
+            ->assertStatus(200)->assertJsonPath('meta.total',2);
+        $this->getJson("/api/v1/products?catalog_options=$cotton,$linen,$summer")
+            ->assertStatus(200)->assertJsonPath('meta.total',1)->assertJsonPath('data.0.id',1);
+        $this->getJson('/api/v1/products?catalog_options=999999')
+            ->assertStatus(422);
+    }
+
+    public function test_taj_collection_price_uses_final_price_and_stable_rule()
+    {
+        $this->enableTajCatalog();
+        $under50 = $this->optionId('Under 50 ILS');
+        DB::table('taj_catalog_options')->where('id',$under50)->update(['en'=>'Budget picks']);
+        DB::table('products')->where('id',1)->update(['price'=>49,'TaxNet'=>10]);
+        DB::table('products')->where('id',2)->update(['price'=>40,'TaxNet'=>10]);
+        $this->getJson("/api/v1/products?catalog_options=$under50")
+            ->assertStatus(200)->assertJsonPath('meta.total',1)->assertJsonPath('data.0.id',2);
+    }
+
+    public function test_taj_related_products_have_real_ids_names_and_prices()
+    {
+        $this->enableTajCatalog();
+        $cotton = $this->optionId('Cotton');
+        DB::table('taj_product_options')->insert([
+            ['product_id'=>1,'option_id'=>$cotton],
+            ['product_id'=>2,'option_id'=>$cotton],
+        ]);
+        DB::table('product_warehouse')->where('product_id',2)->whereNull('deleted_at')->update(['qte'=>5]);
+        $response = $this->getJson('/api/v1/products/1')->assertStatus(200)
+            ->assertJsonCount(1,'data.attributes')->assertJsonCount(1,'data.similar')
+            ->assertJsonPath('data.similar.0.id',2)->assertJsonPath('data.similar.0.final_price',220);
+        $this->assertNotEmpty($response->json('data.similar.0.name'));
+        $this->assertStringNotContainsString('"cost"', $response->getContent());
+    }
+
+    public function test_taj_variants_exclude_reserved_and_held_inventory()
+    {
+        $this->enableTajCatalog();
+        Schema::table('units', function (Blueprint $t) {
+            $t->string('operator')->default('*');
+            $t->double('operator_value')->default(1);
+        });
+        foreach (['reservations','employee_purchase_accounts'] as $parent) {
+            Schema::create($parent, function (Blueprint $t) {
+                $t->increments('id'); $t->integer('warehouse_id'); $t->string('status'); $t->softDeletes();
+            });
+        }
+        foreach (['reservation_details'=>'reservation_id','employee_purchase_details'=>'employee_purchase_account_id'] as $line=>$fk) {
+            Schema::create($line, function (Blueprint $t) use ($fk) {
+                $t->increments('id'); $t->integer($fk); $t->integer('product_id');
+                $t->integer('product_variant_id')->nullable(); $t->integer('sale_unit_id')->nullable();
+                $t->double('quantity'); $t->string('status')->nullable(); $t->softDeletes();
+            });
+        }
+        DB::table('units')->where('id',1)->update(['operator'=>'*','operator_value'=>2]);
+        DB::table('reservations')->insert(['id'=>1,'warehouse_id'=>1,'status'=>\App\Models\Reservation::STATUS_ACTIVE]);
+        DB::table('reservation_details')->insert(['reservation_id'=>1,'product_id'=>1,'product_variant_id'=>1,'sale_unit_id'=>1,'quantity'=>1]);
+        DB::table('employee_purchase_accounts')->insert(['id'=>1,'warehouse_id'=>1,'status'=>\App\Models\EmployeePurchaseAccount::STATUS_OPEN]);
+        DB::table('employee_purchase_details')->insert(['employee_purchase_account_id'=>1,'product_id'=>1,'product_variant_id'=>1,'quantity'=>1,'status'=>\App\Models\EmployeePurchaseDetail::STATUS_HELD]);
+        $response=$this->getJson('/api/v1/products/1')->assertStatus(200);
+        $this->assertEquals(2,$response->json('data.variants.0.stock'));
+        $variant=DB::table('product_variants')->where('id',1)->value('name');
+        $this->getJson('/api/v1/products?available_variant=1&size='.urlencode($variant))
+            ->assertStatus(200)->assertJsonPath('meta.total',1);
+        DB::table('reservations')->insert(['id'=>2,'warehouse_id'=>2,'status'=>\App\Models\Reservation::STATUS_ACTIVE]);
+        DB::table('reservation_details')->insert(['reservation_id'=>2,'product_id'=>1,'product_variant_id'=>1,'sale_unit_id'=>1,'quantity'=>1]);
+        $this->getJson('/api/v1/products?available_variant=1&size='.urlencode($variant))
+            ->assertStatus(200)->assertJsonPath('meta.total',0);
+        $this->assertEquals(5,DB::table('product_warehouse')->where('product_id',1)->sum('qte'));
+    }
+
+    public function test_taj_catalog_rejects_inactive_admin_and_regular_user()
+    {
+        $this->enableTajCatalog();
+        $controller = app(\App\Http\Controllers\TajCatalogController::class);
+        foreach ([['username'=>'admin','statut'=>0],['username'=>'cashier','statut'=>1]] as $values) {
+            $user = new \App\Models\User;
+            $user->forceFill($values)->setRelation('roles',collect());
+            $request = \Illuminate\Http\Request::create('/store-management/catalog','POST',['action'=>'delete_option','id'=>1]);
+            $request->setUserResolver(function () use ($user) { return $user; });
+            try {
+                $controller->save($request);
+                $this->fail('Unauthorized catalog edit');
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                $this->assertEquals(403,$e->getStatusCode());
+            }
+        }
+        $this->assertEquals(57,DB::table('taj_catalog_options')->count());
+    }
+
+    public function test_taj_admin_can_manage_fields_and_bulk_assign_without_partial_updates()
+    {
+        $this->enableTajCatalog();
+        $admin = new \App\Models\User;
+        $admin->forceFill(['id'=>123,'username'=>'admin','statut'=>1])->setRelation('roles',collect());
+        $this->actingAs($admin);
+        \Illuminate\Support\Facades\Gate::before(function ($user, $ability) {
+            return $ability === 'update' ? true : null;
+        });
+        $this->get('/store-management/catalog')->assertStatus(200);
+        $this->get('/store-management/catalog?tab=collection')->assertStatus(200);
+        $this->get('/store-management/catalog?tab=bulk')->assertStatus(200);
+        $this->post('/store-management/catalog-option',[
+            'field'=>'fabric','option_ar'=>'Test fabric','option_en'=>'Test fabric',
+        ])->assertStatus(302)->assertSessionHasNoErrors();
+        $testOption = $this->optionId('Test fabric');
+        $this->assertGreaterThan(0,$testOption);
+        $this->post('/store-management/catalog',[
+            'action'=>'field','field'=>'fabric','ar'=>'Fabric AR','en'=>'Fabric','categories'=>[1],
+        ])->assertStatus(302)->assertSessionHasNoErrors();
+        $this->post('/store-management/catalog',[
+            'action'=>'bulk','mode'=>'add','products'=>[1,2],'options'=>[$testOption],
+        ])->assertStatus(302)->assertSessionHasErrors('catalog_options');
+        $this->assertEquals(0,DB::table('taj_product_options')->where('option_id',$testOption)->count());
+        $this->post('/store-management/catalog',[
+            'action'=>'bulk','mode'=>'add','products'=>[1],'options'=>[$testOption],
+        ])->assertStatus(302);
+        $this->assertEquals(1,DB::table('taj_product_options')->where('option_id',$testOption)->count());
+        DB::table('taj_product_options')->insert(['product_id'=>2,'option_id'=>$this->optionId('Sale')]);
+        $this->get('/store-management/catalog?tab=bulk&coverage=assigned')->assertStatus(200)
+            ->assertViewHas('products', function ($page) {
+                return $page->total() === 1 && $page->first()->id === 1 && (int)$page->first()->attribute_count === 1;
+            });
+        $this->get('/store-management/catalog?tab=bulk&coverage=missing')->assertStatus(200)
+            ->assertViewHas('products', function ($page) {
+                return $page->total() === 2 && $page->getCollection()->pluck('id')->contains(2);
+            });
+        $this->post('/store-management/catalog',[
+            'action'=>'bulk','mode'=>'remove','products'=>[1],'options'=>[$testOption],
+        ])->assertStatus(302);
+        $this->assertEquals(0,DB::table('taj_product_options')->where('option_id',$testOption)->count());
+    }
+
+    public function test_taj_product_editor_validates_and_preserves_metadata_and_stock()
+    {
+        $this->enableTajCatalog();
+        Schema::table('products', function (Blueprint $table) {
+            $table->boolean('reward_points_enabled')->default(true);
+        });
+        Schema::table('product_variants', function (Blueprint $table) {
+            $table->string('code')->nullable();
+        });
+        Schema::create('warehouses', function (Blueprint $table) {
+            $table->increments('id');
+            $table->softDeletes();
+        });
+        Schema::create('product_upsale', function (Blueprint $table) {
+            $table->increments('id');
+            $table->integer('product_id');
+        });
+
+        $user = new \App\Models\User;
+        $user->forceFill(['id' => 123, 'username' => 'admin', 'statut' => 1]);
+        \Illuminate\Support\Facades\Gate::before(function ($user, $ability) {
+            return in_array($ability, ['create', 'update'], true) ? true : null;
+        });
+        $controller = app(\App\Http\Controllers\ProductsController::class);
+        $request = function ($payload) use ($user) {
+            $r = \Illuminate\Http\Request::create('/', 'POST', $payload);
+            $r->setUserResolver(function ($guard = null) use ($user) { return $user; });
+            return $r;
+        };
+        $cotton = $this->optionId('Cotton');
+        $linen = $this->optionId('Linen');
+        $this->assertGreaterThan(0, $cotton);
+        $this->assertGreaterThan(0, $linen);
+        $payload = [
+            'code' => 'TAJ-EDITOR-TEST', 'name' => 'Taj editor test',
+            'Type_barcode' => 'CODE128', 'price' => 50, 'cost' => 15,
+            'category_id' => 1, 'sub_category_id' => 10,
+            'unit_id' => 1, 'unit_sale_id' => 1, 'unit_purchase_id' => 1,
+            'TaxNet' => 0, 'tax_method' => '1', 'stock_alert' => 0,
+            'is_variant' => 'false', 'catalog_options' => json_encode([$cotton]),
+        ];
+        $bad = array_replace($payload, ['catalog_options' => '[999999]']);
+        $this->assertSame(422, $controller->store($request($bad))->getStatusCode());
+        $this->assertFalse(DB::table('products')->where('code', $payload['code'])->exists());
+        $result = $controller->store($request($payload));
+        $this->assertSame(200, $result->getStatusCode(), $result->getContent());
+        $id = DB::table('products')->where('code', $payload['code'])->value('id');
+        $selected = function () use ($id) {
+            return DB::table('taj_product_options')->where('product_id', $id)->pluck('option_id')->map(function ($v) { return (int) $v; })->all();
+        };
+        $this->assertSame([$cotton], $selected());
+        DB::table('product_warehouse')->insert(['product_id' => $id, 'warehouse_id' => 1, 'qte' => 7]);
+        $bad = array_replace($payload, ['name' => 'Rejected edit', 'price' => 999, 'catalog_options' => '[999999]']);
+        $this->assertSame(422, $controller->update($request($bad), $id)->getStatusCode());
+        $this->assertSame($payload['name'], DB::table('products')->where('id', $id)->value('name'));
+        $this->assertEquals(50, DB::table('products')->where('id', $id)->value('price'));
+        $this->assertSame([$cotton], $selected());
+
+        $result = $controller->update($request(array_replace($payload, ['catalog_options' => json_encode([$linen])])), $id);
+        $this->assertSame(200, $result->getStatusCode(), $result->getContent());
+        $this->assertSame([$linen], $selected());
+        unset($payload['catalog_options']);
+        $this->assertSame(200, $controller->update($request($payload), $id)->getStatusCode());
+        $this->assertSame([$linen], $selected());
+        $this->assertSame(200, $controller->update($request(array_replace($payload, ['catalog_options' => '[]'])), $id)->getStatusCode());
+        $this->assertSame([], $selected());
+        $this->assertEquals(7, DB::table('product_warehouse')->where('product_id', $id)->whereNull('deleted_at')->sum('qte'));
+    }
+
+
+    public function test_taj_bulk_review_filters_visible_products_and_specific_missing_attributes()
+    {
+        $this->enableTajCatalog();
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::disk('local')->put('taj-store-settings.json', json_encode(['hidden_ids'=>'2']));
+        $admin = new \App\Models\User;
+        $admin->forceFill(['id'=>123,'username'=>'admin','statut'=>1])->setRelation('roles',collect());
+        $this->actingAs($admin);
+        \Illuminate\Support\Facades\Gate::before(function ($user, $ability) {
+            return $ability === 'update' ? true : null;
+        });
+        $cotton = $this->optionId('Cotton');
+        DB::table('taj_product_options')->insert([
+            ['product_id'=>1,'option_id'=>$cotton],
+            ['product_id'=>2,'option_id'=>$this->optionId('Sale')],
+        ]);
+        $this->get('/store-management/catalog?tab=bulk&visibility=visible&coverage=assigned')
+            ->assertStatus(200)->assertViewHas('visibleTotal',1)->assertViewHas('visibleAssigned',1)
+            ->assertViewHas('products',function ($page) { return $page->total()===1 && $page->first()->id===1; })
+            ->assertViewHas('assignedOptions', function ($rows) { return $rows->get(1)->first()->field==='fabric'; });
+        $this->get('/store-management/catalog?tab=bulk&visibility=visible&coverage=missing&attribute=season')
+            ->assertStatus(200)->assertViewHas('products',function ($page) { return $page->total()===1 && $page->first()->id===1; });
+        $this->get('/store-management/catalog?tab=bulk&visibility=visible&coverage=missing&attribute=fabric')
+            ->assertStatus(200)->assertViewHas('products',function ($page) { return $page->total()===0; });
+        $this->get('/store-management/catalog?tab=bulk&visibility=visible&media=with')
+            ->assertStatus(200)->assertViewHas('products',function ($page) {
+                return $page->total()===1 && $page->first()->id===1;
+            });
+        $this->get('/store-management/catalog?tab=bulk&visibility=visible&media=without')
+            ->assertStatus(200)->assertViewHas('products',function ($page) { return $page->total()===0; });
+        $this->get('/store-management/catalog?tab=bulk&visibility=hidden&media=without')
+            ->assertStatus(200)->assertViewHas('products',function ($page) { return $page->total()===2; });
+        $this->get('/store-management/catalog?tab=bulk&visibility=hidden&coverage=missing')
+            ->assertStatus(200)->assertViewHas('products',function ($page) {
+                return $page->total()===2 && $page->getCollection()->pluck('id')->sort()->values()->all()===[2,3];
+            });
+        $this->get('/store-management/catalog?tab=bulk&visibility=visible&coverage=missing&attribute=collection')
+            ->assertStatus(302)->assertSessionHasErrors('attribute');
+    }
+
+
+    public function test_taj_catalog_pos_embed_keeps_links_inside_and_blocks_unauthorized_access()
+    {
+        $this->enableTajCatalog();
+        $admin = new \App\Models\User;
+        $admin->forceFill(['id'=>123,'username'=>'admin','statut'=>1])->setRelation('roles',collect());
+        $this->actingAs($admin);
+        \Illuminate\Support\Facades\Gate::before(function ($user, $ability) {
+            return $ability === 'update' ? true : null;
+        });
+        $this->get('/store-management/catalog?embed=pos')
+            ->assertStatus(200)
+            ->assertHeader('X-Frame-Options','SAMEORIGIN')
+            ->assertHeader('Content-Security-Policy',"frame-ancestors 'self'")
+            ->assertSee('class="pos-embedded"',false)
+            ->assertSee('data-taj-catalog',false)
+            ->assertSee('embed=pos&amp;lang=ar&amp;tab=collection',false);
+        $this->get('/store-management/catalog?embed=pos&tab=bulk')
+            ->assertStatus(200)->assertSee('name="embed" value="pos"',false)
+            ->assertSee('target="_top"',false)
+            ->assertSee('embed=pos&amp;lang=ar&amp;tab=bulk&amp;visibility=visible&amp;coverage=missing',false);
+        $this->get('/store-management/catalog?tab=bulk')
+            ->assertStatus(200)->assertDontSee('name="embed" value="pos"',false)
+            ->assertDontSee('target="_top"',false);
+        $cashier = new \App\Models\User;
+        $cashier->forceFill(['id'=>124,'username'=>'cashier','statut'=>1])->setRelation('roles',collect());
+        $this->actingAs($cashier);
+        $this->get('/store-management/catalog?embed=pos')->assertStatus(403);
+        $this->actingAs($admin);
+        config(['taj_catalog.enabled'=>false]);
+        $this->get('/store-management/catalog?embed=pos')->assertStatus(404);
+    }
+
+
+    public function test_taj_catalog_manager_and_editor_translate_arabic_and_english()
+    {
+        $this->enableTajCatalog();
+        $admin = new \App\Models\User;
+        $admin->forceFill(['id'=>123,'username'=>'admin','statut'=>1])->setRelation('roles',collect());
+        $this->actingAs($admin);
+        \Illuminate\Support\Facades\Gate::before(function ($user, $ability) {
+            return $ability === 'update' ? true : null;
+        });
+        $cotton = $this->optionId('Cotton');
+        DB::table('taj_product_options')->insert(['product_id'=>1,'option_id'=>$cotton]);
+
+        $this->get('/store-management/catalog?embed=pos&lang=en')
+            ->assertStatus(200)->assertSee('<html dir="ltr" lang="en">',false)
+            ->assertSee('Attributes')->assertSee('Collections')->assertSee('Bulk editing')
+            ->assertSee('Add attribute or option')->assertSee('Fabric')
+            ->assertSee('name="lang" value="en"',false);
+        $this->get('/store-management/catalog?embed=pos&lang=ar')
+            ->assertStatus(200)->assertSee('<html dir="rtl" lang="ar">',false)
+            ->assertSee('الخصائص')->assertSee('المجموعات')->assertSee('تعديل جماعي')
+            ->assertSee('إضافة خاصية أو خيار')->assertSee('الخامة');
+        $this->get('/store-management/catalog?embed=pos&lang=en&tab=collection')
+            ->assertStatus(200)->assertSee('Sort order')->assertSee('Save')->assertSee('Automatic');
+        $this->get('/store-management/catalog?embed=pos&lang=ar&tab=collection')
+            ->assertStatus(200)->assertSee('الترتيب')->assertSee('حفظ')->assertSee('تلقائية');
+        $this->get('/store-management/catalog?embed=pos&lang=en&tab=bulk&visibility=visible&coverage=assigned')
+            ->assertStatus(200)->assertSee('Product name or code')->assertSee('Clear filters')
+            ->assertSee('Fabric: Cotton')->assertSee('Products: :products',false);
+        $this->get('/store-management/catalog?embed=pos&lang=ar&tab=bulk&visibility=visible&coverage=assigned')
+            ->assertStatus(200)->assertSee('اسم المنتج أو الكود')->assertSee('مسح الفلاتر')
+            ->assertSee('الخامة: قطن');
+
+        $this->post('/store-management/catalog-option',['lang'=>'en','field'=>'fabric','option_ar'=>'Duplicate','option_en'=>'Cotton'])
+            ->assertStatus(302)->assertSessionHasErrors(['option_ar'=>'This option already exists']);
+        $this->post('/store-management/catalog-option',['lang'=>'ar','field'=>'fabric','option_ar'=>'Duplicate','option_en'=>'Cotton'])
+            ->assertStatus(302)->assertSessionHasErrors(['option_ar'=>'هذا الخيار موجود مسبقاً']);
+
+        foreach (['en'=>'Unknown or duplicate option','ar'=>'خيار غير معروف أو مكرر'] as $language=>$message) {
+            $request = \Illuminate\Http\Request::create('/','POST',['catalog_locale'=>$language,'catalog_options'=>'[999999]']);
+            try {
+                \App\Services\TajCatalog::selectionFor($request, null, 1);
+                $this->fail('Invalid choice accepted');
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                $this->assertSame($message, $e->errors()['catalog_options'][0]);
+            }
+        }
     }
 
     private function insertReels()

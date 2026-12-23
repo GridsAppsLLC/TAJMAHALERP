@@ -41,6 +41,19 @@
                         </a>
                         <div class="triangle"></div>
                     </li>
+                    <li
+                        v-if="currentUserPermissions && currentUserPermissions.includes('taj_catalog_manage')"
+                        @mouseenter="toggleSubMenu"
+                        class="nav-item"
+                        :class="{ active: $route.path === '/app/store-catalog' }"
+                        data-item="store-catalog"
+                    >
+                        <router-link tag="a" class="nav-item-hold" to="/app/store-catalog">
+                            <i class="nav-icon i-Shopping-Bag"></i>
+                            <span class="nav-text">{{ $t('TajCatalogMenu') }}</span>
+                        </router-link>
+                    </li>
+
                     <!--          <li-->
                     <!--            v-show="currentUserPermissions-->
                     <!--              && (currentUserPermissions.includes('adjustment_view')-->

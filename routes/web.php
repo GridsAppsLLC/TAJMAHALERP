@@ -34,12 +34,16 @@ Route::get('password/find/{token}', 'PasswordResetController@find');
 
 //------------------------------------------------------------------\\
 
+Route::get('/catalog-images/{id}/{filename}', 'TajCatalogController@image')->where('id', '[0-9]+')->name('taj.image');
 Route::get('/onlinestore', 'StorefrontController@home')->name('store.generalhub');
 Route::get('/onlinestore/hero-image', 'StorefrontController@heroImage')->name('store.hero-image');
 Route::get('/onlinestore/products/{id}', 'StorefrontController@product')->where('id', '[0-9]+')->name('store.product');
 Route::middleware(['auth', 'Is_Active'])->group(function () {
+    Route::get('/store-management/catalog', 'TajCatalogController@index')->name('taj.manage');
+    Route::post('/store-management/catalog', 'TajCatalogController@save')->name('taj.save');
     Route::get('/store-management', 'StorefrontController@admin')->name('store.settings');
     Route::post('/store-management', 'StorefrontController@update')->name('store.settings.update');
+    Route::post('/store-management/catalog-option', 'StorefrontController@addCatalogOption')->name('store.settings.option');
     Route::post('/store-management/recover-customer', 'StorefrontController@recoverCustomer')->name('store.settings.recover');
 });
 Route::redirect('/online-store', '/onlinestore', 301);

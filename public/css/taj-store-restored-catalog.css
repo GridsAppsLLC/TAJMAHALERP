@@ -1,0 +1,9 @@
+
+/* Restored theme integration: keep the new catalog filter sheet and avoid desktop hero overlaps. */
+@media(min-width:761px){
+ .tm-cinema__edition{display:none}
+ .tm-cinema__controls{justify-content:flex-end;gap:24px}
+}
+.taj-filters fieldset input:checked~span,.taj-filters button{background:#71253c;border-color:#71253c;color:#fff}
+.taj-filters .actions{background:#faf6f3}
+#tmCollections button[aria-pressed=true]{outline-color:#71253c}

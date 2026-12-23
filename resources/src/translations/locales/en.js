@@ -1,4 +1,15 @@
 export default {
+  "TajCatalogFieldsSummary": "Store attributes and collections · optional ({count})",
+  "TajCatalogCategoryMismatch": "These options belong to another category. Remove them or change the category before saving.",
+  "TajCatalogClearSelections": "Clear selections",
+
+  "TajCatalogMenu": "Store catalog",
+  "TajCatalogTitle": "Product attributes and collections",
+  "TajCatalogLoading": "Opening store management...",
+  "TajCatalogDenied": "Store management is unavailable or you do not have permission.",
+  "TajCatalogUnavailable": "Unable to open store management. Check your session and access.",
+  "TajCatalogRetry": "Retry",
+
   "Actif": "Active",
   "Action": "Action",
   "ActivateUser": "This User Has been Activated",
