@@ -6,7 +6,7 @@ Existing production data is not the same as local data.
 ## Scope and safety
 
 - Branch: feature/taj-product-filters. Review the complete source diff, including untracked new source files, before a PR. Do not include .env, credentials, customer data, generated bundles or local database exports.
-- Existing ERP product IDs, prices, stock, orders, customers and sales remain authoritative. The catalog migrations add separate metadata tables; they do not seed or replace existing ERP products.
+- Existing ERP product IDs, prices, stock, orders, customers and sales remain authoritative. The catalog migrations add separate metadata tables and insert missing root category definitions; they do not seed or replace existing ERP products or change product category assignments.
 - Feature flag: TAJ_CATALOG_ENABLED=false by default. Disabled mode retains the existing catalog behavior and hides the new catalog controls. Do not enable until staging checks pass.
 - The local catalog has 97 manual attribute links across 97 of 265 visible products, derived from exact standalone Arabic words and explicit product-name descriptions (fabric, season, pattern, garment length and evening occasion). The remaining 168 need review; no active variant products exist in this local DB. Review the assignments with staff and do not copy local product metadata to production; staff must assign real options on the production catalog.
 - Verify deployment topology and primary node before writes. Collection cover uploads use local storage; verify media is available consistently from all serving nodes (including failover) or defer uploaded collection images until shared/replicated storage is confirmed.
@@ -60,6 +60,7 @@ Production has newer products and media than the developer's local database. **D
    - 2026_12_17_000001_create_taj_catalog_tables.php
    - 2026_12_18_000002_create_taj_catalog_fields.php
    - 2026_12_18_000003_add_taj_catalog_management.php
+   - 2026_12_23_000004_add_taj_main_store_categories.php
    The scoped Laravel command is php artisan migrate --path=database/migrations/taj_catalog --force (use the deployed PHP binary). Never run on multiple nodes. Verify migration state and replication before continuing.
 4. With the flag disabled, verify old storefront, product editor, POS and reports. Then set TAJ_CATALOG_ENABLED=true through approved environment configuration, refresh config/view caches according to existing deploy procedure and recheck serving nodes.
 5. Smoke test collections, catalog manager (admin only), product attribute assignment, availability/price consistency, Arabic/mobile, and test-number-only WhatsApp checkout. Monitor application logs, DB performance and POS continuity.
@@ -71,7 +72,14 @@ If any regression appears, disable TAJ_CATALOG_ENABLED and refresh configuration
 ## Release branch handoff (2026-12-23)
 
 - The approved handoff is a separate GitHub feature branch only; no merge or production deployment has been performed. Existing release precautions above remain mandatory.
-- The storefront now displays all active ERP main categories in both navigation and Shop by category, including categories with zero visible products. Each still filters the live catalog. The 25 new local categories are local database records, not migration seed data. Verify that the production catalog has the intended active categories; create any missing categories through the approved ERP admin process, not by importing local IDs or local product data.
+- The storefront now displays all active ERP main categories in both navigation and Shop by category, including categories with zero visible products. Each still filters the live catalog. The fourth scoped migration adds the 25 intended root category names and codes when missing, using server-generated IDs. Existing category names/codes (including soft-deleted rows) are preserved; any occupied code or non-active/non-root name match is logged for staff review. Do not import local IDs or product data. Check the resulting active categories on the production catalog after the approved migration.
 - Five optimized illustrative WebP collection covers are bundled in public/images/store. They are selected by stable automatic collection rule, with manually uploaded covers taking precedence. Existing collection selection, stock and pricing behavior is unchanged.
 - Local MySQL QA used an isolated disposable schema: the three catalog migrations applied; simulated products, sales, clients and stock rows were unchanged; 57 options and 7 automatic rules were created, with zero product-option assignments. The QA schema was removed. The actual production database schema and data have not been inspected.
 - Fresh local production build and manifest verifier passed (126 chunks). Feature flag ON/OFF smoke verified storefront, products and categories return HTTP 200; discovery is intentionally HTTP 404 when disabled and HTTP 200 when enabled. The feature flag gates catalog functionality, not every storefront visual change; retain the prior code/assets as the fallback release.
+
+### Additive category migration follow-up (2026-12-23)
+
+- Four scoped migrations are now included. The fourth transaction only inserts missing root category names/codes into the existing ERP categories table; it never updates/deletes categories, restores soft-deleted rows, imports IDs, or assigns products.
+- Inspect existing names/codes and category schema on staging and run the scoped migrations once on the approved primary node after verifying a restorable backup. Pause category-management writes while migrating to prevent concurrent duplicate inserts. Review the log warnings and resolve conflicts with staff, rather than forcing replacements.
+- The fourth migration has an intentionally non-destructive down method; code rollback must preserve categories already assigned to products.
+- Isolated local MySQL verification confirmed all 25 category names/codes match the local intended list, new IDs are generated by the QA database, re-running and down leave rows unchanged, and simulated existing ERP data is untouched. The disposable QA database was removed. Two isolated SQLite regression tests additionally cover active name matches, code conflicts, deleted rows and non-root categories.
